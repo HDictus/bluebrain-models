@@ -1,8 +1,8 @@
-from attrs import define
+from dataclasses import dataclass
 from os import PathLike
 
 
-@define
+@dataclass
 class AtlasModel:
 
     atlas_path: PathLike
