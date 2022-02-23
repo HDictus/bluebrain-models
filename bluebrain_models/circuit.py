@@ -1,7 +1,22 @@
 from dataclasses import dataclass
 from lazy import lazy
 from os import PathLike
+from pathlib import Path
+from analysis_library import terminology as terms
 import circuit_wrapper as cw
+
+
+def _cwterms(params):
+    """
+    convert the parameter names to the circuit wrapper terminology
+    fortunately the values have the same format
+    """
+    # TODO: complete these
+    # TODO: make circuit wrapper use analysis_library terminology
+    cwt = {
+        terms.LAYER: cw.terms.LAYER,
+        terms.REGION: cw.terms.REGION}
+    return {cwt[term]: value for term, value in params.items() if term in cwt}
 
 
 @dataclass
@@ -9,9 +24,13 @@ class CircuitModel:
 
     circuit_path: PathLike
 
+    def __post_init__(self):
+        self.circuit_path = Path(self.circuit_path)
+
     @lazy
     def _circuit(self):
-        return cw.CircuitWrapper(self.circuit_path)
+        print("getting circuit")
+        return cw.CircuitWrapper(Path(self.circuit_path) / "CircuitConfig")
 
     @lazy
     def atlas_model(self):
@@ -19,7 +38,8 @@ class CircuitModel:
         return AtlasModel(self._circuit.atlas.dirpath)
 
     def num_cells(self, params):
-        return
+        print("get cells")
+        return len(self._circuit.cells.ids(_cwterms(params)))
 
     def region_volume(self, params):
         return self.atlas_model.region_volume(params)

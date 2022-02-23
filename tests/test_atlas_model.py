@@ -1,5 +1,68 @@
 from bluebrain_models.atlas import AtlasModel
+import numpy as np
+from numpy import testing as npt
+from analysis_library import terminology as terms
+from voxcell.nexus.voxelbrain import Atlas
 
 
 # TODO: see prototype tests and write a series of them for the functionality
 #   of region_volume
+
+
+def mask_blank_parameters_is_whole_atlas(atlas_model, atlas):
+    atlas = Atlas.open(atlas_model.path)
+    npt.assert_array_equal(
+        atlas_model.mask({}), atlas.load_data('brain_regions').raw != 0)
+
+
+class TestOnBBA2019:
+
+    atlas_model = AtlasModel(
+        "/gpfs/bbp.cscs.ch/project/proj68/entities/"
+        "dev/atlas/ccf_2017-50um/20181114")
+
+    atlas = Atlas.open(
+        "/gpfs/bbp.cscs.ch/project/proj68/entities/"
+        "dev/atlas/ccf_2017-50um/20181114")
+
+    def test_mask_blank_params(self):
+        mask_blank_parameters_is_whole_atlas(self.atlas_model, self.atlas)
+
+    def test_region_mask(self):
+        npt.assert_array_equal(
+            self.atlas_model.mask({terms.REGION: 'SSp'}),
+            self.atlas.get_region_mask('SSp').raw)
+
+    def test_mask_layer(self):
+        npt.assert_array_equal(
+            self.atlas_model.mask({terms.LAYER: 'L4'}),
+            self.atlas.get_region_mask("@.*4$").raw)
+
+    def test_mask_multiple_regions_and_layers(self):
+        npt.assert_array_equal(
+            self.atlas_model.mask(
+                {terms.REGION: ['SSp-ll', 'SSp-bfd'],
+                 terms.LAYER: ['L1', 'L4', 'L5', 'L6']}),
+            np.logical_and(
+                np.logical_or(
+                    self.atlas.get_region_mask('SSp-ll').raw,
+                    self.atlas.get_region_mask('SSp-bfd').raw),
+                self.atlas.get_region_mask('@.*[1456][ab]?$').raw))
+
+    def test_region_volume(self):
+        paramsets = [
+            {terms.REGION: 'SSp'},
+            {terms.LAYER: 'L4'},
+            {terms.REGION: ['SSp-ll', 'SSp-bfd'],
+             terms.LAYER: ['L1', 'L4', 'L5', 'L6']}
+        ]
+        for params in paramsets:
+            modeloutput = self.atlas_model.region_volume(params)
+            expectation = (self.atlas_model.mask(params).sum()
+                           * self.atlas.load_data('brain_regions').voxel_volume
+                           * 1e-9)  # convert to mm3
+            print(modeloutput)
+            print(expectation)
+            assert np.allclose(modeloutput, expectation)
+
+        return
