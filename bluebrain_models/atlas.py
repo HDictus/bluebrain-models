@@ -13,10 +13,14 @@ def _listify(maybe_a_list):
     return maybe_a_list
 
 
+# TODO: atlas should raise error if invalid url is provided at init
+
+
 @dataclass
 class AtlasModel:
 
     path: Union[PathLike, str]
+    label: str = 'atlas'
     _voxcell_atlas = None
 
     @property
@@ -60,3 +64,10 @@ class AtlasModel:
     def region_volume(self, params: dict) -> float:
         """the volume of the part described by params in mm3"""
         return self.mask(params).sum() * self.voxel_volume
+
+    def cell_density(self, params):
+        # for now assume only spatial
+        density = sum(
+            self._atlas.load_data(f'[cell_density]{sclass}').raw
+            for sclass in ('EXC', 'INH'))
+        return density[self.mask(params)].mean()

@@ -66,3 +66,22 @@ class TestOnBBA2019:
             assert np.allclose(modeloutput, expectation)
 
         return
+
+    def test_cell_density_no_params(self):
+        assert self.atlas_model.cell_density({}) == \
+            (self.atlas.load_data('[cell_density]EXC').raw
+             + self.atlas.load_data('[cell_density]INH').raw).mean()
+        return
+
+    def test_cell_density_spatial(self):
+        params = {terms.REGION: ['SSp-ll', 'SSp-bfd'],
+                  terms.LAYER: ['L1', 'L4', 'L5', 'L6']}
+        assert self.atlas_model.cell_density(params) ==\
+            (self.atlas.load_data('[cell_density]EXC').raw
+             + self.atlas.load_data('[cell_density]INH').raw)[
+                 self.atlas_model.mask(params)].mean()
+
+    # TODO: there should be some kind of warning when a model
+    #    ignores a parameter
+    def test_cell_density_mtype(self):
+        return

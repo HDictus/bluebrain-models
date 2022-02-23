@@ -23,6 +23,7 @@ def _cwterms(params):
 class CircuitModel:
 
     circuit_path: PathLike
+    label: str = 'in-silico'
 
     def __post_init__(self):
         self.circuit_path = Path(self.circuit_path)
@@ -43,3 +44,6 @@ class CircuitModel:
 
     def region_volume(self, params):
         return self.atlas_model.region_volume(params)
+
+    def cell_density(self, params):
+        return self.num_cells(params) / self.region_volume(params)
