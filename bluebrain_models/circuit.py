@@ -12,10 +12,12 @@ def _cwterms(params):
     fortunately the values have the same format
     """
     # TODO: complete these
-    # TODO: make circuit wrapper use analysis_library terminology
+    # TODO: make circuit wrapper use analysis_library terminology/merge circuit wrapper
+    # TODO: this should raise an error if not there or sth
     cwt = {
         terms.LAYER: cw.terms.LAYER,
-        terms.REGION: cw.terms.REGION}
+        terms.REGION: cw.terms.REGION,
+        'mtype': cw.terms.MTYPE}
     return {cwt[term]: value for term, value in params.items() if term in cwt}
 
 
@@ -30,7 +32,6 @@ class CircuitModel:
 
     @lazy
     def _circuit(self):
-        print("getting circuit")
         return cw.CircuitWrapper(Path(self.circuit_path) / "CircuitConfig")
 
     @lazy

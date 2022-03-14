@@ -8,6 +8,8 @@ from analysis_library import terminology as terms
 
 
 def _listify(maybe_a_list):
+    if isinstance(maybe_a_list, tuple):
+        return list(maybe_a_list)
     if not isinstance(maybe_a_list, list):
         return [maybe_a_list]
     return maybe_a_list
@@ -15,6 +17,49 @@ def _listify(maybe_a_list):
 
 # TODO: atlas should raise error if invalid url is provided at init
 
+# class _RegionMask:
+
+#     def __init__(self, atlas):
+
+
+
+# class _AtlasMasks:
+#     """helper class for AtlasAdapter,
+#     handles getting the mask for a parameters"""
+
+#     def __init__(self, atlas, represented_region=None):
+#         self._atlas = atlas
+#         self._layer_mask = _LayerMask(atlas)
+#         self._region_mask = _RegionMask(atlas)
+#         self._column_mask = _ColumnMask(atlas)
+#         self.represented_region = represented_region
+
+#     def get(self, parameters):
+#         """get the mask for parameters"""
+#         masks = [self._atlas.load_data("brain_regions").raw > 0]
+
+#         if REGION in parameters:
+#             region_mask = np.any(
+#                 [self._region_mask.get(region)
+#                  for region in _list_if_not_list(parameters[REGION])], axis=0)
+#             masks.append(region_mask)
+
+#         if LAYER in parameters:
+#             layer_mask = np.any(
+#                 [self._layer_mask.get(layer)
+#                  for layer in _list_if_not_list(parameters[LAYER])], axis=0)
+#             masks.append(layer_mask)
+
+#         if COLUMN in parameters:
+#             column_mask = np.any(
+#                 [self._column_mask.get(column)
+#                  for column in _list_if_not_list(parameters[COLUMN])], axis=0)
+#             masks.append(column_mask)
+
+#         if self.represented_region is not None:
+#             masks.append(self.represented_region)
+
+#         return np.all(masks, axis=0)
 
 @dataclass
 class AtlasModel:

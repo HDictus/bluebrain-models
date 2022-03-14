@@ -3,6 +3,7 @@ import numpy as np
 from numpy import testing as npt
 from analysis_library import terminology as terms
 from voxcell.nexus.voxelbrain import Atlas
+import pytest as pyt
 
 
 # TODO: see prototype tests and write a series of them for the functionality
@@ -84,4 +85,21 @@ class TestOnBBA2019:
     # TODO: there should be some kind of warning when a model
     #    ignores a parameter
     def test_cell_density_mtype(self):
-        return
+        assert False
+
+
+class TestOnO1:
+
+    atlas_model = AtlasModel(
+        "/gpfs/bbp.cscs.ch/project/proj66/entities/dev/atlas/O1-152/")
+    atlas = Atlas.open(
+        "/gpfs/bbp.cscs.ch/project/proj66/entities/dev/atlas/O1-152/")
+
+    def test_mask_blank_params(self):
+        mask_blank_parameters_is_whole_atlas(self.atlas_model, self.atlas)
+
+    def test_warns_region(self):
+        with pyt.warns(Warning):
+            npt.assert_array_equal(
+                self.atlas_model.mask({terms.REGION: 'SSp'}),
+                self.atlas.load_data("brain_regions").raw != 0)
