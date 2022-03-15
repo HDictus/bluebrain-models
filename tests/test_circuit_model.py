@@ -3,6 +3,7 @@ from bluebrain_models.circuit import CircuitModel
 from analysis_library import terminology as terms
 
 
+# TODO: implement caching for different regions
 class TestOnNCX:
 
     circuit_model = CircuitModel("/gpfs/bbp.cscs.ch/project/proj68/circuits/Isocortex/20190307")

@@ -69,9 +69,10 @@ class TestOnBBA2019:
         return
 
     def test_cell_density_no_params(self):
-        assert self.atlas_model.cell_density({}) == \
-            (self.atlas.load_data('[cell_density]EXC').raw
-             + self.atlas.load_data('[cell_density]INH').raw).mean()
+        exp_dens = (self.atlas.load_data('[cell_density]EXC').raw
+             + self.atlas.load_data('[cell_density]INH').raw)
+        allregions = self.atlas.load_data("brain_regions").raw > 0
+        assert self.atlas_model.cell_density({}) == exp_dens[allregions].mean()
         return
 
     def test_cell_density_spatial(self):
@@ -103,3 +104,66 @@ class TestOnO1:
             npt.assert_array_equal(
                 self.atlas_model.mask({terms.REGION: 'SSp'}),
                 self.atlas.load_data("brain_regions").raw != 0)
+
+
+# TODO: test cell density with no params on paxinoswatson for circuit
+#   because the circuit has not populated the whole atlas
+#   so it will have to establish its represented regions
+class TestPaxinosWatson:
+
+    atlas_model = AtlasModel(
+        "/gpfs/bbp.cscs.ch/project/proj83/data/atlas/S1/MEAN/P14-MEAN/")
+    atlas = Atlas.open(
+        "/gpfs/bbp.cscs.ch/project/proj83/data/atlas/S1/MEAN/P14-MEAN/")
+
+    def test_mask_blank_params(self):
+        mask_blank_parameters_is_whole_atlas(self.atlas_model, self.atlas)
+
+    def test_region_mask(self):
+        npt.assert_array_equal(
+            self.atlas_model.mask({terms.REGION: 'SSp'}),
+            self.atlas.get_region_mask("S1").raw)
+
+    def test_mask_multiple_layers(self):
+        npt.assert_array_equal(
+            self.atlas_model.mask(
+                {terms.LAYER: ['L1', 'L4']}),
+            np.logical_or(
+                self.atlas.get_region_mask("@L1").raw,
+                self.atlas.get_region_mask("@L4").raw))
+
+    def test_warns_column(self):
+        with pyt.warns(Warning):
+            npt.assert_array_equal(
+                self.atlas_model.mask({terms.COLUMN: 'mc2'}),
+                self.atlas.load_data("brain_regions").raw != 0)
+
+    def test_mask_region_layer(self):
+        npt.assert_array_equal(
+            self.atlas_model.mask(
+                {terms.REGION: "SSp-ll", terms.LAYER: ['L1', 'L4']}),
+            np.logical_and(
+                self.atlas.get_region_mask("S1HL").raw,
+                np.logical_or(
+                    self.atlas.get_region_mask("@L1").raw,
+                    self.atlas.get_region_mask("@L4").raw)))
+
+    # def test_cell_density(self):
+    #     npt.assert_array_equal(
+    #         self.adapted.cell_density({"region": "SSp-m"}),
+    #         np.nansum([
+    #             self.atlas.load_data("[cell_density]{}".format(sc)).raw
+    #             for sc in ("EXC", "INH")], axis=0)[
+    #                     self.atlas.get_region_mask("S1J").raw])
+
+    # def test_mtype_density(self):
+    #     npt.assert_array_equal(
+    #         self.adapted.cell_density({
+    #             "mtype": "IPC",
+    #             "region": "SS"}),
+    #         np.nansum([self.atlas.load_data(
+    #                        "[cell_density]L2_IPC").raw,
+    #                    self.atlas.load_data(
+    #                        "[cell_density]L6_IPC").raw],
+    #                   axis=0)[
+    #                       self.atlas.get_region_mask("SSCtx").raw])

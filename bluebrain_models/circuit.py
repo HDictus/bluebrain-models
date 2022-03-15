@@ -5,6 +5,10 @@ from pathlib import Path
 from analysis_library import terminology as terms
 import circuit_wrapper as cw
 
+# TODO: models should warn when argument is not used
+# TODO: circuit_wrapper should be part of this library. maybe?
+# TODO: make model modular
+
 
 def _cwterms(params):
     """
