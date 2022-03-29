@@ -13,7 +13,7 @@ import pytest as pyt
 def mask_blank_parameters_is_whole_atlas(atlas_model, atlas):
     atlas = Atlas.open(atlas_model.path)
     npt.assert_array_equal(
-        atlas_model.mask({}), atlas.load_data('brain_regions').raw != 0)
+        atlas_model.mask({}).raw, atlas.load_data('brain_regions').raw != 0)
 
 
 class TestOnBBA2019:
@@ -31,19 +31,19 @@ class TestOnBBA2019:
 
     def test_region_mask(self):
         npt.assert_array_equal(
-            self.atlas_model.mask({terms.REGION: 'SSp'}),
+            self.atlas_model.mask({terms.REGION: 'SSp'}).raw,
             self.atlas.get_region_mask('SSp').raw)
 
     def test_mask_layer(self):
         npt.assert_array_equal(
-            self.atlas_model.mask({terms.LAYER: 'L4'}),
+            self.atlas_model.mask({terms.LAYER: 'L4'}).raw,
             self.atlas.get_region_mask("@.*4$").raw)
 
     def test_mask_multiple_regions_and_layers(self):
         npt.assert_array_equal(
             self.atlas_model.mask(
                 {terms.REGION: ['SSp-ll', 'SSp-bfd'],
-                 terms.LAYER: ['L1', 'L4', 'L5', 'L6']}),
+                 terms.LAYER: ['L1', 'L4', 'L5', 'L6']}).raw,
             np.logical_and(
                 np.logical_or(
                     self.atlas.get_region_mask('SSp-ll').raw,
@@ -121,13 +121,13 @@ class TestPaxinosWatson:
 
     def test_region_mask(self):
         npt.assert_array_equal(
-            self.atlas_model.mask({terms.REGION: 'SSp'}),
+            self.atlas_model.mask({terms.REGION: 'SSp'}).raw,
             self.atlas.get_region_mask("S1").raw)
 
     def test_mask_multiple_layers(self):
         npt.assert_array_equal(
             self.atlas_model.mask(
-                {terms.LAYER: ['L1', 'L4']}),
+                {terms.LAYER: ['L1', 'L4']}).raw,
             np.logical_or(
                 self.atlas.get_region_mask("@L1").raw,
                 self.atlas.get_region_mask("@L4").raw))
@@ -135,13 +135,13 @@ class TestPaxinosWatson:
     def test_warns_column(self):
         with pyt.warns(Warning):
             npt.assert_array_equal(
-                self.atlas_model.mask({terms.COLUMN: 'mc2'}),
+                self.atlas_model.mask({terms.COLUMN: 'mc2'}).raw,
                 self.atlas.load_data("brain_regions").raw != 0)
 
     def test_mask_region_layer(self):
         npt.assert_array_equal(
             self.atlas_model.mask(
-                {terms.REGION: "SSp-ll", terms.LAYER: ['L1', 'L4']}),
+                {terms.REGION: "SSp-ll", terms.LAYER: ['L1', 'L4']}).raw,
             np.logical_and(
                 self.atlas.get_region_mask("S1HL").raw,
                 np.logical_or(
@@ -167,3 +167,17 @@ class TestPaxinosWatson:
     #                        "[cell_density]L6_IPC").raw],
     #                   axis=0)[
     #                       self.atlas.get_region_mask("SSCtx").raw])
+
+def test_custom_mask_function():
+
+    def newparamfilt(atlas, params):
+        return atlas.load_data("brain_regions").raw == params['newparam']
+
+    atlas_model = AtlasModel(
+        "/gpfs/bbp.cscs.ch/project/proj83/data/atlas/S1/MEAN/P14-MEAN/",
+        mask_functions={'newparam': newparamfilt})
+    atlas = atlas_model._atlas
+
+    assert npt.assert_array_equal(
+        atlas_model.mask({'newparam': 42}).raw,
+        atlas.load_data("brain_regions").raw == 42)

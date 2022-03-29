@@ -209,10 +209,15 @@ class _Masks:
         terms.REGION: _RegionMask,
         terms.LAYER: _LayerMask}
 
-    def __init__(self, atlas):
+    def __init__(self, atlas, mask_functions=None):
+        if mask_functions is None:
+            mask_functions = {}
         self._atlas = atlas
+
         self._maskfunctions = {
-            param: maskclass(atlas) for param, maskclass in self._mapper.items()}
+            param: mask_functions.get(param, False)
+            or selector(atlas) for param, selector in self._mapper.items()}
+
         return
 
     def __call__(self, params):
@@ -231,8 +236,10 @@ class AtlasModel:
     label: str = 'atlas'
     _voxcell_atlas = None
 
+    mask_functions: dict = None
+
     def __post_init__(self):
-        self._masks = _Masks(self._atlas)
+        self._masks = _Masks(self._atlas, mask_functions=self.mask_functions)
 
     @property
     def _atlas(self):
@@ -247,7 +254,10 @@ class AtlasModel:
         get a boolean mask of the parts of the brain represented by params
         """
         # for now we assume cortex, TODO: consider hippocampus
-        return self._masks(params)
+
+        return self._atlas.load_data('brain_regions').with_data(
+            self._masks(params))
+
 
     @property
     def voxel_volume(self):
@@ -256,7 +266,8 @@ class AtlasModel:
 
     def region_volume(self, params: dict) -> float:
         """the volume of the part described by params in mm3"""
-        return self.mask(params).sum() * self.voxel_volume
+        msk = self.mask(params)
+        return msk.raw.sum() * self.voxel_volume
 
     def cell_density(self, params):
         # for now assume only spatial
