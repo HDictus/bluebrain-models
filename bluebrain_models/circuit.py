@@ -145,7 +145,12 @@ class CircuitModel:
         #   should just be incorporated into the cell filtering
         cells = self._circuit.cells.get()
         for parameter in params:
-            cells = self._cell_filters[parameter](cells, _listify_params(params))
+            if parameter in self._cell_filters:
+                cells = self._cell_filters[parameter](cells, _listify_params(params))
+            else:
+                from warnings import warn
+                warn(Warning(f"unknown cell parameter: {parameter}, ignoring"))
+
         return cells
 
     def _check_cache(self, region):

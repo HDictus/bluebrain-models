@@ -59,7 +59,7 @@ class TestOnBBA2019:
         ]
         for params in paramsets:
             modeloutput = self.atlas_model.region_volume(params)
-            expectation = (self.atlas_model.mask(params).sum()
+            expectation = (self.atlas_model.mask(params).raw.sum()
                            * self.atlas.load_data('brain_regions').voxel_volume
                            * 1e-9)  # convert to mm3
             print(modeloutput)

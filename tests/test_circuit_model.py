@@ -34,11 +34,15 @@ class TestOnNCX:
                  {bp.Cell.LAYER: [2, 3],
                   bp.Cell.REGION: ['VISp@left', 'VISp@right', 'SSp-ll@left', 'SSp-ll@right']}))
 
-
     def test_num_cells_additional_param(self):
-        # TODO: should test that unused parameters are warned about
-        assert False
-        return
+        with pyt.warns(Warning):
+            assert self.circuit_model.num_cells(
+                {terms.REGION: ['VISp', 'SSp-ll'],
+                 "unknown argument": 'value',
+                 terms.LAYER: ['L2', 'L3']}) ==\
+                 len(self.circuit.cells.ids(
+                     {bp.Cell.LAYER: [2, 3],
+                      bp.Cell.REGION: ['VISp@left', 'VISp@right', 'SSp-ll@left', 'SSp-ll@right']}))
 
 
 # def test_cache_for_region():
