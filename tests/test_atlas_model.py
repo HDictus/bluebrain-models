@@ -81,7 +81,7 @@ class TestOnBBA2019:
         assert self.atlas_model.cell_density(params) ==\
             (self.atlas.load_data('[cell_density]EXC').raw
              + self.atlas.load_data('[cell_density]INH').raw)[
-                 self.atlas_model.mask(params)].mean()
+                 self.atlas_model.mask(params).raw].mean()
 
     # TODO: there should be some kind of warning when a model
     #    ignores a parameter
@@ -102,7 +102,7 @@ class TestOnO1:
     def test_warns_region(self):
         with pyt.warns(Warning):
             npt.assert_array_equal(
-                self.atlas_model.mask({terms.REGION: 'SSp'}),
+                self.atlas_model.mask({terms.REGION: 'SSp'}).raw,
                 self.atlas.load_data("brain_regions").raw != 0)
 
 
@@ -170,14 +170,17 @@ class TestPaxinosWatson:
 
 def test_custom_mask_function():
 
-    def newparamfilt(atlas, params):
-        return atlas.load_data("brain_regions").raw == params['newparam']
+    # TODO: improve like circuit: use params
+    def newparamfilt(atlas, value):
+        return atlas.load_data("brain_regions").raw == value
 
     atlas_model = AtlasModel(
         "/gpfs/bbp.cscs.ch/project/proj83/data/atlas/S1/MEAN/P14-MEAN/",
         mask_functions={'newparam': newparamfilt})
     atlas = atlas_model._atlas
 
-    assert npt.assert_array_equal(
+    npt.assert_array_equal(
         atlas_model.mask({'newparam': 42}).raw,
         atlas.load_data("brain_regions").raw == 42)
+
+# TODO: support column, mtype, sclass, morph subclass, depth, relative layer depth

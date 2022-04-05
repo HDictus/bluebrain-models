@@ -79,10 +79,25 @@ def select_layer_filter(circuit_properties):
 
     return string_layers
 
+# pylint: disable=W0613
+def select_mtype_translator(circuit_properties):
+    """
+    selects a method for translating mtypes for circuit with
+    CircuitProperties circuit_properties
+
+    presently this will always be a method converting
+    terms.MTYPE to bp.Cell.MTYPe
+    """
+    def filter_mtype(cells, params):
+        """assumes mtypes are simply as passed"""
+        return cells[np.isin(cells[bp.Cell.MTYPE], params[terms.MTYPE])]
+    return filter_mtype
+
 
 FILTER_SELECTORS = {
     terms.REGION: select_region_filter,
-    terms.LAYER: select_layer_filter
+    terms.LAYER: select_layer_filter,
+    terms.MTYPE: select_mtype_translator
 }
 
 
@@ -134,7 +149,10 @@ class CircuitModel:
             parameters = self.atlas_params
         else:
             parameters = {}
-        return AtlasModel(self._circuit.atlas.dirpath, **parameters)
+        try:
+            return AtlasModel(self._circuit.atlas.dirpath, **parameters)
+        except KeyError:
+            raise TypeError("no atlas for this circuit, spatial calculations unavailable")
 
     @lazy
     def _properties(self):

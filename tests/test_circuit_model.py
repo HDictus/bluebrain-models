@@ -83,6 +83,11 @@ class TestOnO1:
     circuit_model = CircuitModel(circuit_path)
     circuit = circuit_model._circuit
 
+    def test_region_volume_cell_density_not_implemented(self):
+        with pyt.raises(TypeError) as te:
+            self.circuit_model.region_volume({})
+        assert "no atlas for this circuit" in str(te)
+
     def test_warns_region(self):
         with pyt.warns(Warning):
             assert self.circuit_model.num_cells({terms.REGION: 'VISp'}) == len(self.circuit.cells.ids())
@@ -92,6 +97,16 @@ class TestOnO1:
         assert self.circuit_model.num_cells({terms.LAYER: ['L2', 'L3']}) ==\
             len(self.circuit.cells.ids({bp.Cell.LAYER: [2, 3]}))
 
+    def test_gets_mtypes(self):
+        pdt.assert_frame_equal(
+            self.circuit_model._get_cells({terms.MTYPE: 'L23_PC'}),
+            self.circuit.cells.get({bp.Cell.MTYPE: 'L23_PC'}))
+
+        pdt.assert_frame_equal(
+            self.circuit_model._get_cells(
+                {terms.MTYPE: ['L23_PC', 'L5_MC']}),
+            self.circuit.cells.get({bp.Cell.MTYPE: ['L23_PC', 'L5_MC']}))
+
 
 # TODO: test uses MORPHOLOGY_SUBCLASS
 # TODO: test uses MORPH_CLASS
@@ -100,6 +115,6 @@ class TestOnO1:
 # TODO: test warns missing mtype
 # TODO: test warns missing region
 # TODO: test can use new mtype convention for old circuits
-# TODO: test can use L23, PC simplifications....
+# TODO: test can use simplified conventions for new circuits (e.g. L23_PC, etc.)
 #    specifically an ontology thing maybe?
 # TODO: test can use mtypes with old convetion

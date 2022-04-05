@@ -94,6 +94,7 @@ def _listify(maybe_a_list):
 #  a method that takes the atlas and parameter values
 # TODO: implement this more convenient style
 #   can we apply the same principle to the circuit?
+# TODO: this is really overcomplicated
 class _ParameterMask():
     """base class for objects which create masks for a particular parameter"""
 
@@ -108,11 +109,11 @@ class _ParameterMask():
         """
         raise NotImplementedError
 
-    def __call__(self, parameter_values):
+    def __call__(self, atlas, parameter_values):
         """
         Return a mask for the given parameter values
         """
-        return self._get_mask(_listify(parameter_values))
+        return self._get_mask(atlas, _listify(parameter_values))
 
 
 def is_O1_atlas(atlas):
@@ -144,7 +145,7 @@ def ABI_to_Paxinos(ABI_region):
 class _RegionMask(_ParameterMask):
     """Used to get a mask corresponding to particular region(s)"""
 
-    def query_regions(self, regions):
+    def query_regions(self, atlas, regions):
         """simply query using given acronyms"""
         query = "|".join(regions)
         region_mask = self._atlas.get_region_mask(
@@ -152,16 +153,16 @@ class _RegionMask(_ParameterMask):
         print(query)
         return region_mask
 
-    def give_warning(self, regions):
+    def give_warning(self, atlas, regions):
         """The atlas does not represent any particular region, ignore parameter"""
         warnings.warn(
             "region is not defined for an O1 circuit, ignoring parameter")
         return True
 
-    def query_paxinos_watson(self, regions):
+    def query_paxinos_watson(self, atlas, regions):
         """The atlas uses paxinos-watson region names. Translate to ABI"""
         return self.query_regions(
-            [ABI_to_Paxinos(region) for region in regions])
+            atlas, [ABI_to_Paxinos(region) for region in regions])
 
     @lazy
     def _get_mask(self):
@@ -180,14 +181,14 @@ def has_full_layers(atlas):
 
 class _LayerMask(_ParameterMask):
 
-    def query_layers(self, layers):
+    def query_layers(self, atlas, layers):
         """the layers are represented by a single digit. query with regex"""
         lnums = ''.join([l[1] for l in layers])
         layer_mask = self._atlas.get_region_mask(
             f"@.*[{lnums}][ab]?$").raw
         return layer_mask
 
-    def whole_layers(self, layers):
+    def whole_layers(self, atlas, layers):
         """the layers in the atlas are of the form L1, L2, SP, etc."""
         mask = np.any(
             [self._atlas.get_region_mask(f"@{layer}").raw
@@ -216,15 +217,17 @@ class _Masks:
 
         self._maskfunctions = {
             param: mask_functions.get(param, False)
-            or selector(atlas) for param, selector in self._mapper.items()}
+            or self._mapper[param](atlas)
+            for param in list(self._mapper) + list(mask_functions)}
 
         return
 
     def __call__(self, params):
         mask = self._atlas.load_data("brain_regions").raw != 0
         for key, value in params.items():
+            print(key, list(self._maskfunctions.keys()))
             if key in self._maskfunctions:
-                parammask = self._maskfunctions[key](value)
+                parammask = self._maskfunctions[key](self._atlas, value)
                 mask = np.logical_and(mask, parammask)
         return mask
 
@@ -274,4 +277,4 @@ class AtlasModel:
         density = sum(
             self._atlas.load_data(f'[cell_density]{sclass}').raw
             for sclass in ('EXC', 'INH'))
-        return density[self.mask(params)].mean()
+        return density[self.mask(params).raw].mean()
