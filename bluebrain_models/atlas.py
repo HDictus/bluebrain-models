@@ -150,7 +150,6 @@ class _RegionMask(_ParameterMask):
         query = "|".join(regions)
         region_mask = self._atlas.get_region_mask(
             f"@{query}").raw
-        print(query)
         return region_mask
 
     def give_warning(self, atlas, regions):
@@ -225,7 +224,6 @@ class _Masks:
     def __call__(self, params):
         mask = self._atlas.load_data("brain_regions").raw != 0
         for key, value in params.items():
-            print(key, list(self._maskfunctions.keys()))
             if key in self._maskfunctions:
                 parammask = self._maskfunctions[key](self._atlas, value)
                 mask = np.logical_and(mask, parammask)
