@@ -6,6 +6,14 @@ from lazy import lazy
 from analysis_neuro import terms
 from voxcell.nexus.voxelbrain import Atlas
 
+def _subregion_acronyms(atlas, acronym):
+    """
+    Get all the acronyms which are subregions of acronym
+    """
+    rm = atlas.load_region_map()
+    ids = rm.find(acronym, 'acronym', with_descendants=True)
+    return [rm.get(id_, 'acronym') for id_ in ids]
+
 
 class BBPCircuit:
     """
@@ -15,6 +23,10 @@ class BBPCircuit:
     def __init__(self, config_path, label='model'):
         self.circuit = bp.Circuit(config_path)
         self.label = label
+        self._cell_filters = {
+            terms.LAYER: self._layer_filter,
+            terms.REGION: self._region_filter
+        }
 
     @lazy
     def atlas(self):
@@ -23,40 +35,49 @@ class BBPCircuit:
         until then, assume we can use the latest ccfv3 atlas for geometric data
         """
         return BBPAtlas("/gpfs/bbp.cscs.ch/project/proj82/entities/atlas/ThalNCX/20210531/")
-        
+
+    def _layer_filter(self, params):
+        if params[terms.LAYER] == 'L23':
+            layer = [2, 3]
+        else:
+            layer = int(params[terms.LAYER][1])
+        print(len(self.circuit.nodes.ids({'layer': layer})))
+        return self.circuit.nodes.ids({'layer': layer})
+
+    def _region_filter(self, params):
+        subregions = _subregion_acronyms(
+            self.atlas._atlas, params[terms.REGION])
+        print(subregions)
+        ids = self.circuit.nodes.ids({'region': subregions})
+        return ids
+
     def cell_count(self, parameters):
         if parameters is None or len(parameters.columns) == 0:
             ids = self.cell_ids(None)
-            print(ids)
             return pd.DataFrame({terms.CELL_COUNT: ids.shape[0]},
                                 index=[0])
-        cell_count = self.cell_ids(parameters).groupby([c for c in parameters])[
-            'gid'].nunique()
-        # because we should preserve the order of parameters
-        if len(parameters.columns) > 1:
-            index = tuple(parameters.values)
-        else:
-            index = parameters.values[:, 0]
-        print(cell_count, index)
-        out = parameters.copy()
-        out[terms.CELL_COUNT] = np.int64(cell_count[index])
-        return out
-
+        cell_count = parameters.copy()
+        cell_count[terms.CELL_COUNT] = 0
+        paramcols = list(parameters.columns)
+        indexed = cell_count.set_index(paramcols)
+        nonzero_counts = self.cell_ids(parameters).groupby(paramcols)['gid'].nunique()
+        indexed.loc[nonzero_counts.index, terms.CELL_COUNT] = nonzero_counts
+        return indexed.reset_index()
+    
     def cell_ids(self, parameters):
+        ids = set(self.circuit.nodes.ids())
         if parameters is None or len(parameters.columns) == 0:
-            ids = self.circuit.nodes.ids()
-            return pd.DataFrame({'gid': ids})
+            return pd.DataFrame({'gid': list(ids)})
         data = []
         for i, row in parameters.iterrows():
-            if row[terms.LAYER] == 'L23':
-                layer = [2, 3]
-            else:
-                layer = int(row[terms.LAYER][1])
+            currids = ids
+            for param in row.keys():
+                filtered = set(self._cell_filters[param](row))
+                currids = filtered.intersection(currids)
             data.append(
-                pd.DataFrame(dict(gid=self.circuit.nodes.ids({'layer': layer}), **row)))
+                pd.DataFrame(dict(gid=list(currids), **row)))
         return pd.concat(data).reset_index(drop=True)
     
-
     def cell_density(self, parameters):
         volume = self.atlas.region_volume(parameters)
         cell_count = self.cell_count(parameters)
@@ -148,3 +169,4 @@ class BBPAtlas:
                    for _, row in parameters.iterrows()]
         return parameters.assign(**{
             terms.REGION_VOLUME: volumes})
+
