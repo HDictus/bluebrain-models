@@ -71,11 +71,17 @@ class TestOnNCX:
             self.atlas_model.mask({terms.REGION: 'TH'}).raw ==
             self.atlas.get_region_mask("TH").raw)
 
-    def test_mask_and_layer(self):
+    def test_mask_region_layer(self):
         assert np.all(
             self.atlas_model.mask({terms.REGION: 'VISp', terms.LAYER: 'L1'}).raw ==
             self.atlas.get_region_mask("VISp1").raw)    
 
+    def test_mask_hemisphere(self):
+        mask = self.atlas_model.mask({terms.REGION: 'VISp', terms.HEMISPHERE: 'left'})
+        assert np.all(mask.raw[..., :int(mask.shape[2]/2) + 1] == 0)
+        assert np.all(mask.raw[..., int(mask.shape[2]/2) + 1:] ==
+                      self.atlas.get_region_mask("VISp").raw[..., int(mask.shape[2]/2)+1:])
+        
     def test_cell_density_region_layer(self):
         atlas = self.atlas
         tot = atlas.load_data('[cell_density]EXC').raw\

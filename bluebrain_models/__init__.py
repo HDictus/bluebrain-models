@@ -3,6 +3,7 @@ import bluepysnap as bp
 import pandas as pd
 import numpy as np
 from lazy import lazy
+import warnings
 from analysis_neuro import terms
 from voxcell.nexus.voxelbrain import Atlas
 
@@ -21,7 +22,7 @@ class BBPCircuit:
     """
     
     def __init__(self, config_path, label='model'):
-        self.circuit = bp.Circuit(config_path)
+        self._circuit = bp.Circuit(config_path)
         self.label = label
         self._cell_filters = {
             terms.LAYER: self._layer_filter,
@@ -36,22 +37,39 @@ class BBPCircuit:
         """
         return BBPAtlas("/gpfs/bbp.cscs.ch/project/proj82/entities/atlas/ThalNCX/20210531/")
 
+    @lazy
+    def _appended_hemisphere(self):
+        example = self._circuit.nodes.get(1, properties=['region']).iloc[0, 0]
+        return '@left' in example or '@right' in example
+
+    @lazy
+    def _hemispheres(self):
+        example = self._circuit.nodes.get(properties=['hemisphere'])['hemisphere']
+        return example.unique()
+    
     def _layer_filter(self, params):
         if params[terms.LAYER] == 'L23':
             layer = [2, 3]
         else:
             layer = int(params[terms.LAYER][1])
-        print(len(self.circuit.nodes.ids({'layer': layer})))
-        return self.circuit.nodes.ids({'layer': layer})
+        return self._circuit.nodes.ids({'layer': layer})
 
     def _region_filter(self, params):
         subregions = _subregion_acronyms(
             self.atlas._atlas, params[terms.REGION])
-        print(subregions)
-        ids = self.circuit.nodes.ids({'region': subregions})
+        if self._appended_hemisphere:
+            subregions = ([subregion + '@left' for subregion in subregions]
+                          + [subregion + '@right' for subregion in subregions])
+        ids = self._circuit.nodes.ids({'region': subregions})
         return ids
 
-    def cell_count(self, parameters):
+    def cell_count(self, parameters: pd.DataFrame):
+        """
+        Measure the total number of cells satisfying the parameters
+        
+        parameters: parameter values to measure for
+           each parameter is a column, each unique measurement a row
+        """
         if parameters is None or len(parameters.columns) == 0:
             ids = self.cell_ids(None)
             return pd.DataFrame({terms.CELL_COUNT: ids.shape[0]},
@@ -65,25 +83,38 @@ class BBPCircuit:
         return indexed.reset_index()
     
     def cell_ids(self, parameters):
-        ids = set(self.circuit.nodes.ids())
+        ids = set(self._circuit.nodes.ids())
         if parameters is None or len(parameters.columns) == 0:
             return pd.DataFrame({'gid': list(ids)})
         data = []
         for i, row in parameters.iterrows():
             currids = ids
             for param in row.keys():
+                print(param, param in self._cell_filters, param not in self._cell_filters)
+                if param not in self._cell_filters:
+                    print("fucking warn, lol!")
+                    warnings.warn(Warning(
+                        f"unknown parameter {param}. ignoring.\n"
+                        "Assumption: all cells in the model satisfy"
+                        f" the requirement {param}: {row[param]}"))
+                    continue
                 filtered = set(self._cell_filters[param](row))
                 currids = filtered.intersection(currids)
             data.append(
                 pd.DataFrame(dict(gid=list(currids), **row)))
         return pd.concat(data).reset_index(drop=True)
+
+    def region_volume(self, parameters):
+        if terms.HEMISPHERE not in parameters and len(self._hemispheres) == 1:
+            return self.atlas.region_volume(parameters.assign(
+                **{terms.HEMISPHERE: self._hemispheres[0]}))
+        return self.atlas.region_volume(parameters)
     
     def cell_density(self, parameters):
-        volume = self.atlas.region_volume(parameters)
+        volume = self.region_volume(parameters)
         cell_count = self.cell_count(parameters)
-        return parameters.assign(
-            **{terms.CELL_DENSITY: cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]})
-               
+        density = cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]
+        return parameters.assign(**{terms.CELL_DENSITY: density})
         
 
 def _layer_mask(atlas, parameters):
@@ -107,12 +138,23 @@ def _isocortex_layer(atlas, layer):
         return atlas.get_region_mask("@.*[23]$").raw
     if layer.endswith('a') or layer.endswith('b'):
         return atlas.get_region_mask(f"@.*{layer[1:]}$").raw
-    assert layer[1:] in '123456', f"unknown layer format {layer}" 
+    assert layer[1:] in '123456', f"unknown layer format {layer}"
     return atlas.get_region_mask(f"@.*{layer[1:]}[ab]?$").raw
 
 
 def _region_mask(atlas, parameters):
     return atlas.get_region_mask(parameters[terms.REGION]).raw
+
+
+def _hemisphere_mask(atlas, parameters):
+    br = atlas.load_data('brain_regions')
+    halfway = int(np.ceil(br.shape[2] / 2))
+    out = br.raw > 0
+    if parameters[terms.HEMISPHERE] == 'left':
+        out[:, :, :halfway] = 0
+        return out
+    out[:, :, halfway:] = 0
+    return out
 
 
 class BBPAtlas:
@@ -129,16 +171,21 @@ class BBPAtlas:
         self.label = label
         self._mask_functions = {
             terms.LAYER: _layer_mask,
-            terms.REGION: _region_mask}
-        
+            terms.REGION: _region_mask,
+            terms.HEMISPHERE: _hemisphere_mask}
+
+    @lazy
+    def _voxel_volume_mm3(self):
+        return self._atlas.load_data("brain_regions").voxel_volume * 1e-9
+    
     def mask(self, parameters):
         vd = self._atlas.load_data("brain_regions")
-        mask = vd.raw > 0
+        masks = [vd.raw != 0]
         for param in parameters:
+            # TODO: warn
             if param in self._mask_functions:
-                mask = np.logical_and(
-                    mask, self._mask_functions[param](self._atlas, parameters))
-        return vd.with_data(mask)
+                masks.append(self._mask_functions[param](self._atlas, parameters))
+        return vd.with_data(np.all(masks, axis=0))
             
     def cell_density(self, parameters):
         """
@@ -147,26 +194,30 @@ class BBPAtlas:
         Currently only supports total neuron density.
         e.g. sclass and mtype density is work in progress
         """
+        densities = self._density(parameters)
+        masks = self._masks(parameters)
+        return parameters.assign(
+            **{terms.CELL_DENSITY: [d[m].mean() for d, m in zip(densities, masks)]})
+
+    def _masks(self, parameters):
+        for _, row in parameters.iterrows():
+            yield self.mask(dict(**row)).raw
+
+    def _density(self, parameters):
         total = sum(
             self._atlas.load_data(f'[cell_density]{sclass}').raw
             for sclass in ('EXC', 'INH'))
-        densities = [
-            total[self.mask(dict(**row)).raw].mean()
-            for _, row in parameters.iterrows()]
-            
-        return parameters.assign(**{terms.CELL_DENSITY: densities})
-
+        return [total for _ in range(parameters.shape[0])]
+    
     def cell_count(self, parameters):
-        return parameters.assign(
-            **{terms.CELL_COUNT:
-               self.cell_density(parameters)[terms.CELL_DENSITY] *
-               self.region_volume(parameters)[terms.REGION_VOLUME]})
-
+        densities = self._density(parameters)
+        masks = self._masks(parameters)
+        counts = [d[m].mean() * m.sum() * self._voxel_volume_mm3
+                  for d, m in zip(densities, masks)]
+        return parameters.assign(**{terms.CELL_COUNT: counts})
 
     def region_volume(self, parameters):
-        vol = self._atlas.load_data("brain_regions").voxel_volume * 1e-9
-        volumes = [self.mask(dict(**row)).raw.sum() * vol
-                   for _, row in parameters.iterrows()]
-        return parameters.assign(**{
-            terms.REGION_VOLUME: volumes})
+        masks = list(self._masks(parameters))
+        volumes = [m.sum() * self._voxel_volume_mm3 for m in masks]
+        return parameters.assign(**{terms.REGION_VOLUME: volumes})
 
