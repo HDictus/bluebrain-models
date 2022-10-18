@@ -106,7 +106,6 @@ class BBPCircuit:
             currids = ids
             for param in row.keys():
                 if param not in self._cell_filters:
-                    print("fucking warn, lol!")
                     warnings.warn(
                         Warning(
                             f"unknown parameter {param}. ignoring.\n"
@@ -141,46 +140,6 @@ class BBPCircuit:
         return parameters.assign(**{terms.CELL_DENSITY: density})
 
 
-def _layer_mask(atlas, parameters):
-    layer = parameters[terms.LAYER]
-    assert isinstance(layer, str), f"unknown layer format {layer}"
-    if layer.startswith("L"):
-        return _isocortex_layer(atlas, layer)
-    return _hippocampus_layer(atlas, layer)
-
-
-def _hippocampus_layer(atlas, layer):
-    assert layer in ("SP", "SO", "SR", "SLM"), f"unrecognized layer: {layer}"
-    hippocampus = atlas.get_region_mask("HIP").raw
-    return np.logical_and(
-        atlas.get_region_mask(f"@.*{layer.lower()}$").raw, hippocampus
-    )
-
-
-def _isocortex_layer(atlas, layer):
-    if layer == "L23":
-        return atlas.get_region_mask("@.*[23]$").raw
-    if layer.endswith("a") or layer.endswith("b"):
-        return atlas.get_region_mask(f"@.*{layer[1:]}$").raw
-    assert layer[1:] in "123456", f"unknown layer format {layer}"
-    return atlas.get_region_mask(f"@.*{layer[1:]}[ab]?$").raw
-
-
-def _region_mask(atlas, parameters):
-    return atlas.get_region_mask(parameters[terms.REGION]).raw
-
-
-def _hemisphere_mask(atlas, parameters):
-    brain_regions = atlas.load_data("brain_regions")
-    halfway = int(np.ceil(brain_regions.shape[2] / 2))
-    out = brain_regions.raw > 0
-    if parameters[terms.HEMISPHERE] == "left":
-        out[:, :, :halfway] = 0
-        return out
-    out[:, :, halfway:] = 0
-    return out
-
-
 class BBPAtlas:
     """
     A model representing compositional and geometric brain data.
@@ -194,16 +153,16 @@ class BBPAtlas:
         self._atlas = Atlas.open(atlas_path)
         self.label = label
         self._mask_functions = {
-            terms.LAYER: _layer_mask,
-            terms.REGION: _region_mask,
-            terms.HEMISPHERE: _hemisphere_mask,
+            terms.LAYER: self._layer_mask,
+            terms.REGION: self._region_mask,
+            terms.HEMISPHERE: self._hemisphere_mask,
         }
 
     @lazy
     def _voxel_volume_mm3(self):
         return self._atlas.load_data("brain_regions").voxel_volume * 1e-9
 
-    def mask(self, parameters: dict):
+    def _mask(self, parameters: dict):
         """
         Return a mask for parameters.
 
@@ -216,12 +175,12 @@ class BBPAtlas:
         for param in parameters:
             if param in self._mask_functions:
                 masks.append(
-                    self._mask_functions[param](self._atlas, parameters))
+                    self._mask_functions[param](parameters))
         return voxeldata.with_data(np.all(masks, axis=0))
 
     def cell_density(self, parameters: pd.DataFrame):
         """Measure the density of cells in mm/um^3."""
-        densities = self._density(parameters)
+        densities = self._densities(parameters)
         masks = self._masks(parameters)
         return parameters.assign(
             **{terms.CELL_DENSITY:
@@ -230,9 +189,9 @@ class BBPAtlas:
 
     def _masks(self, parameters):
         for _, row in parameters.iterrows():
-            yield self.mask(dict(**row)).raw
+            yield self._mask(dict(**row)).raw
 
-    def _density(self, parameters):
+    def _densities(self, parameters):
         total = sum(
             self._atlas.load_data(f"[cell_density]{sclass}").raw
             for sclass in ("EXC", "INH")
@@ -241,7 +200,7 @@ class BBPAtlas:
 
     def cell_count(self, parameters):
         """Return the total number of cells described by parameters."""
-        densities = self._density(parameters)
+        densities = self._densities(parameters)
         masks = self._masks(parameters)
         counts = [
             d[m].mean() * m.sum() * self._voxel_volume_mm3
@@ -254,3 +213,42 @@ class BBPAtlas:
         masks = list(self._masks(parameters))
         volumes = [m.sum() * self._voxel_volume_mm3 for m in masks]
         return parameters.assign(**{terms.REGION_VOLUME: volumes})
+
+    def _layer_mask(self, parameters):
+        layer = parameters[terms.LAYER]
+        assert isinstance(layer, str), f"unknown layer format {layer}"
+        if layer.startswith("L"):
+            return self._isocortex_layer(layer)
+        return self._hippocampus_layer(layer)
+
+
+    def _hippocampus_layer(self, layer):
+        assert layer in ("SP", "SO", "SR", "SLM"), f"unrecognized layer: {layer}"
+        hippocampus = self._atlas.get_region_mask("HIP").raw
+        return np.logical_and(
+            self._atlas.get_region_mask(f"@.*{layer.lower()}$").raw, hippocampus
+        )
+
+
+    def _isocortex_layer(self, layer):
+        if layer == "L23":
+            return self._atlas.get_region_mask("@.*[23]$").raw
+        if layer.endswith("a") or layer.endswith("b"):
+            return self._atlas.get_region_mask(f"@.*{layer[1:]}$").raw
+        assert layer[1:] in "123456", f"unknown layer format {layer}"
+        return self._atlas.get_region_mask(f"@.*{layer[1:]}[ab]?$").raw
+
+
+    def _region_mask(self, parameters):
+        return self._atlas.get_region_mask(parameters[terms.REGION]).raw
+
+
+    def _hemisphere_mask(self, parameters):
+        brain_regions = self._atlas.load_data("brain_regions")
+        halfway = int(np.ceil(brain_regions.shape[2] / 2))
+        out = brain_regions.raw > 0
+        if parameters[terms.HEMISPHERE] == "left":
+            out[:, :, :halfway] = 0
+            return out
+        out[:, :, halfway:] = 0
+        return out
