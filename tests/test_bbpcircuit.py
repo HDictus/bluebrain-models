@@ -25,25 +25,32 @@ class TestOnVISp(TestOnaCircuit):
             self.circuit.nodes.ids()
         )
 
+    def test_layer_filter_to_int_layer(self):
+        assert self.circuit_model._layer_filter({terms.LAYER: "L1"}) == (
+            self.circuit.nodes.ids({'layer': 1}))
+
+    def test_layer_filter_translates_l23(self):
+        assert self.circuit_model._layer_filter({terms.LAYER: "L23"}) == (
+            self.circuit.nodes.ids({"layer": [2, 3]}))
+
+    def test_region_filter_adds_hemisphere(self):
+        assert self.circuit_model._region_filter({terms.REGION: "VISp"}) == (
+            self.circuit.nodes.ids({'region': 'VISp@left'}))
+        
     def test_cell_counts_for_layer(self):
         to_retrieve = pd.DataFrame(
-            {terms.LAYER: ["L1", "L2", "L3", "L23", "L4", "L5", "L6"]}
+            {terms.LAYER: ["L1", "L23"]}
         )
         cell_counts = self.circuit_model.cell_count(to_retrieve)
         expectations = [
             len(self.circuit.nodes.ids({"layer": 1})),
-            len(self.circuit.nodes.ids({"layer": 2})),
-            len(self.circuit.nodes.ids({"layer": 3})),
             len(self.circuit.nodes.ids({"layer": [2, 3]})),
-            len(self.circuit.nodes.ids({"layer": 4})),
-            len(self.circuit.nodes.ids({"layer": 5})),
-            len(self.circuit.nodes.ids({"layer": 6})),
         ]
         pd.testing.assert_frame_equal(
             cell_counts,
             pd.DataFrame(
                 {
-                    terms.LAYER: ["L1", "L2", "L3", "L23", "L4", "L5", "L6"],
+                    terms.LAYER: ["L1", "L23"],
                     terms.CELL_COUNT: expectations,
                 }
             ),
@@ -51,14 +58,13 @@ class TestOnVISp(TestOnaCircuit):
 
     def test_cell_density(self):
         to_retrieve = pd.DataFrame(
-            {terms.LAYER: ["L2", "L3", "L5"], terms.REGION: "VISp"}
+            {terms.LAYER: ["L2", "L3"], terms.REGION: "VISp"}
         )
         cell_densities = self.circuit_model.cell_density(to_retrieve)
         expectations = np.array(
             [
                 len(self.circuit.nodes.ids({"layer": 2})),
                 len(self.circuit.nodes.ids({"layer": 3})),
-                len(self.circuit.nodes.ids({"layer": 5})),
             ],
             dtype=np.float64,
         )
@@ -68,29 +74,26 @@ class TestOnVISp(TestOnaCircuit):
         masks = [
             atlas.get_region_mask("VISp2"),
             atlas.get_region_mask("VISp3"),
-            atlas.get_region_mask("VISp5"),
         ]
         for i, m in enumerate(masks):
             new = m.raw.copy()
             new[..., : int(new.shape[2] / 2)] = 0
             masks[i] = m.with_data(new)
-        print([mask.raw.sum() for mask in masks])
         vols = np.array(
             [mask.raw.sum() * mask.voxel_volume * 1e-9 for mask in masks]
         )  # um3 to mm3
-        print(expectations)
-        print(vols)
         expectations /= vols
         pd.testing.assert_frame_equal(
             cell_densities,
             pd.DataFrame(
                 {
-                    terms.LAYER: ["L2", "L3", "L5"],
+                    terms.LAYER: ["L2", "L3"],
                     terms.REGION: "VISp",
                     terms.CELL_DENSITY: expectations,
                 }
             ),
         )
+
 
     def test_unknown_param(self):
         """
@@ -111,31 +114,23 @@ class TestOnVISp(TestOnaCircuit):
             )
         assert cell_count[terms.CELL_COUNT][0] == len(self.circuit.nodes.ids())
 
+    def test_cell_count_preserves_order(self):
+        counts = self.circuit_model.cell_count(
+            pd.DataFrame({terms.REGION: ['SSP-ll', 'VISp']}))
+        exp = pd.DataFrame(
+            {terms.REGION: ['SSP-ll', 'VISp'],
+             terms.CELL_COUNT: [0, len(self.circuit.nodes.ids())]})
+        pd.testing.assert_frame_equal(counts, exp)
+
 
 class TestonThal(TestOnaCircuit):
 
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Thalamus/20220125/sonata/circuit_config.json"
 
-    def test_cell_counts_for_region_with_subregions(self):
-        to_retrieve = pd.DataFrame(
-            {terms.REGION: ["RT", "LGd", "TH", "SSp-ll"]}
-        )  # also check empty region
-        cell_counts = self.circuit_model.cell_count(to_retrieve)
-        expectation = [
-            len(self.circuit.nodes.ids({"region": "RT"})),
-            len(
-                self.circuit.nodes.ids(
-                    {"region": ["LGd", "LGd-sh", "LGd-co", "LGd-ip"]}
-                )
-            ),
-            len(self.circuit.nodes.ids()),
-            0,
-        ]
-        pd.testing.assert_frame_equal(
-            cell_counts, to_retrieve.assign(**{terms.CELL_COUNT: expectation})
-        )
-
-
-# TODO: testonhippocampus
-# TODO: test combination of regions or layers?
-# TODO: invalid parameter
+    def test_region_filter_passes_region(self):
+        assert self.circuit_model._region_filter({terms.REGION: 'RT'}) == (
+            self.circuit.nodes.ids({'region': 'RT'}))
+    
+    def test_region_filter_finds_subregions(self):
+        assert self.circuit_model._region_filter({terms.REGION: "LGd"}) == (
+            self.circuit.nodes.ids({"region": ["LGd", "LGd-sh", "LGd-co", "LGd-ip"]}))
