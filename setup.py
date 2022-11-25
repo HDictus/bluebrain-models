@@ -1,16 +1,15 @@
 import imp
 from setuptools import setup, find_packages
 
-pkg = "bluebrain_models"
 
-VERSION = imp.load_source("", f"{pkg}/version.py").__version__
+VERSION = imp.load_source("", "bluebrain_models/version.py").VERSION
 
 with open('README.rst', encoding='utf-8') as f:
     README = f.read()
 
 setup(
-    name=pkg.replace("_", "-"),
-    author="Hugo Dictus",
+    name='bluebrain-models',
+    author="bbp",
     version=VERSION,
     long_description=README,
     long_description_content_type="text/x-rst",
@@ -18,6 +17,13 @@ setup(
     license="BBP-internal-confidential",
     python_requires='>=3.8',
     packages=find_packages(),
+    install_requires=[
+        'numpy',
+        'pandas',
+        'seaborn',
+        'bluepysnap',
+    ],
+
     classifiers=[
         'Development Status :: Pre-Alpha',
         'Programming Language :: Python',
