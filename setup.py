@@ -24,7 +24,7 @@ setup(
         'bluepysnap',
         'voxcell',
         'lazy',
-        'analysis_neuro @ git+ssh://bbpgitlab.epfl.ch:circuits/personal/analysis-neuro.git@cell-density'
+        'analysis_neuro @ git+ssh://git@bbpgitlab.epfl.ch:circuits/personal/analysis-neuro.git@cell-density'
     ],
 
     classifiers=[
