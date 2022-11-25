@@ -22,6 +22,9 @@ setup(
         'pandas',
         'seaborn',
         'bluepysnap',
+        'voxcell',
+        'lazy',
+        'analysis_neuro @ git+ssh git@bbpgitlab.epfl.ch:circuits/personal/analysis-neuro.git'
     ],
 
     classifiers=[
