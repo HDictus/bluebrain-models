@@ -123,6 +123,22 @@ class TestOnVISp(TestOnaCircuit):
         pd.testing.assert_frame_equal(counts, exp)
 
 
+    def test_connection_probability(self):
+        connprobs = self.circuit_model.connection_probability(
+            pd.DataFrame({terms.REGION: ['VISp'],
+                          terms.PRESYNAPTIC + terms.LAYER: ['L1'],
+                          terms.PRESYNAPTIC + terms.MTYPE: ['NGC'],
+                          terms.POSTSYNAPTIC + terms.LAYER: ['L23'],
+                          terms.POSTSYNAPTIC + terms.MTYPE: ['PC']})
+        )
+        pre = self.circuit.nodes.ids({'mtype': ['L1_NGC-DA', 'L1_NGC-SA']})
+        post = self.circuit.nodes.ids({'layer': [2, 3], 'synapse_class': 'EXC'})
+        nconns = len(self.circuit.edges.pathway_edges(
+            source=pre, target=post))
+        exp_connprob = nconns / (len(pre) * len(post))
+        assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
+        
+
 class TestonThal(TestOnaCircuit):
 
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Thalamus/20220125/sonata/circuit_config.json"
