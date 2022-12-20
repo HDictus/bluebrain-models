@@ -7,6 +7,7 @@ from lazy import lazy
 import bluepysnap as bp
 from voxcell.nexus.voxelbrain import Atlas
 from analysis_neuro import terms
+from analysis_neuro.mtypes import resolve
 
 
 def _subregion_acronyms(atlas, acronym):
@@ -14,6 +15,7 @@ def _subregion_acronyms(atlas, acronym):
     rmap = atlas.load_region_map()
     ids = rmap.find(acronym, "acronym", with_descendants=True)
     return [rmap.get(id_, "acronym") for id_ in ids]
+
 
 
 class BBPCircuit:
@@ -26,6 +28,7 @@ class BBPCircuit:
         self._cell_filters = {
             terms.LAYER: self._layer_filter,
             terms.REGION: self._region_filter,
+            terms.MTYPE: self._mtype_filter
         }
 
     @lazy
@@ -69,6 +72,9 @@ class BBPCircuit:
         ids = self._circuit.nodes.ids({"region": subregions})
         return ids
 
+    def _mtype_filter(self, params):
+        return
+    
     def cell_count(self, parameters):
         """
         Measure the total number of cells satisfying the parameters.
@@ -139,6 +145,12 @@ class BBPCircuit:
         density = cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]
         return parameters.assign(**{terms.CELL_DENSITY: density})
 
+
+    def connection_probability(self, parameters):
+        """
+        Return the connection probability between cell populations described by parameters
+        """
+        
 
 class BBPAtlas:
     """
