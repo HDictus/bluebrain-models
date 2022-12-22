@@ -17,6 +17,11 @@ def _subregion_acronyms(atlas, acronym):
     return [rmap.get(id_, "acronym") for id_ in ids]
 
 
+def _deprefix(dataframe, prefix):
+    deprefixed = {col.split(prefix)[1]: dataframe[col]
+                  for col in dataframe if col.startswith(prefix)}
+    return pd.DataFrame(deprefixed)
+
 
 class BBPCircuit:
     """A model representing (part of) a rodent brain."""
@@ -73,7 +78,8 @@ class BBPCircuit:
         return ids
 
     def _mtype_filter(self, params):
-        return
+        query = {'mtype': list(resolve(params[terms.MTYPE]))}
+        return self._circuit.nodes.ids(query)
     
     def cell_count(self, parameters):
         """
@@ -94,6 +100,22 @@ class BBPCircuit:
         indexed.loc[nonzero_counts.index, terms.CELL_COUNT] = nonzero_counts
         return indexed.reset_index()
 
+    def _cell_ids(self, row):
+        currids =  set(self._circuit.nodes.ids())
+        for param in row.keys():
+            if param not in self._cell_filters:
+                warnings.warn(
+                    Warning(
+                        f"unknown parameter {param}. ignoring.\n"
+                        "Assumption: all cells in the model satisfy"
+                        f" the requirement {param}: {row[param]}"
+                    )
+                )
+                continue
+            filtered = set(self._cell_filters[param](row))
+            currids = filtered.intersection(currids)
+        return currids
+    
     def cell_ids(self, parameters):
         """
         Retrieve the unique cell ids for each set of parameters.
@@ -109,19 +131,8 @@ class BBPCircuit:
             return pd.DataFrame({"gid": list(ids)})
         data = []
         for _, row in parameters.iterrows():
-            currids = ids
-            for param in row.keys():
-                if param not in self._cell_filters:
-                    warnings.warn(
-                        Warning(
-                            f"unknown parameter {param}. ignoring.\n"
-                            "Assumption: all cells in the model satisfy"
-                            f" the requirement {param}: {row[param]}"
-                        )
-                    )
-                    continue
-                filtered = set(self._cell_filters[param](row))
-                currids = filtered.intersection(currids)
+            currids = self._cell_ids(row)
+            data.append(pd.DataFrame(dict(gid=list(currids), **row)))
             data.append(pd.DataFrame(dict(gid=list(currids), **row)))
         return pd.concat(data).reset_index(drop=True)
 
@@ -147,9 +158,32 @@ class BBPCircuit:
 
 
     def connection_probability(self, parameters):
-        """
-        Return the connection probability between cell populations described by parameters
-        """
+        """Return connprob along pathways defined by parameters."""
+        common_params = [
+            col for col in parameters if not (
+                col.startswith(terms.PRESYNAPTIC) or col.startswith(terms.POSTSYNAPTIC)
+            )
+        ]
+        pre_params = pd.concat([_deprefix(parameters, terms.PRESYNAPTIC),
+                                parameters[common_params]], axis=1)
+        post_params = pd.concat([_deprefix(parameters, terms.POSTSYNAPTIC),
+                                 parameters[common_params]], axis=1)
+        connprobs = []
+        for i, row in parameters.iterrows():
+            pre = self._cell_ids(pre_params.loc[i])
+            post = self._cell_ids(post_params.loc[i])
+            npairs = len(pre) * len(post)
+            print(len(pre), len(post))
+            if npairs == 0:
+                connprobs.append(np.nan)
+                continue
+            # TODO: this is definitely not the best way to do this
+            edge_ids = self._circuit.edges.pathway_edges(
+                source=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre]),
+                target=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post]))
+            nedges = len(edge_ids)
+            connprobs.append(nedges / npairs)
+        return parameters.assign(**{terms.CONNECTION_PROBABILITY: connprobs})
         
 
 class BBPAtlas:
