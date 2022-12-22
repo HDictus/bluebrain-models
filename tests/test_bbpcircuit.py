@@ -122,7 +122,6 @@ class TestOnVISp(TestOnaCircuit):
              terms.CELL_COUNT: [0, len(self.circuit.nodes.ids())]})
         pd.testing.assert_frame_equal(counts, exp)
 
-
     def test_connection_probability(self):
         connprobs = self.circuit_model.connection_probability(
             pd.DataFrame({terms.REGION: ['VISp'],
@@ -137,7 +136,12 @@ class TestOnVISp(TestOnaCircuit):
             source=pre, target=post))
         exp_connprob = nconns / (len(pre) * len(post))
         assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
-        
+
+
+def test_central_column(self):
+    mockmodel = MagicMock()
+    mockcircuit = MagicMock()
+    
 
 class TestonThal(TestOnaCircuit):
 
@@ -150,3 +154,5 @@ class TestonThal(TestOnaCircuit):
     def test_region_filter_finds_subregions(self):
         assert self.circuit_model._region_filter({terms.REGION: "LGd"}) == (
             self.circuit.nodes.ids({"region": ["LGd", "LGd-sh", "LGd-co", "LGd-ip"]}))
+
+        
