@@ -2,6 +2,7 @@ import bluepysnap as bp
 import numpy as np
 import pandas as pd
 import pytest as pyt
+from mock import MagicMock
 from voxcell.nexus.voxelbrain import Atlas
 
 from analysis_neuro import terms
@@ -137,12 +138,20 @@ class TestOnVISp(TestOnaCircuit):
         exp_connprob = nconns / (len(pre) * len(post))
         assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
 
+    def test_central_column(self):
+        ids = self.circuit_model._cell_ids(
+            {terms.COLUMN_RADIUS: 300, terms.MTYPE: 'L4_CHC', terms.REGION: 'VISp'})
+        assert ids == {
+            ('V1_neurons', 99458),
+            ('V1_neurons', 99466),
+            ('V1_neurons', 99481),
+            ('V1_neurons', 99530),
+            ('V1_neurons', 99538)}
+        #   ('V1_neurons', 99504), may be included as well
+        #   it is within tolerance
+        
 
-def test_central_column(self):
-    mockmodel = MagicMock()
-    mockcircuit = MagicMock()
     
-
 class TestonThal(TestOnaCircuit):
 
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Thalamus/20220125/sonata/circuit_config.json"
