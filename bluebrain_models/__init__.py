@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 from lazy import lazy
 import bluepysnap as bp
+import quaternion
 from voxcell.nexus.voxelbrain import Atlas
 from analysis_neuro import terms
 from analysis_neuro.mtypes import resolve
@@ -29,13 +30,43 @@ class BBPCircuit:
     def __init__(self, config_path, label="model"):
         """Initialize from a path to config.json."""
         self._circuit = bp.Circuit(config_path)
+        self.config_path = config_path
         self.label = label
         self._cell_filters = {
             terms.LAYER: self._layer_filter,
             terms.REGION: self._region_filter,
-            terms.MTYPE: self._mtype_filter
+            terms.MTYPE: self._mtype_filter,
+            terms.COLUMN_RADIUS: self._column_radius_filter
         }
 
+    def _column_radius_filter(self, param):
+        """Filter cells in a column of a given radius, centered on a region
+        """
+        if terms.REGION not in param:
+            raise ValueError("need a region to center the column on. "
+                             f"provided parameters are {param}")
+        neurons = self._region_filter(param)
+        posns = self._circuit.nodes.get(neurons, properties=['x', 'y', 'z'])
+        center = posns.mean(axis=0)
+        print(center)
+        ori = np.quaternion(*self.atlas._atlas.load_data('orientation').lookup(
+            center.values))
+        direction_vector = quaternion.rotate_vectors(ori, [0, 1, 0])
+        displacements = posns - center
+        
+        parallel_component = (
+            np.dot(displacements, direction_vector)[:, np.newaxis]
+            * direction_vector[np.newaxis, :]
+        )
+        perpendicular_component_size =\
+            np.linalg.norm(displacements - parallel_component, axis=-1)
+        in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
+        print(displacements.loc[('V1_neurons', 99504)])
+        print(direction_vector)
+        print((displacements - parallel_component).loc[('V1_neurons', 99504)])
+        print(np.linalg.norm((displacements - parallel_component).loc[('V1_neurons', 99504)]))
+        return posns[in_column].index
+        
     @lazy
     def atlas(self):
         """

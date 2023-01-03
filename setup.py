@@ -22,6 +22,7 @@ setup(
         'pandas',
         'seaborn',
         'bluepysnap',
+        'numpy-quaternion',
         'voxcell',
         'lazy',
         'analysis-neuro @ git+ssh://git@bbpgitlab.epfl.ch:circuits/personal/analysis-neuro.git@cell-density'
