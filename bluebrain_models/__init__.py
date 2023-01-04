@@ -38,6 +38,7 @@ class BBPCircuit:
         self.config_path = config_path
         self.label = label
         self._columns = {}
+        self._cell_groups = {}
         self._cell_filters = {
             terms.LAYER: self._layer_filter,
             terms.REGION: self._region_filter,
@@ -139,6 +140,10 @@ class BBPCircuit:
         return indexed.reset_index()
 
     def _cell_ids(self, row):
+        identifier = tuple(row.items())
+        if identifier in self._cell_groups:
+            return self._cell_groups[identifier]
+        
         currids =  set(self._circuit.nodes.ids())
         for param in row.keys():
             if param not in self._cell_filters:
@@ -152,6 +157,7 @@ class BBPCircuit:
                 continue
             filtered = set(self._cell_filters[param](row))
             currids = filtered.intersection(currids)
+        self._cell_groups[identifier] = currids
         return currids
     
     def cell_ids(self, parameters):
