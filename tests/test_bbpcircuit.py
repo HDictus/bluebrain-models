@@ -133,8 +133,9 @@ class TestOnVISp(TestOnaCircuit):
         )
         pre = self.circuit.nodes.ids({'mtype': ['L1_NGC-DA', 'L1_NGC-SA']})
         post = self.circuit.nodes.ids({'layer': [2, 3], 'synapse_class': 'EXC'})
-        nconns = len(self.circuit.edges.pathway_edges(
-            source=pre, target=post))
+        edges = self.circuit.edges.pathway_edges(
+            source=pre, target=post, properties=['@source_node', '@target_node'])
+        nconns = len(edges.groupby(['@source_node', '@target_node']).sum())
         exp_connprob = nconns / (len(pre) * len(post))
         assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
 
@@ -149,8 +150,28 @@ class TestOnVISp(TestOnaCircuit):
             ('V1_neurons', 99538)}
         #   ('V1_neurons', 99504), may be included as well
         #   it is within tolerance
-        
 
+    def test_intersomatic_distance(self):
+        dists = self.circuit_model.intersomatic_distance(pd.DataFrame(
+            {terms.COLUMN_RADIUS: [300],
+             terms.POSTSYNAPTIC + terms.MTYPE: ['L4_CHC'],
+             terms.PRESYNAPTIC + terms.MTYPE: ['L4_CHC'],
+             terms.REGION: ['VISp']}
+        ))
+        posns = self.circuit.nodes.get(
+            bp.circuit_ids.CircuitNodeIds.from_tuples([
+                ('V1_neurons', 99458),
+                ('V1_neurons', 99466),
+                ('V1_neurons', 99481),
+                ('V1_neurons', 99530),
+                ('V1_neurons', 99538)]),
+            properties=['x', 'y', 'z'])
+        displacements = posns.values[np.newaxis, ...] - posns.values[..., np.newaxis, :]
+        distances = np.linalg.norm(displacements, axis=-1).flatten()
+        assert np.allclose(
+            np.sort(dists[terms.INTERSOMATIC_DISTANCE].values),
+            np.sort(distances))
+        
     
 class TestonThal(TestOnaCircuit):
 

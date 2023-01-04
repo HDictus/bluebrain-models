@@ -6,9 +6,14 @@ import numpy as np
 from lazy import lazy
 import bluepysnap as bp
 import quaternion
+import tqdm
 from voxcell.nexus.voxelbrain import Atlas
 from analysis_neuro import terms
 from analysis_neuro.mtypes import resolve
+
+
+class ParameterWarning(Warning):
+    pass
 
 
 def _subregion_acronyms(atlas, acronym):
@@ -32,6 +37,7 @@ class BBPCircuit:
         self._circuit = bp.Circuit(config_path)
         self.config_path = config_path
         self.label = label
+        self._columns = {}
         self._cell_filters = {
             terms.LAYER: self._layer_filter,
             terms.REGION: self._region_filter,
@@ -45,10 +51,13 @@ class BBPCircuit:
         if terms.REGION not in param:
             raise ValueError("need a region to center the column on. "
                              f"provided parameters are {param}")
+        column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
+        if column_id in self._columns:
+            return self._columns[column_id]
+
         neurons = self._region_filter(param)
         posns = self._circuit.nodes.get(neurons, properties=['x', 'y', 'z'])
         center = posns.mean(axis=0)
-        print(center)
         ori = np.quaternion(*self.atlas._atlas.load_data('orientation').lookup(
             center.values))
         direction_vector = quaternion.rotate_vectors(ori, [0, 1, 0])
@@ -61,11 +70,9 @@ class BBPCircuit:
         perpendicular_component_size =\
             np.linalg.norm(displacements - parallel_component, axis=-1)
         in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
-        print(displacements.loc[('V1_neurons', 99504)])
-        print(direction_vector)
-        print((displacements - parallel_component).loc[('V1_neurons', 99504)])
-        print(np.linalg.norm((displacements - parallel_component).loc[('V1_neurons', 99504)]))
-        return posns[in_column].index
+        ids = posns[in_column].index
+        self._columns[column_id] = ids
+        return ids
         
     @lazy
     def atlas(self):
@@ -136,7 +143,7 @@ class BBPCircuit:
         for param in row.keys():
             if param not in self._cell_filters:
                 warnings.warn(
-                    Warning(
+                    ParameterWarning(
                         f"unknown parameter {param}. ignoring.\n"
                         "Assumption: all cells in the model satisfy"
                         f" the requirement {param}: {row[param]}"
@@ -187,9 +194,8 @@ class BBPCircuit:
         density = cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]
         return parameters.assign(**{terms.CELL_DENSITY: density})
 
-
-    def connection_probability(self, parameters):
-        """Return connprob along pathways defined by parameters."""
+    def _iter_pre_post(self, parameters):
+        """Yield presynaptic and postynaptic cell parameters."""
         common_params = [
             col for col in parameters if not (
                 col.startswith(terms.PRESYNAPTIC) or col.startswith(terms.POSTSYNAPTIC)
@@ -199,23 +205,49 @@ class BBPCircuit:
                                 parameters[common_params]], axis=1)
         post_params = pd.concat([_deprefix(parameters, terms.POSTSYNAPTIC),
                                  parameters[common_params]], axis=1)
+        for i, row in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
+            yield row, pre_params.loc[i], post_params.loc[i]
+        
+            
+    def connection_probability(self, parameters):
+        """Return connprob along pathways defined by parameters."""
         connprobs = []
-        for i, row in parameters.iterrows():
-            pre = self._cell_ids(pre_params.loc[i])
-            post = self._cell_ids(post_params.loc[i])
+
+        for params, preparams, postparams in self._iter_pre_post(parameters):
+            pre = self._cell_ids(preparams)
+            post = self._cell_ids(postparams)
+
             npairs = len(pre) * len(post)
-            print(len(pre), len(post))
             if npairs == 0:
                 connprobs.append(np.nan)
                 continue
-            # TODO: this is definitely not the best way to do this
             edge_ids = self._circuit.edges.pathway_edges(
                 source=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre]),
-                target=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post]))
-            nedges = len(edge_ids)
+                target=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post]),
+                properties=['@source_node', '@target_node'])
+            nedges = len(edge_ids.groupby(['@source_node', '@target_node']).sum())
             connprobs.append(nedges / npairs)
         return parameters.assign(**{terms.CONNECTION_PROBABILITY: connprobs})
-        
+
+    def _cell_positions(self, params):
+        ids = self._cell_ids(params)
+        return self._circuit.nodes.get(
+            bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
+            properties=['x', 'y', 'z'])
+    
+    def intersomatic_distance(self, parameters):
+        """Return the distances between pairs of cells."""
+        frames = []
+        for params, pre, post in self._iter_pre_post(parameters):
+            preposns = self._cell_positions(pre)
+            postposns = self._cell_positions(post)
+            dists = np.linalg.norm(
+                preposns.values[np.newaxis] - postposns.values[..., np.newaxis, :],
+                axis=-1).flatten()
+            frames.append(pd.DataFrame(
+                dict(**params, **{terms.INTERSOMATIC_DISTANCE: dists})))
+        return pd.concat(frames)
+
 
 class BBPAtlas:
     """
