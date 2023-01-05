@@ -2,5 +2,7 @@ from analysis_neuro import analyses
 from bluebrain_models import BBPCircuit
 
 models = [BBPCircuit("/gpfs/bbp.cscs.ch/project/proj148/scratch/V1/sonata/circuit_config.json", "VISp2022")]
-analyses = [analyses.schuz_density_1989]
+analyses = [analyses.schuz_density_1989,
+            analyses.jiang_connprob_2015,
+            analyses.jiang_intersomatic_2015]
 
