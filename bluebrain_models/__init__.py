@@ -13,14 +13,7 @@ from analysis_neuro.mtypes import resolve
 
 
 class ParameterWarning(Warning):
-    pass
-
-
-def _subregion_acronyms(atlas, acronym):
-    """Get all the acronyms which are subregions of acronym."""
-    rmap = atlas.load_region_map()
-    ids = rmap.find(acronym, "acronym", with_descendants=True)
-    return [rmap.get(id_, "acronym") for id_ in ids]
+    """Warning for parameters."""
 
 
 def _deprefix(dataframe, prefix):
@@ -47,8 +40,7 @@ class BBPCircuit:
         }
 
     def _column_radius_filter(self, param):
-        """Filter cells in a column of a given radius, centered on a region
-        """
+        """Filter cells in a column of a given radius, centered on a region."""
         if terms.REGION not in param:
             raise ValueError("need a region to center the column on. "
                              f"provided parameters are {param}")
@@ -59,11 +51,10 @@ class BBPCircuit:
         neurons = self._region_filter(param)
         posns = self._circuit.nodes.get(neurons, properties=['x', 'y', 'z'])
         center = posns.mean(axis=0)
-        ori = np.quaternion(*self.atlas._atlas.load_data('orientation').lookup(
-            center.values))
-        direction_vector = quaternion.rotate_vectors(ori, [0, 1, 0])
+        # pylint: disable=protected-access
+        direction_vector = self.atlas._direction_vectors().lookup(center.values)
         displacements = posns - center
-        
+
         parallel_component = (
             np.dot(displacements, direction_vector)[:, np.newaxis]
             * direction_vector[np.newaxis, :]
@@ -74,11 +65,10 @@ class BBPCircuit:
         ids = posns[in_column].index
         self._columns[column_id] = ids
         return ids
-        
+
     @lazy
     def atlas(self):
-        """
-        Atlas associated with this circuit.
+        """Atlas associated with this circuit.
 
         Atlas access via the bluepysnap circuit is coming
         Until then, assume we can use the latest ccfv3 atlas for geometric data
@@ -107,8 +97,7 @@ class BBPCircuit:
 
     def _region_filter(self, params):
         # pylint: disable=protected-access
-        subregions = _subregion_acronyms(self.atlas._atlas,
-                                         params[terms.REGION])
+        subregions = self.atlas._subregion_acronyms(params[terms.REGION])
         if self._appended_hemisphere:
             subregions = [subregion + "@left" for subregion in subregions] + [
                 subregion + "@right" for subregion in subregions
@@ -119,10 +108,9 @@ class BBPCircuit:
     def _mtype_filter(self, params):
         query = {'mtype': list(resolve(params[terms.MTYPE]))}
         return self._circuit.nodes.ids(query)
-    
+
     def cell_count(self, parameters):
-        """
-        Measure the total number of cells satisfying the parameters.
+        """Measure the total number of cells satisfying the parameters.
 
         parameters: parameter values to measure for
            each parameter is a column, each unique measurement a row
@@ -143,8 +131,8 @@ class BBPCircuit:
         identifier = tuple(row.items())
         if identifier in self._cell_groups:
             return self._cell_groups[identifier]
-        
-        currids =  set(self._circuit.nodes.ids())
+
+        currids = set(self._circuit.nodes.ids())
         for param in row.keys():
             if param not in self._cell_filters:
                 warnings.warn(
@@ -159,10 +147,9 @@ class BBPCircuit:
             currids = filtered.intersection(currids)
         self._cell_groups[identifier] = currids
         return currids
-    
+
     def cell_ids(self, parameters):
-        """
-        Retrieve the unique cell ids for each set of parameters.
+        """Retrieve the unique cell ids for each set of parameters.
 
         Returns:
            DataFrame with terms.CELL_ID column of cell ids,
@@ -181,8 +168,7 @@ class BBPCircuit:
         return pd.concat(data).reset_index(drop=True)
 
     def region_volume(self, parameters):
-        """
-        Return the volume in mm^-3 of the regions described in parameters.
+        """Return the volume in mm^-3 of the regions described in parameters.
 
         Returns:
           a Dataframe with one value for the volume for each row in parameters
@@ -213,13 +199,12 @@ class BBPCircuit:
                                  parameters[common_params]], axis=1)
         for i, row in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
             yield row, pre_params.loc[i], post_params.loc[i]
-        
-            
+
     def connection_probability(self, parameters):
         """Return connprob along pathways defined by parameters."""
         connprobs = []
 
-        for params, preparams, postparams in self._iter_pre_post(parameters):
+        for _, preparams, postparams in self._iter_pre_post(parameters):
             pre = self._cell_ids(preparams)
             post = self._cell_ids(postparams)
 
@@ -240,7 +225,7 @@ class BBPCircuit:
         return self._circuit.nodes.get(
             bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
             properties=['x', 'y', 'z'])
-    
+
     def intersomatic_distance(self, parameters):
         """Return the distances between pairs of cells."""
         frames = []
@@ -256,8 +241,7 @@ class BBPCircuit:
 
 
 class BBPAtlas:
-    """
-    A model representing compositional and geometric brain data.
+    """A model representing compositional and geometric brain data.
 
     Currently only supports CCFV3 allen institute mouse atlas.
     """
@@ -278,8 +262,7 @@ class BBPAtlas:
         return self._atlas.load_data("brain_regions").voxel_volume * 1e-9
 
     def _mask(self, parameters: dict):
-        """
-        Return a mask for parameters.
+        """Return a mask for parameters.
 
         Returns:
           N,J,K boolean numpy array representing the region described by
@@ -336,14 +319,12 @@ class BBPAtlas:
             return self._isocortex_layer(layer)
         return self._hippocampus_layer(layer)
 
-
     def _hippocampus_layer(self, layer):
         assert layer in ("SP", "SO", "SR", "SLM"), f"unrecognized layer: {layer}"
         hippocampus = self._atlas.get_region_mask("HIP").raw
         return np.logical_and(
             self._atlas.get_region_mask(f"@.*{layer.lower()}$").raw, hippocampus
         )
-
 
     def _isocortex_layer(self, layer):
         if layer == "L23":
@@ -353,10 +334,8 @@ class BBPAtlas:
         assert layer[1:] in "123456", f"unknown layer format {layer}"
         return self._atlas.get_region_mask(f"@.*{layer[1:]}[ab]?$").raw
 
-
     def _region_mask(self, parameters):
         return self._atlas.get_region_mask(parameters[terms.REGION]).raw
-
 
     def _hemisphere_mask(self, parameters):
         brain_regions = self._atlas.load_data("brain_regions")
@@ -367,3 +346,21 @@ class BBPAtlas:
             return out
         out[:, :, halfway:] = 0
         return out
+
+    def _subregion_acronyms(self, acronym):
+        """Get all the acronyms which are subregions of acronym."""
+        atlas = self._atlas
+        rmap = atlas.load_region_map()
+        ids = rmap.find(acronym, "acronym", with_descendants=True)
+        return [rmap.get(id_, "acronym") for id_ in ids]
+
+    def _direction_vectors(self):
+        """Get VoxelData of all direction vectors."""
+        if (self._path / 'direction-vectors.nrrd').exists():
+            return self._atlas.load_data('direction-vectors')
+        ori = self._atlas.load_data('orientation')
+        direction_vectors = quaternion.rotate_vectors(
+            quaternion.from_float_array(ori.raw), [0, 1, 0])
+        vdata = ori.with_data(direction_vectors)
+        vdata.save_nrrd(str(self._path / 'direction-vectors.nrrd'))
+        return vdata
