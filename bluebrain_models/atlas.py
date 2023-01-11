@@ -1,11 +1,13 @@
 """Methods for volumetric atlas models."""
 from pathlib import Path
-from lazy import lazy
-import quaternion
+
 import numpy as np
-from analysis_neuro import terms
-from voxcell.nexus.voxelbrain import Atlas
 import pandas as pd
+import quaternion
+from lazy import lazy
+from voxcell.nexus.voxelbrain import Atlas
+
+from analysis_neuro import terms
 
 
 class BBPAtlas:

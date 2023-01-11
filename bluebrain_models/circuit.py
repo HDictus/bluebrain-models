@@ -1,15 +1,15 @@
 """Methods for models of brain circuits."""
-from pathlib import Path
-from bluebrain_models.atlas import BBPAtlas
 import warnings
-import pandas as pd
-import numpy as np
-from lazy import lazy
+
 import bluepysnap as bp
-import quaternion
+import numpy as np
+import pandas as pd
 import tqdm
+from lazy import lazy
+
 from analysis_neuro import terms
 from analysis_neuro.mtypes import resolve
+from bluebrain_models.atlas import BBPAtlas
 
 
 class ParameterWarning(Warning):
@@ -26,16 +26,20 @@ def _extract_prefixed(dataframe, prefix):
 SUPPORTED_PARAMETERS = {
     terms.LAYER: "layer of a region as a capitalized string, e.g. L1, L2, L23, SP, RT",
     terms.REGION: "brain region of interest, following the allen brain atlas naming convention",
-    terms.MTYPE: "morphological type, can be layer-specific (e.g. L1_TPC) or generic (TPC). see analysis_neuro.mtypes.SUPPORTED_MTYPE_LABELS for list of supported values",
-    terms.COLUMN_RADIUS: f"radius of a central column to measure from, in um. Must be passed together with {terms.REGION}. The column will be centered on the {terms.REGION} passed."
+    terms.MTYPE: ("morphological type, can be layer-specific (e.g. L1_TPC) or generic (TPC). "
+                  "see analysis_neuro.mtypes.SUPPORTED_MTYPE_LABELS for list of supported values"),
+    terms.COLUMN_RADIUS: (f"radius of a central column to measure from, in um."
+                          " Must be passed together with {terms.REGION}. "
+                          "The column will be centered on the {terms.REGION} passed.")
 }
 
-PARAMS_DESCRIPTION = '\n'.join(': '.join([name, desc]) for name, desc in SUPPORTED_PARAMETERS.items())
+PARAMS_DESCRIPTION = '\n'.join(': '.join([name, desc])
+                               for name, desc in SUPPORTED_PARAMETERS.items())
 
 PARAMETER_DOCSTRING = f"""
 parameters is a dataframe where each column corresponds to a measurement parameter.
 The parameter names are found in analysis_neuro.terminology
-All parameters are optional, and all can be combined. 
+All parameters are optional, and all can be combined.
 Additional parameters may be passed but will be ignored with a warning.
 
 Both of the following examples are valid:
@@ -84,7 +88,7 @@ class BBPCircuit:
 
     def _column_radius_filter(self, param: dict):
         """Filter cells in a column of a given radius, centered on a region.
-        
+
         requires both REGION and COLUMN_RADIUS from analysis_neuro.terminology
         to be in param.
         """
@@ -159,13 +163,13 @@ class BBPCircuit:
             properties=["hemisphere"])["hemisphere"]
         return example.unique()
 
-    
+
     def cell_count(self, parameters: pd.DataFrame):
         """Measure the total number of cells satisfying the parameters.
-        
+
         parameters determine which cells are included
         {PARAMETER_DOCSTRING}
-        
+
         Returns:
            a dataframe of the same form as parameters with an added column
            terms.CELL_COUNT containing cell counts for each parameter combination.
@@ -205,10 +209,10 @@ class BBPCircuit:
 
     def cell_ids(self, parameters: pd.DataFrame):
         """Retrieve the unique cell ids for each set of parameters.
-        
+
         parameters determine which cells are included
         {PARAMETER_DOCSTRING}
-        
+
         Returns:
            DataFrame of the form of parameters with a new column CELL_ID
               and the corresponding parameters for each id.
@@ -240,7 +244,7 @@ class BBPCircuit:
         Returns:
           a DataFrame of the form of parameters with a new column REGION_VOLUME
           where the value is the volume of the region specified by that row in mm^3
-          e.g. 
+          e.g.
              |REGION||LAYER|REGION_VOLUME|
              |  VISp|   L23|          200|
              |SSP-ll|    L4|          120|
@@ -254,10 +258,10 @@ class BBPCircuit:
 
     def cell_density(self, parameters: pd.DataFrame):
         """Return the density of cells described by parameters.
-        
+
         parameters describe the regions and cell types to be measured
         {PARAMETERS_DOCSTRING}
-        
+
         Returns:
           a Daaframe
         """
@@ -268,7 +272,7 @@ class BBPCircuit:
 
     def _iter_pre_post(self, parameters: pd.DataFrame):
         """Yield pre and post synaptic cell parameters.
-        
+
         identify which columns in parameters indicate the presynaptic cell population,
         and which ones indicate the postsynaptic cell population.
         Iterate through the rows and yield tuples of (all_params, pre_params, post_params)
@@ -289,11 +293,11 @@ class BBPCircuit:
 
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
-        
+
         parameters describe the pre and post synaptic cell populations to measure
         connection probability between.
         {CONN_PARAMETER_DOCSTRING}
-        
+
         Returns:
           a Dataframe of the form of parameters with an additional column
           CONNECTION_PROBABILITY, one value between 0 and 1 for each row
@@ -324,10 +328,10 @@ class BBPCircuit:
 
     def intersomatic_distance(self, parameters: pd.DataFrame):
         """Return the distances between pairs of cells.
-        
+
         parameters describe the cell poplations to measure distances between.
         {CONN_PARAMETER_DOCSTRING}
-        
+
         Returns:
            a DataFrame with all columns in parameters and INTERSOMATIC_DISTANCE
            one row for each measured pair of cells.
@@ -348,12 +352,12 @@ for methname in BBPCircuit.__dict__:
     meth = getattr(BBPCircuit, methname)
     if hasattr(meth, '__doc__') and meth.__doc__ is not None:
         docstr =  meth.__doc__
-        modified = False
+        MODIFIED = False
         if '{PARAMETER_DOCSTRING}' in docstr:
             docstr = docstr.format(PARAMETER_DOCSTRING=PARAMETER_DOCSTRING)
-            modified = True
+            MODIFIED = True
         if '{CONN_PARAMETER_DOCSTRING}' in docstr:
             docstr = docstr.format(CONN_PARAMETER_DOCSTRING=CONN_PARAMETER_DOCSTRING)
-            modified = True
-        if modified:
+            MODIFIED = True
+        if MODIFIED:
             meth.__doc__ = docstr
