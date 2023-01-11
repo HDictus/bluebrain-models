@@ -16,7 +16,8 @@ class ParameterWarning(Warning):
     """Warning for parameters."""
 
 
-def _deprefix(dataframe, prefix):
+def _extract_prefixed(dataframe, prefix):
+    """Get columns of a dataframe which are prefixed with prefix"""
     deprefixed = {col.split(prefix)[1]: dataframe[col]
                   for col in dataframe if col.startswith(prefix)}
     return pd.DataFrame(deprefixed)
@@ -91,11 +92,11 @@ class BBPCircuit:
             return self._columns[column_id]
 
         neurons = self._region_filter(param)
-        posns = self._circuit.nodes.get(neurons, properties=['x', 'y', 'z'])
-        center = posns.mean(axis=0)
+        positions = self._circuit.nodes.get(neurons, properties=['x', 'y', 'z'])
+        center = positions.mean(axis=0)
         # pylint: disable=protected-access
         direction_vector = self.atlas._direction_vectors().lookup(center.values)
-        displacements = posns - center
+        displacements = positions - center
 
         parallel_component = (
             np.dot(displacements, direction_vector)[:, np.newaxis]
@@ -264,9 +265,11 @@ class BBPCircuit:
                 col.startswith(terms.PRESYNAPTIC) or col.startswith(terms.POSTSYNAPTIC)
             )
         ]
-        pre_params = pd.concat([_deprefix(parameters, terms.PRESYNAPTIC),
+        presynaptic_only = _extract_prefixed(parameters, terms.PRESYNAPTIC)
+        postsynaptic_only = _extract_prefixed(parameters, terms.POSTSYNAPTIC),
+        pre_params = pd.concat([presynaptic_only,
                                 parameters[common_params]], axis=1)
-        post_params = pd.concat([_deprefix(parameters, terms.POSTSYNAPTIC),
+        post_params = pd.concat([postsynaptic_only,
                                  parameters[common_params]], axis=1)
         for i, row in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
             yield row, pre_params.loc[i], post_params.loc[i]
