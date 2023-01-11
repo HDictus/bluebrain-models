@@ -82,8 +82,12 @@ class BBPCircuit:
             terms.COLUMN_RADIUS: self._column_radius_filter
         }
 
-    def _column_radius_filter(self, param):
-        """Filter cells in a column of a given radius, centered on a region."""
+    def _column_radius_filter(self, param: dict):
+        """Filter cells in a column of a given radius, centered on a region.
+        
+        requires both REGION and COLUMN_RADIUS from analysis_neuro.terminology
+        to be in param.
+        """
         if terms.REGION not in param:
             raise ValueError("need a region to center the column on. "
                              f"provided parameters are {param}")
@@ -105,9 +109,33 @@ class BBPCircuit:
         perpendicular_component_size =\
             np.linalg.norm(displacements - parallel_component, axis=-1)
         in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
-        ids = posns[in_column].index
+        ids = positions[in_column].index
         self._columns[column_id] = ids
         return ids
+
+    def _layer_filter(self, params: dict):
+        """Return cells corresponding to the layer parameter in params."""
+        if params[terms.LAYER] == "L23":
+            layer = [2, 3]
+        else:
+            layer = int(params[terms.LAYER][1])
+        return self._circuit.nodes.ids({"layer": layer})
+
+    def _region_filter(self, params: dict):
+        """Return cells corresponding to the region parameter in params."""
+        # pylint: disable=protected-access
+        subregions = self.atlas._subregion_acronyms(params[terms.REGION])
+        if self._appended_hemisphere:
+            subregions = [subregion + "@left" for subregion in subregions] + [
+                subregion + "@right" for subregion in subregions
+            ]
+        ids = self._circuit.nodes.ids({"region": subregions})
+        return ids
+
+    def _mtype_filter(self, params: dict):
+        """Return cells corresponding to the mtype parameter in params."""
+        query = {'mtype': list(resolve(params[terms.MTYPE]))}
+        return self._circuit.nodes.ids(query)
 
     @lazy
     def atlas(self):
@@ -131,28 +159,8 @@ class BBPCircuit:
             properties=["hemisphere"])["hemisphere"]
         return example.unique()
 
-    def _layer_filter(self, params):
-        if params[terms.LAYER] == "L23":
-            layer = [2, 3]
-        else:
-            layer = int(params[terms.LAYER][1])
-        return self._circuit.nodes.ids({"layer": layer})
-
-    def _region_filter(self, params):
-        # pylint: disable=protected-access
-        subregions = self.atlas._subregion_acronyms(params[terms.REGION])
-        if self._appended_hemisphere:
-            subregions = [subregion + "@left" for subregion in subregions] + [
-                subregion + "@right" for subregion in subregions
-            ]
-        ids = self._circuit.nodes.ids({"region": subregions})
-        return ids
-
-    def _mtype_filter(self, params):
-        query = {'mtype': list(resolve(params[terms.MTYPE]))}
-        return self._circuit.nodes.ids(query)
-
-    def cell_count(self, parameters):
+    
+    def cell_count(self, parameters: pd.DataFrame):
         """Measure the total number of cells satisfying the parameters.
         
         parameters determine which cells are included
@@ -195,7 +203,7 @@ class BBPCircuit:
         self._cell_groups[identifier] = currids
         return currids
 
-    def cell_ids(self, parameters):
+    def cell_ids(self, parameters: pd.DataFrame):
         """Retrieve the unique cell ids for each set of parameters.
         
         parameters determine which cells are included
@@ -217,7 +225,7 @@ class BBPCircuit:
             data.append(pd.DataFrame(dict(gid=list(currids), **row)))
         return pd.concat(data).reset_index(drop=True)
 
-    def region_volume(self, parameters):
+    def region_volume(self, parameters: pd.DataFrame):
         """Return the volume in mm^-3 of the regions described in parameters.
 
         parameters is a DataFrame where each column represents a parameter and each
@@ -244,7 +252,7 @@ class BBPCircuit:
             )
         return self.atlas.region_volume(parameters)
 
-    def cell_density(self, parameters):
+    def cell_density(self, parameters: pd.DataFrame):
         """Return the density of cells described by parameters.
         
         parameters describe the regions and cell types to be measured
@@ -258,15 +266,20 @@ class BBPCircuit:
         density = cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]
         return parameters.assign(**{terms.CELL_DENSITY: density})
 
-    def _iter_pre_post(self, parameters):
-        """Yield presynaptic and postynaptic cell parameters."""
+    def _iter_pre_post(self, parameters: pd.DataFrame):
+        """Yield pre and post synaptic cell parameters.
+        
+        identify which columns in parameters indicate the presynaptic cell population,
+        and which ones indicate the postsynaptic cell population.
+        Iterate through the rows and yield tuples of (all_params, pre_params, post_params)
+        """
         common_params = [
             col for col in parameters if not (
                 col.startswith(terms.PRESYNAPTIC) or col.startswith(terms.POSTSYNAPTIC)
             )
         ]
         presynaptic_only = _extract_prefixed(parameters, terms.PRESYNAPTIC)
-        postsynaptic_only = _extract_prefixed(parameters, terms.POSTSYNAPTIC),
+        postsynaptic_only = _extract_prefixed(parameters, terms.POSTSYNAPTIC)
         pre_params = pd.concat([presynaptic_only,
                                 parameters[common_params]], axis=1)
         post_params = pd.concat([postsynaptic_only,
@@ -274,7 +287,7 @@ class BBPCircuit:
         for i, row in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
             yield row, pre_params.loc[i], post_params.loc[i]
 
-    def connection_probability(self, parameters):
+    def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
         
         parameters describe the pre and post synaptic cell populations to measure
@@ -303,13 +316,13 @@ class BBPCircuit:
             connprobs.append(nedges / npairs)
         return parameters.assign(**{terms.CONNECTION_PROBABILITY: connprobs})
 
-    def _cell_positions(self, params):
+    def _cell_positions(self, params: dict):
         ids = self._cell_ids(params)
         return self._circuit.nodes.get(
             bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
             properties=['x', 'y', 'z'])
 
-    def intersomatic_distance(self, parameters):
+    def intersomatic_distance(self, parameters: pd.DataFrame):
         """Return the distances between pairs of cells.
         
         parameters describe the cell poplations to measure distances between.
