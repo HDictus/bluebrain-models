@@ -163,7 +163,7 @@ class BBPCircuit:
         Assumes all FS cells have a NAC etype and all other etypes are RS.
         """
         if not hasattr(self, "_etypes_by_spiking_class"):
-            all_etypes = self._circuit.nodes.etypes
+            all_etypes = self._circuit.nodes.get(properties=['etype']).etype.unique()
             self._etypes_by_spiking_class = {
                 "FS": [et for et in all_etypes if "NAC" in et],
                 "RS": [et for et in all_etypes if "NAC" not in et],
