@@ -1,7 +1,9 @@
 """Methods for models of brain circuits."""
 import warnings
+from pathlib import Path
 
 import bluepysnap as bp
+from blueetl.analysis import Analyzer
 import numpy as np
 import pandas as pd
 import tqdm
@@ -10,6 +12,8 @@ from lazy import lazy
 from analysis_neuro import terms
 from analysis_neuro.mtypes import resolve
 from bluebrain_models.atlas import BBPAtlas
+from vision_analyses import terms as vissim
+from bluebrain_models.features import firing_rates_to_OSI
 
 
 class ParameterWarning(Warning):
@@ -23,7 +27,7 @@ def _extract_prefixed(dataframe, prefix):
     return pd.DataFrame(deprefixed)
 
 
-SUPPORTED_PARAMETERS = {
+CELL_PARAMETERS = {
     terms.LAYER: "layer of a region as a capitalized string, e.g. L1, L2, L23, SP, RT",
     terms.REGION: "brain region of interest, following the allen brain atlas naming convention",
     terms.MTYPE: ("morphological type, can be layer-specific (e.g. L1_TPC) or generic (TPC). "
@@ -33,9 +37,27 @@ SUPPORTED_PARAMETERS = {
                           "The column will be centered on the {terms.REGION} passed.")
 }
 
-PARAMS_DESCRIPTION = '\n'.join(': '.join([name, desc])
-                               for name, desc in SUPPORTED_PARAMETERS.items())
+    
 
+
+SIM_PARAMS = {
+    terms.START_TIME: 'time at which to start stimulating and recording',
+    terms.END_TIME: 'time a which to stop stimilaing and recording',
+    terms.VISUAL_STIMULUS: ('indicates a visual stimulus to provide,'
+                            ' currently supports drifting_grating"'),
+    terms.STIM_ORIENTATION: 'The orienation of the stimulus in degrees. can be a tuple, indicating m multiple simulations each with a different orientation',
+}
+
+SUPPORTED_PARAMS = dict(**CELL_PARAMETERS, **SIM_PARAMS)
+
+
+PARAMS_DESCRIPTION = '\n'.join(': '.join([name, desc])
+                               for name, desc in CELL_PARAMETERS.items())
+
+SIM_PARAMS_DESCRIPTION = '\n'.join(
+    ': '.join([name, desc])
+    for name, desc in SIM_PARAMS.items())
+    
 PARAMETER_DOCSTRING = f"""
 parameters is a dataframe where each column corresponds to a measurement parameter.
 The parameter names are found in analysis_neuro.terminology
@@ -68,24 +90,54 @@ For example:
 |            L23_PC|              L5 |
 """
 
+SIM_PARAMS_DOCSTRING = f"""
+{PARAMETER_DOCSTRING}
+{SIM_PARAMS_DESCRIPTION}
+"""
+
 
 class BBPCircuit:
     """A model representing (part of) a rodent brain."""
 
-    def __init__(self, config_path, label="model"):
+    def __init__(self, config_path, label="model",
+                 use_campaign=None, stand_in_regions=None, use_target='Mosaic'):
         """Initialize from a path to config.json."""
         self._circuit = bp.Circuit(config_path)
         self.config_path = config_path
         self.label = label
         self._columns = {}
         self._cell_groups = {}
+        self._stand_in_regions = stand_in_regions
+
+        if use_campaign is not None:
+            self._use_campaign(use_campaign, use_target)
+        
         self._cell_filters = {
             terms.LAYER: self._layer_filter,
             terms.REGION: self._region_filter,
             terms.MTYPE: self._mtype_filter,
             terms.COLUMN_RADIUS: self._column_radius_filter
         }
+        
+        def ignore_param(simulations, params):
+            """
+            For now we just assume that these parameters are satisfied for the campaign you pass
+            """
+            return simulations
+        
+        self._sim_filters = {
+            terms.VISUAL_STIMULUS : ignore_param,
+            terms.START_TIME: ignore_param,
+            terms.END_TIME: ignore_param,
+            terms.STIM_ORIENTATION: self._stim_orientation_filter
+        }
 
+
+    def _stim_orientation_filter(self, simulations, params):
+        """Return those simulations with the stim orientation in params."""
+        return simulations[
+            simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
+        
     def _column_radius_filter(self, param: dict):
         """Filter cells in a column of a given radius, centered on a region.
 
@@ -128,7 +180,11 @@ class BBPCircuit:
     def _region_filter(self, params: dict):
         """Return cells corresponding to the region parameter in params."""
         # pylint: disable=protected-access
-        subregions = self.atlas._subregion_acronyms(params[terms.REGION])
+        region = params[terms.REGION]
+        if self._stand_in_regions is not None:
+            region = self._stand_in_regions.get(region, region)
+        subregions = self.atlas._subregion_acronyms(region)
+
         if self._appended_hemisphere:
             subregions = [subregion + "@left" for subregion in subregions] + [
                 subregion + "@right" for subregion in subregions
@@ -141,6 +197,11 @@ class BBPCircuit:
         query = {'mtype': list(resolve(params[terms.MTYPE]))}
         return self._circuit.nodes.ids(query)
 
+
+    @lazy
+    def _is_paxinos_watson(self):
+        return 'S1HL' in self._circuit.nodes.get()['region'].unique()
+    
     @lazy
     def atlas(self):
         """Atlas associated with this circuit.
@@ -148,10 +209,56 @@ class BBPCircuit:
         Atlas access via the bluepysnap circuit is coming
         Until then, assume we can use the latest ccfv3 atlas for geometric data
         """
+        if self._is_paxinos_watson:
+            return BBPAtlas("/gpfs/bbp.cscs.ch/project/proj83/data/atlas/S1/MEAN/P14-MEAN")
         return BBPAtlas(
-            "/gpfs/bbp.cscs.ch/project/proj82/entities/atlas/ThalNCX/20210531/"
-        )
+            "/gpfs/bbp.cscs.ch/project/proj82/entities/atlas/ThalNCX/20210531/")
 
+    def _use_campaign(self, path: str, target: str = "Mosaic"):
+        """Make this model exclusively use the provided simulation campaign."""
+        self._campaign_path = path
+        self._campaign_target = target
+
+    def _create_analyzer(self, parameters, campaign_path=None):
+        if campaign_path is None and self._campaign_path is None:
+            raise NotImplementedError(
+                "Specify a campaign to use with this circuit model. "
+                " finding campaigns automatically is not yet supported")
+        import logging
+        logging.basicConfig(level=logging.INFO)
+        timewindows = sorted(list(
+            {tuple(win)
+             for win in parameters[[terms.START_TIME, terms.END_TIME]].values}))
+        windows = {'win'+'_'.join([str(mn), str(mx)]):
+                   {'bounds': [int(mn), int(mx)]}
+                   for mn, mx in timewindows}
+        winstring = "".join(windows.keys())
+        config = {
+            'simulation_campaign': self._campaign_path,
+            'output': str(Path(self._campaign_path).parent / f'rates_{self._campaign_target}_{winstring}'),
+            'extraction': {
+                'neuron_classes':{
+                    'All': {}
+                },
+                # As blueetly uses pyyaml, numpy types need to be converted to base python types
+                # below, np.int16 to int
+                'windows': windows,
+                'limit': None,
+                'target': self._campaign_target,
+            },
+            'analysis': {
+                "features": [
+                    {"type": "multi",
+                     "groupby": [ "simulation_id", "circuit_id", "neuron_class", "window"],
+                     "function": 'blueetl.external.bnac.calculate_features.calculate_features_multi',
+                     "params": {"export_all_neurons": True}}
+                ]}
+        }
+        analyzer = Analyzer(config)
+        analyzer.extract_repo()
+        analyzer.calculate_features()
+        return analyzer
+        
     @lazy
     def _appended_hemisphere(self):
         example = self._circuit.nodes.get(1, properties=["region"]).iloc[0, 0]
@@ -193,7 +300,7 @@ class BBPCircuit:
 
         currids = set(self._circuit.nodes.ids())
         for param in row.keys():
-            if param not in self._cell_filters:
+            if param not in SUPPORTED_PARAMS:
                 warnings.warn(
                     ParameterWarning(
                         f"unknown parameter {param}. ignoring.\n"
@@ -202,8 +309,9 @@ class BBPCircuit:
                     )
                 )
                 continue
-            filtered = set(self._cell_filters[param](row))
-            currids = filtered.intersection(currids)
+            if param in self._cell_filters:
+                filtered = set(self._cell_filters[param](row))
+                currids = filtered.intersection(currids)
         self._cell_groups[identifier] = currids
         return currids
 
@@ -347,6 +455,101 @@ class BBPCircuit:
                 dict(**params, **{terms.INTERSOMATIC_DISTANCE: dists})))
         return pd.concat(frames)
 
+    def _simulation_ids(self, params, analyzer):
+        repo = analyzer.repo
+        sims = repo.simulations.df
+        for param, value in params.items():
+            if param not in SUPPORTED_PARAMS:
+                warnings.warn(
+                    ParameterWarning(
+                        f"unknown parameter {param}. ignoring.\n"
+                        "Assumption: all simulation satisfy"
+                        f" the requirement {param}: {value}"
+                    )
+                )
+                continue
+            if param in self._sim_filters:
+                sims = self._sim_filters[param](sims, params)
+        return sims['simulation_id']
+            
+    def _unravel_tuple_column(self, parameters, column):
+        """Create new rows for every tuple value in column.
+        
+        parameters is a dataframe and column is a column header, where that column
+        contains tuples. e.g. 
+        
+        | something | orientation |
+        | 'a'      | (1, 2, 3)   |
+        | 'b'      | (3, 4, 5)   |
+        
+        create a new row for each entry in each tuple, e.g.
+        
+        | something | orientation |
+        | 'a'       | 1           |
+        | 'a'       | 2           |
+        | 'a'       | 3           |
+        | 'b'       | 3           |
+        | 'b'       | 4           |
+        | 'b'       | 5           |
+        """
+        othercols = [c for c in parameters if c != column]
+        return pd.DataFrame([dict(**row[othercols], **{column: val})
+                             for _, row in parameters.iterrows()
+                             for val in row[column]])
+
+    
+    def firing_rate(self, parameters):
+        """Measure the firing rates of cells.
+
+        {SIM_PARAMS_DOCSTRING}
+
+        Returns a DataFrame with the parameters, ids for trials and cells 
+        """
+
+        def _index_simulations_and_cells(dataframe, sim_ids, cell_ids):
+            sims = dataframe.reset_index().set_index('simulation_id').loc[simids].reset_index()
+            intids = [id_[1] for id_ in cellids]
+            cells = sims.set_index('gid').loc[np.intersect1d(intids, sims['gid'].unique())]
+            return cells.reset_index()
+        
+        analyzer = self._create_analyzer(parameters)
+        frames = []
+        for i, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
+            simids = self._simulation_ids(params, analyzer)
+            cellids = self._cell_ids(params)
+            cell_features = _index_simulations_and_cells(
+                analyzer.features.by_gid.df, simids, cellids)
+
+            data = {k: [v for _ in range(cell_features.shape[0])]
+                    for k, v in params.items()}
+            data[terms.FIRING_RATE] = cell_features.mean_firing_rates_per_second.values
+            data[terms.CELL_ID] = cell_features['gid']
+            data[terms.TRIAL_ID] = cell_features['simulation_id']
+            frames.append(pd.DataFrame(data))
+        analyzer.close()
+        return pd.concat(frames, axis=0)
+    
+    def orientation_selectivity(self, parameters: pd.DataFrame):
+        """Measure the orientation selectivity index of cells wrt. a stimulus.
+
+        {SIM_PARAMS_DOCSTRING}
+        
+        for orientation selectivity, stimulus orientation must be tuples indicating
+        the orientations compared to establish selectivity.
+        """
+        required_rates = self._unravel_tuple_column(
+            parameters, terms.STIM_ORIENTATION)
+        rates = self.firing_rate(required_rates)
+        osi = firing_rates_to_OSI(
+            rates, terms.FIRING_RATE, terms.STIM_ORIENTATION, terms.ORIENTATION_SELECTIVITY,
+            pool_cols=[terms.TRIAL_ID])
+        indparams = [c for c in parameters if c != terms.STIM_ORIENTATION]
+        indexbyparams = osi.set_index(indparams)
+        out = parameters.set_index(indparams)
+        out[terms.ORIENTATION_SELECTIVITY] =\
+            indexbyparams[terms.ORIENTATION_SELECTIVITY]
+        return out.reset_index()
+
 
 for methname in BBPCircuit.__dict__:
     meth = getattr(BBPCircuit, methname)
@@ -358,6 +561,9 @@ for methname in BBPCircuit.__dict__:
             MODIFIED = True
         if '{CONN_PARAMETER_DOCSTRING}' in docstr:
             docstr = docstr.format(CONN_PARAMETER_DOCSTRING=CONN_PARAMETER_DOCSTRING)
+            MODIFIED = True
+        if '{SIM_PARAMS_DOCSTRING}' in docstr:
+            docstr = docstr.format(SIM_PARAMS_DOCSTRING=SIM_PARAMS_DOCSTRING)
             MODIFIED = True
         if MODIFIED:
             meth.__doc__ = docstr

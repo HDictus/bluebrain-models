@@ -10,9 +10,13 @@ from bluebrain_models import BBPCircuit
 
 
 class TestOnaCircuit:
+
+    stand_in_regions = None
+    
     @classmethod
     def setup_class(cls):
-        cls.circuit_model = BBPCircuit(cls.circuit_path)
+        cls.circuit_model = BBPCircuit(cls.circuit_path,
+                                       stand_in_regions=cls.stand_in_regions)
         cls.circuit = cls.circuit_model._circuit
 
 
@@ -171,8 +175,81 @@ class TestOnVISp(TestOnaCircuit):
         assert np.allclose(
             np.sort(dists[terms.INTERSOMATIC_DISTANCE].values),
             np.sort(distances))
-        
+
+
+class TestS1Standin(TestOnaCircuit):
+        circuit_path = "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config.json"
+        stand_in_regions = {'VISp': 'S1HL'}
     
+        def test_S1_as_VISp(self):
+            assert self.circuit_model._cell_ids({terms.REGION: 'VISp'}) == set(
+                self.circuit.nodes.ids({'region': 'S1HL'}))
+
+        def test_S1_firing_rate(self):
+            self.circuit_model._use_campaign(
+                ("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                 "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                 "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"),
+                'S1HL_Column')
+                        
+            params = pd.DataFrame({
+                terms.STIM_ORIENTATION: [90, 270],
+                terms.LAYER: 'L2',
+                terms.MTYPE: 'L23_CHC',
+                terms.REGION: 'VISp',
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000})
+            fr = self.circuit_model.firing_rate(params)
+            one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
+            expectation = pd.DataFrame({
+                terms.STIM_ORIENTATION: [90, 270] * 11,
+                terms.LAYER: 'L2',
+                terms.MTYPE: 'L23_CHC',
+                terms.REGION: 'VISp',
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000,
+                terms.CELL_ID: 3046970,
+                terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
+                terms.FIRING_RATE: [
+                    7.333333333333333, 6.666666666666667, 7.333333333333333,
+                    6.666666666666667, 7.333333333333333, 6.666666666666667,
+                    7.333333333333333, 7.333333333333333, 7.333333333333333,
+                    7.333333333333333, 7.333333333333333, 7.333333333333333,
+                    6.666666666666667, 7.333333333333333, 7.333333333333333,
+                    7.333333333333333, 7.333333333333333, 7.333333333333333,
+                    6.666666666666667, 7.333333333333333, 7.333333333333333,
+                    7.333333333333333]})
+            print(one_cell.columns)
+            print(one_cell)
+            pd.testing.assert_frame_equal(one_cell.sort_index(axis=1),
+                                          expectation.sort_index(axis=1))
+            
+        def test_S1_orientation_selectivity(self):
+            self.circuit_model._use_campaign(
+                ("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                 "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                 "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"),
+                'S1HL_Column')
+            params = pd.DataFrame({
+                terms.STIM_ORIENTATION: [(0, 90)],
+                terms.LAYER: ['L2'] * 3,
+                terms.MTYPE: ['L23_CHC'],
+                terms.REGION: ['VISp'],
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000})
+            exp = pd.DataFrame({
+                terms.STIM_ORIENTATION: [(0, 90)] * 3,
+                terms.LAYER: ['L2'] * 3,
+                terms.MTYPE: ['L23_CHC'] * 3,
+                terms.REGION: ['VISp'] * 3,
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000,
+                terms.ORIENTATION_SELECTIVITY: [0, 0.06, 0]})
+            osi = self.circuit_model.orientation_selectivity(params)
+            pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1))
+                
+
+
 class TestonThal(TestOnaCircuit):
 
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Thalamus/20220125/sonata/circuit_config.json"
