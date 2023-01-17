@@ -25,6 +25,8 @@ setup(
         'numpy-quaternion',
         'voxcell',
         'lazy',
+        'blueetl==0.1.2',
+        'visual-cortex-analysis',
         'analysis-neuro @ git+ssh://git@bbpgitlab.epfl.ch:circuits/personal/analysis-neuro.git@cell-density'
     ],
 

@@ -129,8 +129,13 @@ class BBPAtlas:
         if (self._path / 'direction-vectors.nrrd').exists():
             return self._atlas.load_data('direction-vectors')
         ori = self._atlas.load_data('orientation')
+        copy = ori.raw.copy()
+        if ori.raw.dtype == np.int8:
+            copy = copy / 255
+            invalid_ori = (copy == 0).all(axis=-1)
+            copy[invalid_ori] = np.nan
         direction_vectors = quaternion.rotate_vectors(
-            quaternion.from_float_array(ori.raw), [0, 1, 0])
+            quaternion.from_float_array(copy), [0, 1, 0])
         vdata = ori.with_data(direction_vectors)
         vdata.save_nrrd(str(self._path / 'direction-vectors.nrrd'))
         return vdata
