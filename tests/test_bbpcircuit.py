@@ -99,7 +99,6 @@ class TestOnVISp(TestOnaCircuit):
             ),
         )
 
-
     def test_unknown_param(self):
         """
         When an unknown parameter is provided to a cell-based query for the
@@ -119,6 +118,17 @@ class TestOnVISp(TestOnaCircuit):
             )
         assert cell_count[terms.CELL_COUNT][0] == len(self.circuit.nodes.ids())
 
+    def test_spiking_class(self):
+        cellids = self.circuit_model.cell_ids(pd.DataFrame(
+            {terms.SPIKING_CLASS: ['FS', 'RS']}))
+        etypes = self.circuit.nodes.get(properties=['etype']).etype.unique()
+        FS_etypes = [et for et in etypes if 'NAC' in et]
+        RS_etypes = [et for et in etypes if 'NAC' not in et]
+        assert cellids.set_index(terms.SPIKING_CLASS).loc['FS'] ==\
+            self.circuit.nodes.ids({'etype': FS_etypes})
+        assert cellids.set_index(terms.SPIKING_CLASS).loc['RS'] ==\
+            self.circuit.nodes.ids({'etype': RS_etypes})
+        
     def test_cell_count_preserves_order(self):
         counts = self.circuit_model.cell_count(
             pd.DataFrame({terms.REGION: ['SSP-ll', 'VISp']}))
@@ -202,7 +212,7 @@ class TestS1Standin(TestOnaCircuit):
             fr = self.circuit_model.firing_rate(params)
             one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
             expectation = pd.DataFrame({
-                terms.STIM_ORIENTATION: [90, 270] * 11,
+                terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
                 terms.LAYER: 'L2',
                 terms.MTYPE: 'L23_CHC',
                 terms.REGION: 'VISp',
@@ -232,7 +242,7 @@ class TestS1Standin(TestOnaCircuit):
                 'S1HL_Column')
             params = pd.DataFrame({
                 terms.STIM_ORIENTATION: [(0, 90)],
-                terms.LAYER: ['L2'] * 3,
+                terms.LAYER: ['L2'],
                 terms.MTYPE: ['L23_CHC'],
                 terms.REGION: ['VISp'],
                 terms.START_TIME: 500,
