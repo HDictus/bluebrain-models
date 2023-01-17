@@ -13,7 +13,8 @@ ABI_END = 3000
 
 class Test_firing_rates_to_OSI:
     def test_OSI_compared_to_ABI_values(self):
-        abi_rates = pd.read_csv(TEST_DATA_DIR / "abi_test_rates.csv")
+        abi_rates = pd.read_csv(TEST_DATA_DIR / "abi_test_rates.csv")[
+            ['Avg_rate(Hz)', 'DG_angle', 'node_id']]
         osi = firing_rates_to_OSI(abi_rates, "Avg_rate(Hz)", "DG_angle", "osi")
         abi_results = pd.read_csv(TEST_DATA_DIR / "abi_test_results.csv").set_index(
             "node_id"
