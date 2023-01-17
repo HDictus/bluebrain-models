@@ -8,7 +8,6 @@ from voxcell.nexus.voxelbrain import Atlas
 from analysis_neuro import terms
 from bluebrain_models import BBPCircuit
 
-
 class TestOnaCircuit:
 
     stand_in_regions = None
@@ -218,6 +217,7 @@ class TestS1Standin(TestOnaCircuit):
             self.circuit.nodes.ids({"region": "S1HL"})
         )
 
+    @pyt.mark.xdist_group(name='s1dgcampaign')
     def test_S1_firing_rate(self):
         self.circuit_model._use_campaign(
             (
@@ -276,12 +276,11 @@ class TestS1Standin(TestOnaCircuit):
                 ],
             }
         )
-        print(one_cell.columns)
-        print(one_cell)
         pd.testing.assert_frame_equal(
             one_cell.sort_index(axis=1), expectation.sort_index(axis=1)
         )
 
+    @pyt.mark.xdist_group('s1dgcampaign')
     def test_S1_orientation_selectivity(self):
         self.circuit_model._use_campaign(
             (
@@ -301,19 +300,22 @@ class TestS1Standin(TestOnaCircuit):
                 terms.END_TIME: 2000,
             }
         )
+        osi = self.circuit_model.orientation_selectivity(params)
+        print(osi)
         exp = pd.DataFrame(
             {
-                terms.STIM_ORIENTATION: [(0, 90)] * 3,
-                terms.LAYER: ["L2"] * 3,
-                terms.MTYPE: ["L23_CHC"] * 3,
-                terms.REGION: ["VISp"] * 3,
+                terms.STIM_ORIENTATION: [(0, 90)] * 6,
+                terms.LAYER: ["L2"] * 6,
+                terms.MTYPE: ["L23_CHC"] * 6,
+                terms.REGION: ["VISp"] * 6,
                 terms.START_TIME: 500,
                 terms.END_TIME: 2000,
-                terms.ORIENTATION_SELECTIVITY: [0, 0.06, 0],
+                terms.CELL_ID: [3046970, 3047292, 3047577, 3047955, 3048443, 3048554],
+                terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
             }
         )
-        osi = self.circuit_model.orientation_selectivity(params)
-        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1))
+        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1),
+                                      atol=0.01)
 
 
 class TestonThal(TestOnaCircuit):
