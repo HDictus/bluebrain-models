@@ -12,11 +12,12 @@ from bluebrain_models import BBPCircuit
 class TestOnaCircuit:
 
     stand_in_regions = None
-    
+
     @classmethod
     def setup_class(cls):
-        cls.circuit_model = BBPCircuit(cls.circuit_path,
-                                       stand_in_regions=cls.stand_in_regions)
+        cls.circuit_model = BBPCircuit(
+            cls.circuit_path, stand_in_regions=cls.stand_in_regions
+        )
         cls.circuit = cls.circuit_model._circuit
 
 
@@ -32,20 +33,21 @@ class TestOnVISp(TestOnaCircuit):
 
     def test_layer_filter_to_int_layer(self):
         assert self.circuit_model._layer_filter({terms.LAYER: "L1"}) == (
-            self.circuit.nodes.ids({'layer': 1}))
+            self.circuit.nodes.ids({"layer": 1})
+        )
 
     def test_layer_filter_translates_l23(self):
         assert self.circuit_model._layer_filter({terms.LAYER: "L23"}) == (
-            self.circuit.nodes.ids({"layer": [2, 3]}))
+            self.circuit.nodes.ids({"layer": [2, 3]})
+        )
 
     def test_region_filter_adds_hemisphere(self):
         assert self.circuit_model._region_filter({terms.REGION: "VISp"}) == (
-            self.circuit.nodes.ids({'region': 'VISp@left'}))
-        
-    def test_cell_counts_for_layer(self):
-        to_retrieve = pd.DataFrame(
-            {terms.LAYER: ["L1", "L23"]}
+            self.circuit.nodes.ids({"region": "VISp@left"})
         )
+
+    def test_cell_counts_for_layer(self):
+        to_retrieve = pd.DataFrame({terms.LAYER: ["L1", "L23"]})
         cell_counts = self.circuit_model.cell_count(to_retrieve)
         expectations = [
             len(self.circuit.nodes.ids({"layer": 1})),
@@ -62,9 +64,7 @@ class TestOnVISp(TestOnaCircuit):
         )
 
     def test_cell_density(self):
-        to_retrieve = pd.DataFrame(
-            {terms.LAYER: ["L2", "L3"], terms.REGION: "VISp"}
-        )
+        to_retrieve = pd.DataFrame({terms.LAYER: ["L2", "L3"], terms.REGION: "VISp"})
         cell_densities = self.circuit_model.cell_density(to_retrieve)
         expectations = np.array(
             [
@@ -119,145 +119,201 @@ class TestOnVISp(TestOnaCircuit):
         assert cell_count[terms.CELL_COUNT][0] == len(self.circuit.nodes.ids())
 
     def test_spiking_class(self):
-        cellids = self.circuit_model.cell_ids(pd.DataFrame(
-            {terms.SPIKING_CLASS: ['FS', 'RS']}))
-        etypes = self.circuit.nodes.get(properties=['etype']).etype.unique()
-        FS_etypes = [et for et in etypes if 'NAC' in et]
-        RS_etypes = [et for et in etypes if 'NAC' not in et]
-        assert cellids.set_index(terms.SPIKING_CLASS).loc['FS'] ==\
-            self.circuit.nodes.ids({'etype': FS_etypes})
-        assert cellids.set_index(terms.SPIKING_CLASS).loc['RS'] ==\
-            self.circuit.nodes.ids({'etype': RS_etypes})
-        
+        cellids = self.circuit_model.cell_ids(
+            pd.DataFrame({terms.SPIKING_CLASS: ["FS", "RS"]})
+        )
+        etypes = self.circuit.nodes.get(properties=["etype"]).etype.unique()
+        FS_etypes = [et for et in etypes if "NAC" in et]
+        RS_etypes = [et for et in etypes if "NAC" not in et]
+        assert cellids.set_index(terms.SPIKING_CLASS).loc[
+            "FS"
+        ] == self.circuit.nodes.ids({"etype": FS_etypes})
+        assert cellids.set_index(terms.SPIKING_CLASS).loc[
+            "RS"
+        ] == self.circuit.nodes.ids({"etype": RS_etypes})
+
     def test_cell_count_preserves_order(self):
         counts = self.circuit_model.cell_count(
-            pd.DataFrame({terms.REGION: ['SSP-ll', 'VISp']}))
+            pd.DataFrame({terms.REGION: ["SSP-ll", "VISp"]})
+        )
         exp = pd.DataFrame(
-            {terms.REGION: ['SSP-ll', 'VISp'],
-             terms.CELL_COUNT: [0, len(self.circuit.nodes.ids())]})
+            {
+                terms.REGION: ["SSP-ll", "VISp"],
+                terms.CELL_COUNT: [0, len(self.circuit.nodes.ids())],
+            }
+        )
         pd.testing.assert_frame_equal(counts, exp)
 
     def test_connection_probability(self):
         connprobs = self.circuit_model.connection_probability(
-            pd.DataFrame({terms.REGION: ['VISp'],
-                          terms.PRESYNAPTIC + terms.LAYER: ['L1'],
-                          terms.PRESYNAPTIC + terms.MTYPE: ['NGC'],
-                          terms.POSTSYNAPTIC + terms.LAYER: ['L23'],
-                          terms.POSTSYNAPTIC + terms.MTYPE: ['PC']})
+            pd.DataFrame(
+                {
+                    terms.REGION: ["VISp"],
+                    terms.PRESYNAPTIC + terms.LAYER: ["L1"],
+                    terms.PRESYNAPTIC + terms.MTYPE: ["NGC"],
+                    terms.POSTSYNAPTIC + terms.LAYER: ["L23"],
+                    terms.POSTSYNAPTIC + terms.MTYPE: ["PC"],
+                }
+            )
         )
-        pre = self.circuit.nodes.ids({'mtype': ['L1_NGC-DA', 'L1_NGC-SA']})
-        post = self.circuit.nodes.ids({'layer': [2, 3], 'synapse_class': 'EXC'})
+        pre = self.circuit.nodes.ids({"mtype": ["L1_NGC-DA", "L1_NGC-SA"]})
+        post = self.circuit.nodes.ids({"layer": [2, 3], "synapse_class": "EXC"})
         edges = self.circuit.edges.pathway_edges(
-            source=pre, target=post, properties=['@source_node', '@target_node'])
-        nconns = len(edges.groupby(['@source_node', '@target_node']).sum())
+            source=pre, target=post, properties=["@source_node", "@target_node"]
+        )
+        nconns = len(edges.groupby(["@source_node", "@target_node"]).sum())
         exp_connprob = nconns / (len(pre) * len(post))
         assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
 
     def test_central_column(self):
         ids = self.circuit_model._cell_ids(
-            {terms.COLUMN_RADIUS: 300, terms.MTYPE: 'L4_CHC', terms.REGION: 'VISp'})
+            {terms.COLUMN_RADIUS: 300, terms.MTYPE: "L4_CHC", terms.REGION: "VISp"}
+        )
         assert ids == {
-            ('V1_neurons', 99458),
-            ('V1_neurons', 99466),
-            ('V1_neurons', 99481),
-            ('V1_neurons', 99530),
-            ('V1_neurons', 99538)}
+            ("V1_neurons", 99458),
+            ("V1_neurons", 99466),
+            ("V1_neurons", 99481),
+            ("V1_neurons", 99530),
+            ("V1_neurons", 99538),
+        }
         #   ('V1_neurons', 99504), may be included as well
         #   it is within tolerance
 
     def test_intersomatic_distance(self):
-        dists = self.circuit_model.intersomatic_distance(pd.DataFrame(
-            {terms.COLUMN_RADIUS: [300],
-             terms.POSTSYNAPTIC + terms.MTYPE: ['L4_CHC'],
-             terms.PRESYNAPTIC + terms.MTYPE: ['L4_CHC'],
-             terms.REGION: ['VISp']}
-        ))
+        dists = self.circuit_model.intersomatic_distance(
+            pd.DataFrame(
+                {
+                    terms.COLUMN_RADIUS: [300],
+                    terms.POSTSYNAPTIC + terms.MTYPE: ["L4_CHC"],
+                    terms.PRESYNAPTIC + terms.MTYPE: ["L4_CHC"],
+                    terms.REGION: ["VISp"],
+                }
+            )
+        )
         posns = self.circuit.nodes.get(
-            bp.circuit_ids.CircuitNodeIds.from_tuples([
-                ('V1_neurons', 99458),
-                ('V1_neurons', 99466),
-                ('V1_neurons', 99481),
-                ('V1_neurons', 99530),
-                ('V1_neurons', 99538)]),
-            properties=['x', 'y', 'z'])
+            bp.circuit_ids.CircuitNodeIds.from_tuples(
+                [
+                    ("V1_neurons", 99458),
+                    ("V1_neurons", 99466),
+                    ("V1_neurons", 99481),
+                    ("V1_neurons", 99530),
+                    ("V1_neurons", 99538),
+                ]
+            ),
+            properties=["x", "y", "z"],
+        )
         displacements = posns.values[np.newaxis, ...] - posns.values[..., np.newaxis, :]
         distances = np.linalg.norm(displacements, axis=-1).flatten()
         assert np.allclose(
-            np.sort(dists[terms.INTERSOMATIC_DISTANCE].values),
-            np.sort(distances))
+            np.sort(dists[terms.INTERSOMATIC_DISTANCE].values), np.sort(distances)
+        )
 
 
 class TestS1Standin(TestOnaCircuit):
-        circuit_path = "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config.json"
-        stand_in_regions = {'VISp': 'S1HL'}
-    
-        def test_S1_as_VISp(self):
-            assert self.circuit_model._cell_ids({terms.REGION: 'VISp'}) == set(
-                self.circuit.nodes.ids({'region': 'S1HL'}))
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config.json"
+    stand_in_regions = {"VISp": "S1HL"}
 
-        def test_S1_firing_rate(self):
-            self.circuit_model._use_campaign(
-                ("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                 "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                 "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"),
-                'S1HL_Column')
-                        
-            params = pd.DataFrame({
+    def test_S1_as_VISp(self):
+        assert self.circuit_model._cell_ids({terms.REGION: "VISp"}) == set(
+            self.circuit.nodes.ids({"region": "S1HL"})
+        )
+
+    def test_S1_firing_rate(self):
+        self.circuit_model._use_campaign(
+            (
+                "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"
+            ),
+            "S1HL_Column",
+        )
+
+        params = pd.DataFrame(
+            {
                 terms.STIM_ORIENTATION: [90, 270],
-                terms.LAYER: 'L2',
-                terms.MTYPE: 'L23_CHC',
-                terms.REGION: 'VISp',
+                terms.LAYER: "L2",
+                terms.MTYPE: "L23_CHC",
+                terms.REGION: "VISp",
                 terms.START_TIME: 500,
-                terms.END_TIME: 2000})
-            fr = self.circuit_model.firing_rate(params)
-            one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
-            expectation = pd.DataFrame({
+                terms.END_TIME: 2000,
+            }
+        )
+        fr = self.circuit_model.firing_rate(params)
+        one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
+        expectation = pd.DataFrame(
+            {
                 terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
-                terms.LAYER: 'L2',
-                terms.MTYPE: 'L23_CHC',
-                terms.REGION: 'VISp',
+                terms.LAYER: "L2",
+                terms.MTYPE: "L23_CHC",
+                terms.REGION: "VISp",
                 terms.START_TIME: 500,
                 terms.END_TIME: 2000,
                 terms.CELL_ID: 3046970,
                 terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
                 terms.FIRING_RATE: [
-                    7.333333333333333, 6.666666666666667, 7.333333333333333,
-                    6.666666666666667, 7.333333333333333, 6.666666666666667,
-                    7.333333333333333, 7.333333333333333, 7.333333333333333,
-                    7.333333333333333, 7.333333333333333, 7.333333333333333,
-                    6.666666666666667, 7.333333333333333, 7.333333333333333,
-                    7.333333333333333, 7.333333333333333, 7.333333333333333,
-                    6.666666666666667, 7.333333333333333, 7.333333333333333,
-                    7.333333333333333]})
-            print(one_cell.columns)
-            print(one_cell)
-            pd.testing.assert_frame_equal(one_cell.sort_index(axis=1),
-                                          expectation.sort_index(axis=1))
-            
-        def test_S1_orientation_selectivity(self):
-            self.circuit_model._use_campaign(
-                ("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                 "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                 "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"),
-                'S1HL_Column')
-            params = pd.DataFrame({
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                ],
+            }
+        )
+        print(one_cell.columns)
+        print(one_cell)
+        pd.testing.assert_frame_equal(
+            one_cell.sort_index(axis=1), expectation.sort_index(axis=1)
+        )
+
+    def test_S1_orientation_selectivity(self):
+        self.circuit_model._use_campaign(
+            (
+                "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"
+            ),
+            "S1HL_Column",
+        )
+        params = pd.DataFrame(
+            {
                 terms.STIM_ORIENTATION: [(0, 90)],
-                terms.LAYER: ['L2'],
-                terms.MTYPE: ['L23_CHC'],
-                terms.REGION: ['VISp'],
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000})
-            exp = pd.DataFrame({
-                terms.STIM_ORIENTATION: [(0, 90)] * 3,
-                terms.LAYER: ['L2'] * 3,
-                terms.MTYPE: ['L23_CHC'] * 3,
-                terms.REGION: ['VISp'] * 3,
+                terms.LAYER: ["L2"],
+                terms.MTYPE: ["L23_CHC"],
+                terms.REGION: ["VISp"],
                 terms.START_TIME: 500,
                 terms.END_TIME: 2000,
-                terms.ORIENTATION_SELECTIVITY: [0, 0.06, 0]})
-            osi = self.circuit_model.orientation_selectivity(params)
-            pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1))
-                
+            }
+        )
+        exp = pd.DataFrame(
+            {
+                terms.STIM_ORIENTATION: [(0, 90)] * 3,
+                terms.LAYER: ["L2"] * 3,
+                terms.MTYPE: ["L23_CHC"] * 3,
+                terms.REGION: ["VISp"] * 3,
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000,
+                terms.ORIENTATION_SELECTIVITY: [0, 0.06, 0],
+            }
+        )
+        osi = self.circuit_model.orientation_selectivity(params)
+        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1))
 
 
 class TestonThal(TestOnaCircuit):
@@ -265,11 +321,11 @@ class TestonThal(TestOnaCircuit):
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Thalamus/20220125/sonata/circuit_config.json"
 
     def test_region_filter_passes_region(self):
-        assert self.circuit_model._region_filter({terms.REGION: 'RT'}) == (
-            self.circuit.nodes.ids({'region': 'RT'}))
-    
+        assert self.circuit_model._region_filter({terms.REGION: "RT"}) == (
+            self.circuit.nodes.ids({"region": "RT"})
+        )
+
     def test_region_filter_finds_subregions(self):
         assert self.circuit_model._region_filter({terms.REGION: "LGd"}) == (
-            self.circuit.nodes.ids({"region": ["LGd", "LGd-sh", "LGd-co", "LGd-ip"]}))
-
-        
+            self.circuit.nodes.ids({"region": ["LGd", "LGd-sh", "LGd-co", "LGd-ip"]})
+        )

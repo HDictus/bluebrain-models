@@ -42,8 +42,7 @@ class BBPAtlas:
         masks = [voxeldata.raw != 0]
         for param in parameters:
             if param in self._mask_functions:
-                masks.append(
-                    self._mask_functions[param](parameters))
+                masks.append(self._mask_functions[param](parameters))
         return voxeldata.with_data(np.all(masks, axis=0))
 
     def cell_density(self, parameters: pd.DataFrame):
@@ -51,8 +50,7 @@ class BBPAtlas:
         densities = self._densities(parameters)
         masks = self._masks(parameters)
         return parameters.assign(
-            **{terms.CELL_DENSITY:
-               [d[m].mean() for d, m in zip(densities, masks)]}
+            **{terms.CELL_DENSITY: [d[m].mean() for d, m in zip(densities, masks)]}
         )
 
     def _masks(self, parameters):
@@ -126,16 +124,17 @@ class BBPAtlas:
 
     def _direction_vectors(self):
         """Get VoxelData of all direction vectors."""
-        if (self._path / 'direction-vectors.nrrd').exists():
-            return self._atlas.load_data('direction-vectors')
-        ori = self._atlas.load_data('orientation')
+        if (self._path / "direction-vectors.nrrd").exists():
+            return self._atlas.load_data("direction-vectors")
+        ori = self._atlas.load_data("orientation")
         copy = ori.raw.copy()
         if ori.raw.dtype == np.int8:
             copy = copy / 255
             invalid_ori = (copy == 0).all(axis=-1)
             copy[invalid_ori] = np.nan
         direction_vectors = quaternion.rotate_vectors(
-            quaternion.from_float_array(copy), [0, 1, 0])
+            quaternion.from_float_array(copy), [0, 1, 0]
+        )
         vdata = ori.with_data(direction_vectors)
-        vdata.save_nrrd(str(self._path / 'direction-vectors.nrrd'))
+        vdata.save_nrrd(str(self._path / "direction-vectors.nrrd"))
         return vdata
