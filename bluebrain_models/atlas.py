@@ -59,8 +59,7 @@ class BBPAtlas:
 
     def _densities(self, parameters):
         total = sum(
-            self._atlas.load_data(f"[cell_density]{sclass}").raw
-            for sclass in ("EXC", "INH")
+            self._atlas.load_data(f"[cell_density]{sclass}").raw for sclass in ("EXC", "INH")
         )
         return [total for _ in range(parameters.shape[0])]
 
@@ -68,10 +67,7 @@ class BBPAtlas:
         """Return the total number of cells described by parameters."""
         densities = self._densities(parameters)
         masks = self._masks(parameters)
-        counts = [
-            d[m].mean() * m.sum() * self._voxel_volume_mm3
-            for d, m in zip(densities, masks)
-        ]
+        counts = [d[m].mean() * m.sum() * self._voxel_volume_mm3 for d, m in zip(densities, masks)]
         return parameters.assign(**{terms.CELL_COUNT: counts})
 
     def region_volume(self, parameters):
@@ -90,9 +86,7 @@ class BBPAtlas:
     def _hippocampus_layer(self, layer):
         assert layer in ("SP", "SO", "SR", "SLM"), f"unrecognized layer: {layer}"
         hippocampus = self._atlas.get_region_mask("HIP").raw
-        return np.logical_and(
-            self._atlas.get_region_mask(f"@.*{layer.lower()}$").raw, hippocampus
-        )
+        return np.logical_and(self._atlas.get_region_mask(f"@.*{layer.lower()}$").raw, hippocampus)
 
     def _isocortex_layer(self, layer):
         if layer == "L23":
@@ -132,9 +126,7 @@ class BBPAtlas:
             copy = copy / 255
             invalid_ori = (copy == 0).all(axis=-1)
             copy[invalid_ori] = np.nan
-        direction_vectors = quaternion.rotate_vectors(
-            quaternion.from_float_array(copy), [0, 1, 0]
-        )
+        direction_vectors = quaternion.rotate_vectors(quaternion.from_float_array(copy), [0, 1, 0])
         vdata = ori.with_data(direction_vectors)
         vdata.save_nrrd(str(self._path / "direction-vectors.nrrd"))
         return vdata
