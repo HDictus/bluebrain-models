@@ -34,7 +34,9 @@ CELL_PARAMETERS = {
                   "see analysis_neuro.mtypes.SUPPORTED_MTYPE_LABELS for list of supported values"),
     terms.COLUMN_RADIUS: (f"radius of a central column to measure from, in um."
                           " Must be passed together with {terms.REGION}. "
-                          "The column will be centered on the {terms.REGION} passed.")
+                          "The column will be centered on the {terms.REGION} passed."),
+    terms.SPIKING_CLASS: ("the spiking class of a cell, either FS (fast-spiking) "
+                          "or RS (regular-spiking)")
 }
 
     
@@ -116,7 +118,8 @@ class BBPCircuit:
             terms.LAYER: self._layer_filter,
             terms.REGION: self._region_filter,
             terms.MTYPE: self._mtype_filter,
-            terms.COLUMN_RADIUS: self._column_radius_filter
+            terms.COLUMN_RADIUS: self._column_radius_filter,
+            terms.SPIKING_CLASS: self._spiking_class_filter,
         }
         
         def ignore_param(simulations, params):
@@ -133,10 +136,24 @@ class BBPCircuit:
         }
 
 
-    def _stim_orientation_filter(self, simulations, params):
+    def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
         return simulations[
             simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
+
+    def _spiking_class_filter(self, params: dict):
+        """Get cells of the given spiking class.
+        
+        Assumes all FS cells have a NAC etype and all other etypes are RS.
+        """
+        if not hasattr(self, '_etypes_by_spiking_class'):
+            all_etypes = self._circuit.nodes.etypes
+            self._etypes_by_spiking_class = {
+                'FS': [et for et in all_etypes if 'NAC' in et],
+                'RS': [et for et in all_etypes if 'NAC' not in et]}
+        spiking_class = params[terms.SPIKING_CLASS]
+        return self._circuit.nodes.ids({
+            'etype': self._etypes_by_spiking_class[spiking_class]})
         
     def _column_radius_filter(self, param: dict):
         """Filter cells in a column of a given radius, centered on a region.
@@ -333,8 +350,7 @@ class BBPCircuit:
         data = []
         for _, row in parameters.iterrows():
             currids = self._cell_ids(row)
-            data.append(pd.DataFrame(dict(gid=list(currids), **row)))
-            data.append(pd.DataFrame(dict(gid=list(currids), **row)))
+            data.append(pd.DataFrame(dict(**{terms.CELL_ID: list(currids)}, **row)))
         return pd.concat(data).reset_index(drop=True)
 
     def region_volume(self, parameters: pd.DataFrame):
@@ -543,11 +559,10 @@ class BBPCircuit:
         osi = firing_rates_to_OSI(
             rates, terms.FIRING_RATE, terms.STIM_ORIENTATION, terms.ORIENTATION_SELECTIVITY,
             pool_cols=[terms.TRIAL_ID])
-        indparams = [c for c in parameters if c != terms.STIM_ORIENTATION]
-        indexbyparams = osi.set_index(indparams)
-        out = parameters.set_index(indparams)
-        out[terms.ORIENTATION_SELECTIVITY] =\
-            indexbyparams[terms.ORIENTATION_SELECTIVITY]
+        # this step removed the stimulus orientations, so we need to add them back
+        common_columns = [c for c in parameters if c in osi]
+        out = osi.set_index(common_columns)
+        out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
         return out.reset_index()
 
 
