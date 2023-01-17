@@ -9,16 +9,13 @@ from bluebrain_models import BBPAtlas
 
 class TestOnNCX:
 
-    atlas_path = (
-        "/gpfs/bbp.cscs.ch/project/proj68/entities/" "dev/atlas/ccf_2017-50um/20181114"
-    )
+    atlas_path = "/gpfs/bbp.cscs.ch/project/proj68/entities/" "dev/atlas/ccf_2017-50um/20181114"
     atlas = Atlas.open(atlas_path)
     atlas_model = BBPAtlas(atlas_path)
 
     def test_mask_blank_parameters(self):
         assert np.all(
-            self.atlas_model._mask({}).raw
-            == (self.atlas.load_data("brain_regions").raw > 0)
+            self.atlas_model._mask({}).raw == (self.atlas.load_data("brain_regions").raw > 0)
         )
 
     def test_mask_for_cortex_layer(self):
@@ -85,8 +82,7 @@ class TestOnNCX:
             == self.atlas.get_region_mask("VISp").raw
         )
         assert np.all(
-            self.atlas_model._mask({terms.REGION: "TH"}).raw
-            == self.atlas.get_region_mask("TH").raw
+            self.atlas_model._mask({terms.REGION: "TH"}).raw == self.atlas.get_region_mask("TH").raw
         )
 
     def test_mask_region_layer(self):
@@ -105,10 +101,7 @@ class TestOnNCX:
 
     def test_cell_density_region_layer(self):
         atlas = self.atlas
-        tot = (
-            atlas.load_data("[cell_density]EXC").raw
-            + atlas.load_data("[cell_density]INH").raw
-        )
+        tot = atlas.load_data("[cell_density]EXC").raw + atlas.load_data("[cell_density]INH").raw
         expected = pd.DataFrame(
             {
                 terms.LAYER: ["L1", "L23", "SP"],

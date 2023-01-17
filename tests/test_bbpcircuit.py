@@ -8,22 +8,19 @@ from voxcell.nexus.voxelbrain import Atlas
 from analysis_neuro import terms
 from bluebrain_models import BBPCircuit
 
+
 class TestOnaCircuit:
 
     stand_in_regions = None
 
     @classmethod
     def setup_class(cls):
-        cls.circuit_model = BBPCircuit(
-            cls.circuit_path, stand_in_regions=cls.stand_in_regions
-        )
+        cls.circuit_model = BBPCircuit(cls.circuit_path, stand_in_regions=cls.stand_in_regions)
         cls.circuit = cls.circuit_model._circuit
 
 
 class TestOnVISp(TestOnaCircuit):
-    circuit_path = (
-        "/gpfs/bbp.cscs.ch/project/proj148/scratch/V1/sonata/circuit_config.json"
-    )
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/V1/sonata/circuit_config.json"
 
     def test_no_params_gets_all_cells(self):
         assert self.circuit_model.cell_count(pd.DataFrame()).values[0, 0] == len(
@@ -72,9 +69,7 @@ class TestOnVISp(TestOnaCircuit):
             ],
             dtype=np.float64,
         )
-        atlas = Atlas.open(
-            "/gpfs/bbp.cscs.ch/project/proj82/entities/atlas/ThalNCX/20210531/"
-        )
+        atlas = Atlas.open("/gpfs/bbp.cscs.ch/project/proj82/entities/atlas/ThalNCX/20210531/")
         masks = [
             atlas.get_region_mask("VISp2"),
             atlas.get_region_mask("VISp3"),
@@ -83,9 +78,7 @@ class TestOnVISp(TestOnaCircuit):
             new = m.raw.copy()
             new[..., : int(new.shape[2] / 2)] = 0
             masks[i] = m.with_data(new)
-        vols = np.array(
-            [mask.raw.sum() * mask.voxel_volume * 1e-9 for mask in masks]
-        )  # um3 to mm3
+        vols = np.array([mask.raw.sum() * mask.voxel_volume * 1e-9 for mask in masks])  # um3 to mm3
         expectations /= vols
         pd.testing.assert_frame_equal(
             cell_densities,
@@ -118,23 +111,19 @@ class TestOnVISp(TestOnaCircuit):
         assert cell_count[terms.CELL_COUNT][0] == len(self.circuit.nodes.ids())
 
     def test_spiking_class(self):
-        cellids = self.circuit_model.cell_ids(
-            pd.DataFrame({terms.SPIKING_CLASS: ["FS", "RS"]})
-        )
+        cellids = self.circuit_model.cell_ids(pd.DataFrame({terms.SPIKING_CLASS: ["FS", "RS"]}))
         etypes = self.circuit.nodes.get(properties=["etype"]).etype.unique()
         FS_etypes = [et for et in etypes if "NAC" in et]
         RS_etypes = [et for et in etypes if "NAC" not in et]
-        assert cellids.set_index(terms.SPIKING_CLASS).loc[
-            "FS"
-        ] == self.circuit.nodes.ids({"etype": FS_etypes})
-        assert cellids.set_index(terms.SPIKING_CLASS).loc[
-            "RS"
-        ] == self.circuit.nodes.ids({"etype": RS_etypes})
+        assert cellids.set_index(terms.SPIKING_CLASS).loc["FS"] == self.circuit.nodes.ids(
+            {"etype": FS_etypes}
+        )
+        assert cellids.set_index(terms.SPIKING_CLASS).loc["RS"] == self.circuit.nodes.ids(
+            {"etype": RS_etypes}
+        )
 
     def test_cell_count_preserves_order(self):
-        counts = self.circuit_model.cell_count(
-            pd.DataFrame({terms.REGION: ["SSP-ll", "VISp"]})
-        )
+        counts = self.circuit_model.cell_count(pd.DataFrame({terms.REGION: ["SSP-ll", "VISp"]}))
         exp = pd.DataFrame(
             {
                 terms.REGION: ["SSP-ll", "VISp"],
@@ -203,13 +192,13 @@ class TestOnVISp(TestOnaCircuit):
         )
         displacements = posns.values[np.newaxis, ...] - posns.values[..., np.newaxis, :]
         distances = np.linalg.norm(displacements, axis=-1).flatten()
-        assert np.allclose(
-            np.sort(dists[terms.INTERSOMATIC_DISTANCE].values), np.sort(distances)
-        )
+        assert np.allclose(np.sort(dists[terms.INTERSOMATIC_DISTANCE].values), np.sort(distances))
 
 
 class TestS1Standin(TestOnaCircuit):
-    circuit_path = "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config.json"
+    circuit_path = (
+        "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config.json"
+    )
     stand_in_regions = {"VISp": "S1HL"}
 
     def test_S1_as_VISp(self):
@@ -217,7 +206,7 @@ class TestS1Standin(TestOnaCircuit):
             self.circuit.nodes.ids({"region": "S1HL"})
         )
 
-    @pyt.mark.xdist_group(name='s1dgcampaign')
+    @pyt.mark.xdist_group(name="s1dgcampaign")
     def test_S1_firing_rate(self):
         self.circuit_model._use_campaign(
             (
@@ -276,11 +265,9 @@ class TestS1Standin(TestOnaCircuit):
                 ],
             }
         )
-        pd.testing.assert_frame_equal(
-            one_cell.sort_index(axis=1), expectation.sort_index(axis=1)
-        )
+        pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
 
-    @pyt.mark.xdist_group('s1dgcampaign')
+    @pyt.mark.xdist_group("s1dgcampaign")
     def test_S1_orientation_selectivity(self):
         self.circuit_model._use_campaign(
             (
@@ -314,13 +301,14 @@ class TestS1Standin(TestOnaCircuit):
                 terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
             }
         )
-        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1),
-                                      atol=0.01)
+        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1), atol=0.01)
 
 
 class TestonThal(TestOnaCircuit):
 
-    circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Thalamus/20220125/sonata/circuit_config.json"
+    circuit_path = (
+        "/gpfs/bbp.cscs.ch/project/proj82/circuits/Thalamus/20220125/sonata/circuit_config.json"
+    )
 
     def test_region_filter_passes_region(self):
         assert self.circuit_model._region_filter({terms.REGION: "RT"}) == (
