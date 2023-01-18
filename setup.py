@@ -28,7 +28,6 @@ setup(
         'blueetl==0.1.2',
         'visual-cortex-analysis',
         'pytest-xdist',
-        'analysis-neuro @ git+ssh://git@bbpgitlab.epfl.ch:circuits/personal/analysis-neuro.git@cell-density'
     ],
 
     classifiers=[
