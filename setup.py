@@ -26,6 +26,7 @@ setup(
         'voxcell',
         'lazy',
         'xarray',
+        'bluepy',
         'blueetl==0.1.2',
         'visual-cortex-analysis',
         'pytest-xdist',
