@@ -25,6 +25,7 @@ setup(
         'numpy-quaternion',
         'voxcell',
         'lazy',
+        'xarray',
         'blueetl==0.1.2',
         'visual-cortex-analysis',
         'pytest-xdist',
