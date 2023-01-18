@@ -21,7 +21,7 @@ class ParameterWarning(Warning):
 
 
 def _extract_prefixed(dataframe, prefix):
-    """Get columns of a dataframe which are prefixed with prefix"""
+    """Get columns of a dataframe which are prefixed with prefix."""
     deprefixed = {
         col.split(prefix)[1]: dataframe[col] for col in dataframe if col.startswith(prefix)
     }
@@ -101,6 +101,7 @@ SIM_PARAMS_DOCSTRING = f"""
 {SIM_PARAMS_DESCRIPTION}
 """
 
+
 # i know, we gotta split it up
 # pylint: disable=too-many-instance-attributes
 class BBPCircuit:
@@ -136,9 +137,7 @@ class BBPCircuit:
         }
 
         def ignore_param(simulations, _):
-            """
-            For now we just assume that these parameters are satisfied for the campaign you pass
-            """
+            """For now we just assume this param matches all sims."""
             return simulations
 
         self._sim_filters = {

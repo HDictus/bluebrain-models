@@ -115,12 +115,10 @@ class TestOnVISp(TestOnaCircuit):
         etypes = self.circuit.nodes.get(properties=["etype"]).etype.unique()
         FS_etypes = [et for et in etypes if "NAC" in et]
         RS_etypes = [et for et in etypes if "NAC" not in et]
-        assert cellids.set_index(terms.SPIKING_CLASS).loc["FS"] == self.circuit.nodes.ids(
-            {"etype": FS_etypes}
-        )
-        assert cellids.set_index(terms.SPIKING_CLASS).loc["RS"] == self.circuit.nodes.ids(
-            {"etype": RS_etypes}
-        )
+        assert set(cellids.set_index(terms.SPIKING_CLASS).loc["FS", terms.CELL_ID])\
+                   == set(self.circuit.nodes.ids({"etype": FS_etypes}))
+        assert set(cellids.set_index(terms.SPIKING_CLASS).loc["RS", terms.CELL_ID])\
+                   == set(self.circuit.nodes.ids({"etype": RS_etypes}))
 
     def test_cell_count_preserves_order(self):
         counts = self.circuit_model.cell_count(pd.DataFrame({terms.REGION: ["SSP-ll", "VISp"]}))
