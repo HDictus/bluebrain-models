@@ -234,9 +234,18 @@ class BBPCircuit:
         Atlas access via the bluepysnap circuit is coming
         Until then, assume we can use the latest ccfv3 atlas for geometric data
         """
-        if self._is_paxinos_watson:
-            return BBPAtlas("/gpfs/bbp.cscs.ch/project/proj83/data/atlas/S1/MEAN/P14-MEAN")
-        return BBPAtlas("/gpfs/bbp.cscs.ch/project/proj82/entities/atlas/ThalNCX/20210531/")
+        ccpath = Path(self.config_path).parent / 'CircuitConfig'
+        if not ccpath.exists():
+            ccpath = ccpath.parent.parent / 'CircuitConfig'
+        if ccpath.exists():
+            with open(ccpath, 'r', encoding='utf8') as confile:
+                for line in confile.readlines():
+                    line = line.strip()
+                    if line.startswith("Atlas "):
+                        path = line.split("Atlas ")[1].strip()
+                        return BBPAtlas(path)
+        # unable to find specific atlas for circuit, default to most recent BBP atlas download
+        return BBPAtlas("/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20221206/.atlas/")
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
         """Make this model exclusively use the provided simulation campaign."""
