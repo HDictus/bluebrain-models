@@ -29,33 +29,15 @@ def _extract_prefixed(dataframe, prefix):
 
 
 CELL_PARAMETERS = {
-    terms.LAYER: "layer of a region as a capitalized string, e.g. L1, L2, L23, SP, RT",
-    terms.REGION: "brain region of interest, following the allen brain atlas naming convention",
-    terms.MTYPE: (
-        "morphological type, can be layer-specific (e.g. L1_TPC) or generic (TPC). "
-        "see analysis_neuro.mtypes.SUPPORTED_MTYPE_LABELS for list of supported values"
-    ),
-    terms.COLUMN_RADIUS: (
-        "radius of a central column to measure from, in um."
-        " Must be passed together with {terms.REGION}. "
-        "The column will be centered on the {terms.REGION} passed."
-    ),
-    terms.SPIKING_CLASS: (
-        "the spiking class of a cell, either FS (fast-spiking) " "or RS (regular-spiking)"
-    ),
-}
+    term: term.description
+    for term in
+    [terms.LAYER, terms.REGION, terms.MTYPE, terms.COLUMN_RADIUS, terms.SPIKING_CLASS]}
 
 
 SIM_PARAMS = {
-    terms.START_TIME: "time at which to start stimulating and recording",
-    terms.END_TIME: "time a which to stop stimilaing and recording",
-    terms.VISUAL_STIMULUS: (
-        "indicates a visual stimulus to provide," ' currently supports drifting_grating"'
-    ),
-    terms.STIM_ORIENTATION: (
-        "The orienation of the stimulus in degrees. "
-        "can be a tuple, indicating m multiple simulations each with a different orientation"),
-}
+    term: term.description for term in
+    [terms.START_TIME, terms.END_TIME, terms.VISUAL_STIMULUS, terms.STIM_ORIENTATION]}
+
 
 SUPPORTED_PARAMS = dict(**CELL_PARAMETERS, **SIM_PARAMS)
 
