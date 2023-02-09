@@ -399,8 +399,8 @@ class BBPCircuit:
         density = cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]
         return parameters.assign(**{terms.CELL_DENSITY: density})
 
-    def _iter_pre_post(self, parameters: pd.DataFrame):
-        """Yield pre and post synaptic cell parameters.
+    def _iter_pathways(self, parameters: pd.DataFrame):
+        """Yield pre and post synaptic cell ids for each pathway in parameters.
 
         identify which columns in parameters indicate the presynaptic cell population,
         and which ones indicate the postsynaptic cell population.
@@ -415,8 +415,28 @@ class BBPCircuit:
         postsynaptic_only = _extract_prefixed(parameters, terms.POSTSYNAPTIC)
         pre_params = pd.concat([presynaptic_only, parameters[common_params]], axis=1)
         post_params = pd.concat([postsynaptic_only, parameters[common_params]], axis=1)
-        for i, row in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
-            yield row, pre_params.loc[i], post_params.loc[i]
+        for i, _ in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
+            pre = self._cell_ids(pre_params.loc[i])
+            post = self._cell_ids(post_params.loc[i])
+            yield pre, post
+
+    def _num_pairs(self, parameters):
+        out = []
+        for pre, post in self._iter_pathways(parameters):
+            out.append(len(pre) * len(post))
+        return np.array(out)
+
+    def _num_conns(self, parameters):
+        out = []
+        for pre, post in self._iter_pathways(parameters):
+            edge_ids = self._circuit.edges.pathway_edges(
+                source=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre]),
+                target=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post]),
+                properties=["@source_node", "@target_node"],
+            )
+            nedges = len(edge_ids.groupby(["@source_node", "@target_node"]).sum())
+            out.append(nedges)
+        return np.array(out)
 
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
@@ -429,27 +449,13 @@ class BBPCircuit:
           a Dataframe of the form of parameters with an additional column
           CONNECTION_PROBABILITY, one value between 0 and 1 for each row
         """
-        connprobs = []
+        num_pairs = self._num_pairs(parameters)
+        num_conns = self._num_conns(parameters)
+        connprob = num_conns / num_pairs
+        return parameters.assign(
+            **{terms.CONNECTION_PROBABILITY: connprob})
 
-        for _, preparams, postparams in self._iter_pre_post(parameters):
-            pre = self._cell_ids(preparams)
-            post = self._cell_ids(postparams)
-
-            npairs = len(pre) * len(post)
-            if npairs == 0:
-                connprobs.append(np.nan)
-                continue
-            edge_ids = self._circuit.edges.pathway_edges(
-                source=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre]),
-                target=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post]),
-                properties=["@source_node", "@target_node"],
-            )
-            nedges = len(edge_ids.groupby(["@source_node", "@target_node"]).sum())
-            connprobs.append(nedges / npairs)
-        return parameters.assign(**{terms.CONNECTION_PROBABILITY: connprobs})
-
-    def _cell_positions(self, params: dict):
-        ids = self._cell_ids(params)
+    def _cell_positions(self, ids):
         return self._circuit.nodes.get(
             bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
             properties=["x", "y", "z"],
@@ -466,9 +472,12 @@ class BBPCircuit:
            one row for each measured pair of cells.
         """
         frames = []
-        for params, pre, post in self._iter_pre_post(parameters):
+        i = 0
+        for pre, post in self._iter_pathways(parameters):
             preposns = self._cell_positions(pre)
             postposns = self._cell_positions(post)
+            params = parameters.loc[i]
+            i += 1
             dists = np.linalg.norm(
                 preposns.values[np.newaxis] - postposns.values[..., np.newaxis, :],
                 axis=-1,
