@@ -1,0 +1,579 @@
+,sample size,Presynaptic layer,Postsynaptic layer,Presynaptic mtype,Postsynaptic mtype,connection probability,max distance (um),max horizontal distance (um),Slice thickness (um),dataset,notes,column radius (um),region
+0,52.0,L1,L1,SAC,SAC,0.0576923076923076,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+1,35.0,L1,L1,SAC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+2,47.0,L1,L23,SAC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+3,38.0,L1,L23,SAC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+4,35.0,L1,L23,SAC,BTC,0.171428571428571,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+5,20.0,L1,L23,SAC,BP,0.2,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+6,28.0,L1,L23,SAC,DBC,0.0357142857142857,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+7,72.0,L1,L23,SAC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+8,28.0,L1,L23,SAC,CHC,0.214285714285714,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+9,73.0,L1,L23,SAC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+10,43.0,L1,L5,SAC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+11,12.0,L1,L5,SAC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+12,53.0,L1,L5,SAC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+13,34.0,L1,L5,SAC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+14,21.0,L1,L5,SAC,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+15,18.0,L1,L5,SAC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+16,79.0,L1,L5,SAC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+17,29.0,L1,L1,NGC,SAC,0.551724137931034,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+18,32.0,L1,L1,NGC,NGC,0.65625,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+19,31.0,L1,L23,NGC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+20,31.0,L1,L23,NGC,NGC,0.354838709677419,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+21,44.0,L1,L23,NGC,BTC,0.454545454545454,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+22,21.0,L1,L23,NGC,BP,0.476190476190476,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+23,13.0,L1,L23,NGC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+24,42.0,L1,L23,NGC,LBC,0.0952380952380952,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+25,19.0,L1,L23,NGC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+26,59.0,L1,L23,NGC,PC,0.35593220338983,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+27,51.0,L1,L5,NGC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+28,7.0,L1,L5,NGC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+29,51.0,L1,L5,NGC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+30,26.0,L1,L5,NGC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+31,19.0,L1,L5,NGC,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+32,18.0,L1,L5,NGC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+33,61.0,L1,L5,NGC,PC,0.147540983606557,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+34,47.0,L23,L1,MC,SAC,0.468085106382979,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+35,29.0,L23,L1,MC,NGC,0.413793103448276,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+36,130.0,L23,L23,MC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+37,24.0,L23,L23,MC,NGC,0.5,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+38,46.0,L23,L23,MC,BTC,0.478260869565217,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+39,16.0,L23,L23,MC,BP,0.4375,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+40,22.0,L23,L23,MC,DBC,0.5,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+41,88.0,L23,L23,MC,LBC,0.488636363636364,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+42,11.0,L23,L23,MC,CHC,0.454545454545454,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+43,101.0,L23,L23,MC,PC,0.435643564356436,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+44,133.0,L23,L5,MC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+45,22.0,L23,L5,MC,NGC,0.0454545454545454,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+46,40.0,L23,L5,MC,LBC,0.05,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+47,16.0,L23,L5,MC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+48,13.0,L23,L5,MC,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+49,12.0,L23,L5,MC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+50,74.0,L23,L5,MC,PC,0.081081081081081,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+51,40.0,L23,L1,NGC,SAC,0.475,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+52,30.0,L23,L1,NGC,NGC,0.6,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+53,23.0,L23,L23,NGC,MC,0.565217391304348,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+54,52.0,L23,L23,NGC,NGC,0.634615384615385,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+55,23.0,L23,L23,NGC,BTC,0.652173913043478,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+56,27.0,L23,L23,NGC,BP,0.62962962962963,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+57,24.0,L23,L23,NGC,DBC,0.625,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+58,86.0,L23,L23,NGC,LBC,0.616279069767442,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+59,15.0,L23,L23,NGC,CHC,0.6,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+60,68.0,L23,L23,NGC,PC,0.602941176470588,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+61,44.0,L23,L5,NGC,MC,0.25,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+62,13.0,L23,L5,NGC,NGC,0.307692307692308,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+63,51.0,L23,L5,NGC,LBC,0.294117647058823,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+64,35.0,L23,L5,NGC,SBC,0.285714285714286,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+65,30.0,L23,L5,NGC,NBC,0.266666666666667,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+66,18.0,L23,L5,NGC,BP,0.277777777777778,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+67,76.0,L23,L5,NGC,PC,0.355263157894737,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+68,35.0,L23,L1,BTC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+69,44.0,L23,L1,BTC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+70,46.0,L23,L23,BTC,MC,0.260869565217391,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+71,23.0,L23,L23,BTC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+72,56.0,L23,L23,BTC,BTC,0.142857142857143,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+73,55.0,L23,L23,BTC,BP,0.0909090909090909,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+74,20.0,L23,L23,BTC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+75,70.0,L23,L23,BTC,LBC,0.0285714285714285,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+76,15.0,L23,L23,BTC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+77,60.0,L23,L23,BTC,PC,0.183333333333333,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+78,64.0,L23,L5,BTC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+79,9.0,L23,L5,BTC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+80,62.0,L23,L5,BTC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+81,32.0,L23,L5,BTC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+82,18.0,L23,L5,BTC,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+83,15.0,L23,L5,BTC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+84,84.0,L23,L5,BTC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+85,19.0,L23,L1,BP,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+86,21.0,L23,L1,BP,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+87,17.0,L23,L23,BP,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+88,29.0,L23,L23,BP,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+89,55.0,L23,L23,BP,BTC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+90,32.0,L23,L23,BP,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+91,14.0,L23,L23,BP,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+92,47.0,L23,L23,BP,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+93,5.0,L23,L23,BP,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+94,47.0,L23,L23,BP,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+95,29.0,L23,L5,BP,MC,0.310344827586207,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+96,7.0,L23,L5,BP,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+97,35.0,L23,L5,BP,LBC,0.0285714285714285,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+98,33.0,L23,L5,BP,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+99,17.0,L23,L5,BP,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+100,17.0,L23,L5,BP,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+101,68.0,L23,L5,BP,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+102,28.0,L23,L1,DBC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+103,13.0,L23,L1,DBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+104,22.0,L23,L23,DBC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+105,23.0,L23,L23,DBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+106,20.0,L23,L23,DBC,BTC,0.05,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+107,14.0,L23,L23,DBC,BP,0.214285714285714,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+108,38.0,L23,L23,DBC,DBC,0.447368421052632,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+109,45.0,L23,L23,DBC,LBC,0.177777777777778,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+110,5.0,L23,L23,DBC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+111,34.0,L23,L23,DBC,PC,0.38235294117647,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+112,30.0,L23,L5,DBC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+113,7.0,L23,L5,DBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+114,10.0,L23,L5,DBC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+115,7.0,L23,L5,DBC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+116,10.0,L23,L5,DBC,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+117,6.0,L23,L5,DBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+118,37.0,L23,L5,DBC,PC,0.135135135135135,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+119,72.0,L23,L1,LBC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+120,41.0,L23,L1,LBC,NGC,0.024390243902439,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+121,88.0,L23,L23,LBC,MC,0.181818181818182,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+122,87.0,L23,L23,LBC,NGC,0.0114942528735632,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+123,70.0,L23,L23,LBC,BTC,0.114285714285714,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+124,47.0,L23,L23,LBC,BP,0.0425531914893617,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+125,45.0,L23,L23,LBC,DBC,0.133333333333333,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+126,359.0,L23,L23,LBC,LBC,0.467966573816156,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+127,22.0,L23,L23,LBC,CHC,0.136363636363636,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+128,213.0,L23,L23,LBC,PC,0.352112676056338,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+129,123.0,L23,L5,LBC,MC,0.008130081300813,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+130,18.0,L23,L5,LBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+131,110.0,L23,L5,LBC,LBC,0.136363636363636,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+132,52.0,L23,L5,LBC,SBC,0.0192307692307692,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+133,72.0,L23,L5,LBC,NBC,0.0416666666666666,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+134,24.0,L23,L5,LBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+135,185.0,L23,L5,LBC,PC,0.0594594594594594,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+136,23.0,L23,L1,CHC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+137,19.0,L23,L1,CHC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+138,11.0,L23,L23,CHC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+139,15.0,L23,L23,CHC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+140,15.0,L23,L23,CHC,BTC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+141,5.0,L23,L23,CHC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+142,5.0,L23,L23,CHC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+143,23.0,L23,L23,CHC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+144,16.0,L23,L23,CHC,CHC,0.375,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+145,16.0,L23,L23,CHC,PC,0.3125,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+146,12.0,L23,L5,CHC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+147,10.0,L23,L5,CHC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+148,11.0,L23,L5,CHC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+149,6.0,L23,L5,CHC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+150,4.0,L23,L5,CHC,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+151,8.0,L23,L5,CHC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+152,14.0,L23,L5,CHC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+153,69.0,L23,L1,PC,SAC,0.0144927536231884,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+154,57.0,L23,L1,PC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+155,106.0,L23,L23,PC,MC,0.188679245283019,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+156,68.0,L23,L23,PC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+157,60.0,L23,L23,PC,BTC,0.2,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+158,47.0,L23,L23,PC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+159,32.0,L23,L23,PC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+160,211.0,L23,L23,PC,LBC,0.194312796208531,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+161,9.0,L23,L23,PC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+162,112.0,L23,L23,PC,PC,0.0178571428571428,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+163,89.0,L23,L5,PC,MC,0.112359550561798,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+164,11.0,L23,L5,PC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+165,63.0,L23,L5,PC,LBC,0.0793650793650793,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+166,35.0,L23,L5,PC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+167,40.0,L23,L5,PC,NBC,0.075,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+168,19.0,L23,L5,PC,BP,0.157894736842105,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+169,149.0,L23,L5,PC,PC,0.0402684563758389,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+170,43.0,L5,L1,MC,SAC,0.27906976744186,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+171,51.0,L5,L1,MC,NGC,0.254901960784314,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+172,133.0,L5,L23,MC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+173,44.0,L5,L23,MC,NGC,0.25,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+174,64.0,L5,L23,MC,BTC,0.296875,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+175,29.0,L5,L23,MC,BP,0.310344827586207,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+176,30.0,L5,L23,MC,DBC,0.3,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+177,123.0,L5,L23,MC,LBC,0.252032520325203,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+178,11.0,L5,L23,MC,CHC,0.272727272727273,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+179,100.0,L5,L23,MC,PC,0.21,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+180,92.0,L5,L5,MC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+181,11.0,L5,L5,MC,NGC,0.363636363636364,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+182,75.0,L5,L5,MC,LBC,0.346666666666667,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+183,44.0,L5,L5,MC,SBC,0.340909090909091,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+184,33.0,L5,L5,MC,NBC,0.333333333333333,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+185,23.0,L5,L5,MC,BP,0.347826086956522,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+186,114.0,L5,L5,MC,PC,0.210526315789474,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+187,12.0,L5,L1,NGC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+188,7.0,L5,L1,NGC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+189,22.0,L5,L23,NGC,MC,0.272727272727273,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+190,13.0,L5,L23,NGC,NGC,0.307692307692308,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+191,9.0,L5,L23,NGC,BTC,0.333333333333333,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+192,10.0,L5,L23,NGC,BP,0.3,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+193,7.0,L5,L23,NGC,DBC,0.285714285714286,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+194,18.0,L5,L23,NGC,LBC,0.333333333333333,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+195,7.0,L5,L23,NGC,CHC,0.285714285714286,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+196,10.0,L5,L23,NGC,PC,0.3,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+197,11.0,L5,L5,NGC,MC,0.545454545454545,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+198,6.0,L5,L5,NGC,NGC,0.666666666666667,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+199,15.0,L5,L5,NGC,LBC,0.666666666666667,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+200,8.0,L5,L5,NGC,SBC,0.625,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+201,8.0,L5,L5,NGC,NBC,0.625,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+202,10.0,L5,L5,NGC,BP,0.6,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+203,11.0,L5,L5,NGC,PC,0.636363636363636,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+204,53.0,L5,L1,LBC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+205,51.0,L5,L1,LBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+206,40.0,L5,L23,LBC,MC,0.025,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+207,51.0,L5,L23,LBC,NGC,0.0196078431372549,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+208,62.0,L5,L23,LBC,BTC,0.032258064516129,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+209,35.0,L5,L23,LBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+210,10.0,L5,L23,LBC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+211,110.0,L5,L23,LBC,LBC,0.218181818181818,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+212,11.0,L5,L23,LBC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+213,69.0,L5,L23,LBC,PC,0.101449275362319,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+214,76.0,L5,L5,LBC,MC,0.157894736842105,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+215,20.0,L5,L5,LBC,NGC,0.15,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+216,67.0,L5,L5,LBC,LBC,0.477611940298507,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+217,32.0,L5,L5,LBC,SBC,0.125,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+218,26.0,L5,L5,LBC,NBC,0.0384615384615384,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+219,22.0,L5,L5,LBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+220,132.0,L5,L5,LBC,PC,0.25,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+221,34.0,L5,L1,SBC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+222,26.0,L5,L1,SBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+223,16.0,L5,L23,SBC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+224,35.0,L5,L23,SBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+225,32.0,L5,L23,SBC,BTC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+226,33.0,L5,L23,SBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+227,7.0,L5,L23,SBC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+228,52.0,L5,L23,SBC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+229,6.0,L5,L23,SBC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+230,35.0,L5,L23,SBC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+231,44.0,L5,L5,SBC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+232,8.0,L5,L5,SBC,NGC,0.125,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+233,31.0,L5,L5,SBC,LBC,0.032258064516129,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+234,24.0,L5,L5,SBC,SBC,0.625,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+235,14.0,L5,L5,SBC,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+236,10.0,L5,L5,SBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+237,53.0,L5,L5,SBC,PC,0.30188679245283,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+238,21.0,L5,L1,NBC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+239,19.0,L5,L1,NBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+240,13.0,L5,L23,NBC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+241,30.0,L5,L23,NBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+242,18.0,L5,L23,NBC,BTC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+243,17.0,L5,L23,NBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+244,10.0,L5,L23,NBC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+245,72.0,L5,L23,NBC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+246,4.0,L5,L23,NBC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+247,40.0,L5,L23,NBC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+248,33.0,L5,L5,NBC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+249,8.0,L5,L5,NBC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+250,26.0,L5,L5,NBC,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+251,16.0,L5,L5,NBC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+252,22.0,L5,L5,NBC,NBC,0.5,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+253,10.0,L5,L5,NBC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+254,53.0,L5,L5,NBC,PC,0.30188679245283,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+255,18.0,L5,L1,BP,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+256,18.0,L5,L1,BP,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+257,12.0,L5,L23,BP,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+258,18.0,L5,L23,BP,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+259,15.0,L5,L23,BP,BTC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+260,17.0,L5,L23,BP,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+261,6.0,L5,L23,BP,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+262,24.0,L5,L23,BP,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+263,8.0,L5,L23,BP,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+264,19.0,L5,L23,BP,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+265,24.0,L5,L5,BP,MC,0.0833333333333333,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+266,9.0,L5,L5,BP,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+267,22.0,L5,L5,BP,LBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+268,11.0,L5,L5,BP,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+269,6.0,L5,L5,BP,NBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+270,11.0,L5,L5,BP,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+271,27.0,L5,L5,BP,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+272,67.0,L5,L1,PC,SAC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+273,60.0,L5,L1,PC,NGC,0.0166666666666666,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+274,74.0,L5,L23,PC,MC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+275,74.0,L5,L23,PC,NGC,0.027027027027027,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+276,73.0,L5,L23,PC,BTC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+277,65.0,L5,L23,PC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+278,34.0,L5,L23,PC,DBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+279,173.0,L5,L23,PC,LBC,0.0289017341040462,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+280,14.0,L5,L23,PC,CHC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+281,149.0,L5,L23,PC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+282,102.0,L5,L5,PC,MC,0.0784313725490196,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+283,12.0,L5,L5,PC,NGC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+284,115.0,L5,L5,PC,LBC,0.11304347826087,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+285,48.0,L5,L5,PC,SBC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+286,48.0,L5,L5,PC,NBC,0.166666666666667,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+287,26.0,L5,L5,PC,BP,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+288,150.0,L5,L5,PC,PC,0.0,250,150,300,Jiang2015,"We assume that SBC-like cells correspond to SAC, eNGCs to NGC-DA or NGC-SA, HECs to NBCs, BCs to LBCs SCs to SBCs (small basket), BPCs to BP (bipolar) and DC to BP as well",75,VISp
+0,,L1,L1,NGC,NGC,0.023668639053254437,250,150,300,VISp2022,,75,VISp
+1,,L1,L1,NGC,SAC,0.07692307692307693,250,150,300,VISp2022,,75,VISp
+2,,L1,L1,SAC,NGC,0.07692307692307693,250,150,300,VISp2022,,75,VISp
+3,,L1,L1,SAC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+4,,L1,L23,NGC,BP,0.0,250,150,300,VISp2022,,75,VISp
+5,,L1,L23,NGC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+6,,L1,L23,NGC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+7,,L1,L23,NGC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+8,,L1,L23,NGC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+9,,L1,L23,NGC,MC,0.0,250,150,300,VISp2022,,75,VISp
+10,,L1,L23,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+11,,L1,L23,NGC,PC,0.036532788745178124,250,150,300,VISp2022,,75,VISp
+12,,L1,L23,SAC,BP,0.037037037037037035,250,150,300,VISp2022,,75,VISp
+13,,L1,L23,SAC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+14,,L1,L23,SAC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+15,,L1,L23,SAC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+16,,L1,L23,SAC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+17,,L1,L23,SAC,MC,0.0,250,150,300,VISp2022,,75,VISp
+18,,L1,L23,SAC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+19,,L1,L23,SAC,PC,0.035398230088495575,250,150,300,VISp2022,,75,VISp
+20,,L1,L5,NGC,BP,0.0,250,150,300,VISp2022,,75,VISp
+21,,L1,L5,NGC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+22,,L1,L5,NGC,MC,0.0,250,150,300,VISp2022,,75,VISp
+23,,L1,L5,NGC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+24,,L1,L5,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+25,,L1,L5,NGC,PC,0.036614040980853205,250,150,300,VISp2022,,75,VISp
+26,,L1,L5,NGC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+27,,L1,L5,SAC,BP,0.0,250,150,300,VISp2022,,75,VISp
+28,,L1,L5,SAC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+29,,L1,L5,SAC,MC,0.0,250,150,300,VISp2022,,75,VISp
+30,,L1,L5,SAC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+31,,L1,L5,SAC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+32,,L1,L5,SAC,PC,0.02911208151382824,250,150,300,VISp2022,,75,VISp
+33,,L1,L5,SAC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+34,,L23,L1,BP,NGC,0.0,250,150,300,VISp2022,,75,VISp
+35,,L23,L1,BP,SAC,0.0,250,150,300,VISp2022,,75,VISp
+36,,L23,L1,BTC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+37,,L23,L1,BTC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+38,,L23,L1,CHC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+39,,L23,L1,CHC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+40,,L23,L1,DBC,NGC,0.01282051282051282,250,150,300,VISp2022,,75,VISp
+41,,L23,L1,DBC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+42,,L23,L1,LBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+43,,L23,L1,LBC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+44,,L23,L1,MC,NGC,0.05982905982905983,250,150,300,VISp2022,,75,VISp
+45,,L23,L1,MC,SAC,0.1111111111111111,250,150,300,VISp2022,,75,VISp
+46,,L23,L1,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+47,,L23,L1,NGC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+48,,L23,L1,PC,NGC,0.005445881552076242,250,150,300,VISp2022,,75,VISp
+49,,L23,L1,PC,SAC,0.015732546705998034,250,150,300,VISp2022,,75,VISp
+50,,L23,L23,BP,BP,0.0,250,150,300,VISp2022,,75,VISp
+51,,L23,L23,BP,BTC,0.013888888888888888,250,150,300,VISp2022,,75,VISp
+52,,L23,L23,BP,CHC,0.037037037037037035,250,150,300,VISp2022,,75,VISp
+53,,L23,L23,BP,DBC,0.0,250,150,300,VISp2022,,75,VISp
+54,,L23,L23,BP,LBC,0.0,250,150,300,VISp2022,,75,VISp
+55,,L23,L23,BP,MC,0.012345679012345678,250,150,300,VISp2022,,75,VISp
+56,,L23,L23,BP,NGC,0.0,250,150,300,VISp2022,,75,VISp
+57,,L23,L23,BP,PC,0.006227466404457555,250,150,300,VISp2022,,75,VISp
+58,,L23,L23,BTC,BP,0.0,250,150,300,VISp2022,,75,VISp
+59,,L23,L23,BTC,BTC,0.046875,250,150,300,VISp2022,,75,VISp
+60,,L23,L23,BTC,CHC,0.041666666666666664,250,150,300,VISp2022,,75,VISp
+61,,L23,L23,BTC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+62,,L23,L23,BTC,LBC,0.08333333333333333,250,150,300,VISp2022,,75,VISp
+63,,L23,L23,BTC,MC,0.041666666666666664,250,150,300,VISp2022,,75,VISp
+64,,L23,L23,BTC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+65,,L23,L23,BTC,PC,0.056784660766961655,250,150,300,VISp2022,,75,VISp
+66,,L23,L23,CHC,BP,0.0,250,150,300,VISp2022,,75,VISp
+67,,L23,L23,CHC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+68,,L23,L23,CHC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+69,,L23,L23,CHC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+70,,L23,L23,CHC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+71,,L23,L23,CHC,MC,0.0,250,150,300,VISp2022,,75,VISp
+72,,L23,L23,CHC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+73,,L23,L23,CHC,PC,0.07669616519174041,250,150,300,VISp2022,,75,VISp
+74,,L23,L23,DBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+75,,L23,L23,DBC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+76,,L23,L23,DBC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+77,,L23,L23,DBC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+78,,L23,L23,DBC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+79,,L23,L23,DBC,MC,0.0,250,150,300,VISp2022,,75,VISp
+80,,L23,L23,DBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+81,,L23,L23,DBC,PC,0.01966568338249754,250,150,300,VISp2022,,75,VISp
+82,,L23,L23,LBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+83,,L23,L23,LBC,BTC,0.08333333333333333,250,150,300,VISp2022,,75,VISp
+84,,L23,L23,LBC,CHC,0.2222222222222222,250,150,300,VISp2022,,75,VISp
+85,,L23,L23,LBC,DBC,0.05555555555555555,250,150,300,VISp2022,,75,VISp
+86,,L23,L23,LBC,LBC,0.1111111111111111,250,150,300,VISp2022,,75,VISp
+87,,L23,L23,LBC,MC,0.037037037037037035,250,150,300,VISp2022,,75,VISp
+88,,L23,L23,LBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+89,,L23,L23,LBC,PC,0.1071779744346116,250,150,300,VISp2022,,75,VISp
+90,,L23,L23,MC,BP,0.024691358024691357,250,150,300,VISp2022,,75,VISp
+91,,L23,L23,MC,BTC,0.027777777777777776,250,150,300,VISp2022,,75,VISp
+92,,L23,L23,MC,CHC,0.07407407407407407,250,150,300,VISp2022,,75,VISp
+93,,L23,L23,MC,DBC,0.037037037037037035,250,150,300,VISp2022,,75,VISp
+94,,L23,L23,MC,LBC,0.07407407407407407,250,150,300,VISp2022,,75,VISp
+95,,L23,L23,MC,MC,0.037037037037037035,250,150,300,VISp2022,,75,VISp
+96,,L23,L23,MC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+97,,L23,L23,MC,PC,0.13176007866273354,250,150,300,VISp2022,,75,VISp
+98,,L23,L23,NGC,BP,0.1111111111111111,250,150,300,VISp2022,,75,VISp
+99,,L23,L23,NGC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+100,,L23,L23,NGC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+101,,L23,L23,NGC,DBC,0.16666666666666666,250,150,300,VISp2022,,75,VISp
+102,,L23,L23,NGC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+103,,L23,L23,NGC,MC,0.0,250,150,300,VISp2022,,75,VISp
+104,,L23,L23,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+105,,L23,L23,NGC,PC,0.05014749262536873,250,150,300,VISp2022,,75,VISp
+106,,L23,L23,PC,BP,0.0075385119632907244,250,150,300,VISp2022,,75,VISp
+107,,L23,L23,PC,BTC,0.06415929203539823,250,150,300,VISp2022,,75,VISp
+108,,L23,L23,PC,CHC,0.12094395280235988,250,150,300,VISp2022,,75,VISp
+109,,L23,L23,PC,DBC,0.025565388397246803,250,150,300,VISp2022,,75,VISp
+110,,L23,L23,PC,LBC,0.0776794493608653,250,150,300,VISp2022,,75,VISp
+111,,L23,L23,PC,MC,0.057358243198951164,250,150,300,VISp2022,,75,VISp
+112,,L23,L23,PC,NGC,0.008849557522123894,250,150,300,VISp2022,,75,VISp
+113,,L23,L23,PC,PC,0.13400509915507175,250,150,300,VISp2022,,75,VISp
+114,,L23,L5,BP,BP,0.027777777777777776,250,150,300,VISp2022,,75,VISp
+115,,L23,L5,BP,LBC,0.013888888888888888,250,150,300,VISp2022,,75,VISp
+116,,L23,L5,BP,MC,0.0,250,150,300,VISp2022,,75,VISp
+117,,L23,L5,BP,NBC,0.0,250,150,300,VISp2022,,75,VISp
+118,,L23,L5,BP,NGC,0.0,250,150,300,VISp2022,,75,VISp
+119,,L23,L5,BP,PC,0.015526443474041727,250,150,300,VISp2022,,75,VISp
+120,,L23,L5,BP,SBC,0.0,250,150,300,VISp2022,,75,VISp
+121,,L23,L5,BTC,BP,0.0,250,150,300,VISp2022,,75,VISp
+122,,L23,L5,BTC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+123,,L23,L5,BTC,MC,0.027777777777777776,250,150,300,VISp2022,,75,VISp
+124,,L23,L5,BTC,NBC,0.041666666666666664,250,150,300,VISp2022,,75,VISp
+125,,L23,L5,BTC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+126,,L23,L5,BTC,PC,0.11135371179039301,250,150,300,VISp2022,,75,VISp
+127,,L23,L5,BTC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+128,,L23,L5,CHC,BP,0.0,250,150,300,VISp2022,,75,VISp
+129,,L23,L5,CHC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+130,,L23,L5,CHC,MC,0.0,250,150,300,VISp2022,,75,VISp
+131,,L23,L5,CHC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+132,,L23,L5,CHC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+133,,L23,L5,CHC,PC,0.0,250,150,300,VISp2022,,75,VISp
+134,,L23,L5,CHC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+135,,L23,L5,DBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+136,,L23,L5,DBC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+137,,L23,L5,DBC,MC,0.0,250,150,300,VISp2022,,75,VISp
+138,,L23,L5,DBC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+139,,L23,L5,DBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+140,,L23,L5,DBC,PC,0.025473071324599708,250,150,300,VISp2022,,75,VISp
+141,,L23,L5,DBC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+142,,L23,L5,LBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+143,,L23,L5,LBC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+144,,L23,L5,LBC,MC,0.0,250,150,300,VISp2022,,75,VISp
+145,,L23,L5,LBC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+146,,L23,L5,LBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+147,,L23,L5,LBC,PC,0.09606986899563319,250,150,300,VISp2022,,75,VISp
+148,,L23,L5,LBC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+149,,L23,L5,MC,BP,0.0,250,150,300,VISp2022,,75,VISp
+150,,L23,L5,MC,LBC,0.013888888888888888,250,150,300,VISp2022,,75,VISp
+151,,L23,L5,MC,MC,0.0,250,150,300,VISp2022,,75,VISp
+152,,L23,L5,MC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+153,,L23,L5,MC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+154,,L23,L5,MC,PC,0.12857836001940806,250,150,300,VISp2022,,75,VISp
+155,,L23,L5,MC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+156,,L23,L5,NGC,BP,0.0,250,150,300,VISp2022,,75,VISp
+157,,L23,L5,NGC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+158,,L23,L5,NGC,MC,0.0,250,150,300,VISp2022,,75,VISp
+159,,L23,L5,NGC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+160,,L23,L5,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+161,,L23,L5,NGC,PC,0.034934497816593885,250,150,300,VISp2022,,75,VISp
+162,,L23,L5,NGC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+163,,L23,L5,PC,BP,0.007374631268436578,250,150,300,VISp2022,,75,VISp
+164,,L23,L5,PC,LBC,0.04092920353982301,250,150,300,VISp2022,,75,VISp
+165,,L23,L5,PC,MC,0.023926581448705343,250,150,300,VISp2022,,75,VISp
+166,,L23,L5,PC,NBC,0.02704031465093412,250,150,300,VISp2022,,75,VISp
+167,,L23,L5,PC,NGC,0.00688298918387414,250,150,300,VISp2022,,75,VISp
+168,,L23,L5,PC,PC,0.1877471628601976,250,150,300,VISp2022,,75,VISp
+169,,L23,L5,PC,SBC,0.0058997050147492625,250,150,300,VISp2022,,75,VISp
+170,,L5,L1,BP,NGC,0.0,250,150,300,VISp2022,,75,VISp
+171,,L5,L1,BP,SAC,0.0,250,150,300,VISp2022,,75,VISp
+172,,L5,L1,LBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+173,,L5,L1,LBC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+174,,L5,L1,MC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+175,,L5,L1,MC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+176,,L5,L1,NBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+177,,L5,L1,NBC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+178,,L5,L1,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+179,,L5,L1,NGC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+180,,L5,L1,PC,NGC,0.0003359086328518643,250,150,300,VISp2022,,75,VISp
+181,,L5,L1,PC,SAC,0.001455604075691412,250,150,300,VISp2022,,75,VISp
+182,,L5,L1,SBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+183,,L5,L1,SBC,SAC,0.0,250,150,300,VISp2022,,75,VISp
+184,,L5,L23,BP,BP,0.0,250,150,300,VISp2022,,75,VISp
+185,,L5,L23,BP,BTC,0.0,250,150,300,VISp2022,,75,VISp
+186,,L5,L23,BP,CHC,0.0,250,150,300,VISp2022,,75,VISp
+187,,L5,L23,BP,DBC,0.0,250,150,300,VISp2022,,75,VISp
+188,,L5,L23,BP,LBC,0.0,250,150,300,VISp2022,,75,VISp
+189,,L5,L23,BP,MC,0.0,250,150,300,VISp2022,,75,VISp
+190,,L5,L23,BP,NGC,0.0,250,150,300,VISp2022,,75,VISp
+191,,L5,L23,BP,PC,0.015486725663716814,250,150,300,VISp2022,,75,VISp
+192,,L5,L23,LBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+193,,L5,L23,LBC,BTC,0.015625,250,150,300,VISp2022,,75,VISp
+194,,L5,L23,LBC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+195,,L5,L23,LBC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+196,,L5,L23,LBC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+197,,L5,L23,LBC,MC,0.0,250,150,300,VISp2022,,75,VISp
+198,,L5,L23,LBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+199,,L5,L23,LBC,PC,0.0014749262536873156,250,150,300,VISp2022,,75,VISp
+200,,L5,L23,MC,BP,0.0,250,150,300,VISp2022,,75,VISp
+201,,L5,L23,MC,BTC,0.027777777777777776,250,150,300,VISp2022,,75,VISp
+202,,L5,L23,MC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+203,,L5,L23,MC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+204,,L5,L23,MC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+205,,L5,L23,MC,MC,0.012345679012345678,250,150,300,VISp2022,,75,VISp
+206,,L5,L23,MC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+207,,L5,L23,MC,PC,0.036709275647328746,250,150,300,VISp2022,,75,VISp
+208,,L5,L23,NBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+209,,L5,L23,NBC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+210,,L5,L23,NBC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+211,,L5,L23,NBC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+212,,L5,L23,NBC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+213,,L5,L23,NBC,MC,0.0,250,150,300,VISp2022,,75,VISp
+214,,L5,L23,NBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+215,,L5,L23,NBC,PC,0.0029498525073746312,250,150,300,VISp2022,,75,VISp
+216,,L5,L23,NGC,BP,0.0,250,150,300,VISp2022,,75,VISp
+217,,L5,L23,NGC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+218,,L5,L23,NGC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+219,,L5,L23,NGC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+220,,L5,L23,NGC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+221,,L5,L23,NGC,MC,0.0,250,150,300,VISp2022,,75,VISp
+222,,L5,L23,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+223,,L5,L23,NGC,PC,0.0,250,150,300,VISp2022,,75,VISp
+224,,L5,L23,PC,BP,0.00048520135856380397,250,150,300,VISp2022,,75,VISp
+225,,L5,L23,PC,BTC,0.006004366812227074,250,150,300,VISp2022,,75,VISp
+226,,L5,L23,PC,CHC,0.010189228529839884,250,150,300,VISp2022,,75,VISp
+227,,L5,L23,PC,DBC,0.00363901018922853,250,150,300,VISp2022,,75,VISp
+228,,L5,L23,PC,LBC,0.008733624454148471,250,150,300,VISp2022,,75,VISp
+229,,L5,L23,PC,MC,0.0048520135856380394,250,150,300,VISp2022,,75,VISp
+230,,L5,L23,PC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+231,,L5,L23,PC,PC,0.009764140613930002,250,150,300,VISp2022,,75,VISp
+232,,L5,L23,SBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+233,,L5,L23,SBC,BTC,0.0,250,150,300,VISp2022,,75,VISp
+234,,L5,L23,SBC,CHC,0.0,250,150,300,VISp2022,,75,VISp
+235,,L5,L23,SBC,DBC,0.0,250,150,300,VISp2022,,75,VISp
+236,,L5,L23,SBC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+237,,L5,L23,SBC,MC,0.0,250,150,300,VISp2022,,75,VISp
+238,,L5,L23,SBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+239,,L5,L23,SBC,PC,0.0,250,150,300,VISp2022,,75,VISp
+240,,L5,L5,BP,BP,0.0,250,150,300,VISp2022,,75,VISp
+241,,L5,L5,BP,LBC,0.0625,250,150,300,VISp2022,,75,VISp
+242,,L5,L5,BP,MC,0.05555555555555555,250,150,300,VISp2022,,75,VISp
+243,,L5,L5,BP,NBC,0.041666666666666664,250,150,300,VISp2022,,75,VISp
+244,,L5,L5,BP,NGC,0.0,250,150,300,VISp2022,,75,VISp
+245,,L5,L5,BP,PC,0.048034934497816595,250,150,300,VISp2022,,75,VISp
+246,,L5,L5,BP,SBC,0.0,250,150,300,VISp2022,,75,VISp
+247,,L5,L5,LBC,BP,0.0625,250,150,300,VISp2022,,75,VISp
+248,,L5,L5,LBC,LBC,0.046875,250,150,300,VISp2022,,75,VISp
+249,,L5,L5,LBC,MC,0.027777777777777776,250,150,300,VISp2022,,75,VISp
+250,,L5,L5,LBC,NBC,0.08333333333333333,250,150,300,VISp2022,,75,VISp
+251,,L5,L5,LBC,NGC,0.041666666666666664,250,150,300,VISp2022,,75,VISp
+252,,L5,L5,LBC,PC,0.1615720524017467,250,150,300,VISp2022,,75,VISp
+253,,L5,L5,LBC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+254,,L5,L5,MC,BP,0.027777777777777776,250,150,300,VISp2022,,75,VISp
+255,,L5,L5,MC,LBC,0.06944444444444445,250,150,300,VISp2022,,75,VISp
+256,,L5,L5,MC,MC,0.09876543209876543,250,150,300,VISp2022,,75,VISp
+257,,L5,L5,MC,NBC,0.0,250,150,300,VISp2022,,75,VISp
+258,,L5,L5,MC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+259,,L5,L5,MC,PC,0.1489568170790878,250,150,300,VISp2022,,75,VISp
+260,,L5,L5,MC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+261,,L5,L5,NBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+262,,L5,L5,NBC,LBC,0.08333333333333333,250,150,300,VISp2022,,75,VISp
+263,,L5,L5,NBC,MC,0.05555555555555555,250,150,300,VISp2022,,75,VISp
+264,,L5,L5,NBC,NBC,0.08333333333333333,250,150,300,VISp2022,,75,VISp
+265,,L5,L5,NBC,NGC,0.05555555555555555,250,150,300,VISp2022,,75,VISp
+266,,L5,L5,NBC,PC,0.11935953420669577,250,150,300,VISp2022,,75,VISp
+267,,L5,L5,NBC,SBC,0.16666666666666666,250,150,300,VISp2022,,75,VISp
+268,,L5,L5,NGC,BP,0.0,250,150,300,VISp2022,,75,VISp
+269,,L5,L5,NGC,LBC,0.125,250,150,300,VISp2022,,75,VISp
+270,,L5,L5,NGC,MC,0.037037037037037035,250,150,300,VISp2022,,75,VISp
+271,,L5,L5,NGC,NBC,0.16666666666666666,250,150,300,VISp2022,,75,VISp
+272,,L5,L5,NGC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+273,,L5,L5,NGC,PC,0.06841339155749636,250,150,300,VISp2022,,75,VISp
+274,,L5,L5,NGC,SBC,0.0,250,150,300,VISp2022,,75,VISp
+275,,L5,L5,PC,BP,0.07532751091703056,250,150,300,VISp2022,,75,VISp
+276,,L5,L5,PC,LBC,0.1299126637554585,250,150,300,VISp2022,,75,VISp
+277,,L5,L5,PC,MC,0.11159631246967491,250,150,300,VISp2022,,75,VISp
+278,,L5,L5,PC,NBC,0.11135371179039301,250,150,300,VISp2022,,75,VISp
+279,,L5,L5,PC,NGC,0.026200873362445413,250,150,300,VISp2022,,75,VISp
+280,,L5,L5,PC,PC,0.2270360977098072,250,150,300,VISp2022,,75,VISp
+281,,L5,L5,PC,SBC,0.043668122270742356,250,150,300,VISp2022,,75,VISp
+282,,L5,L5,SBC,BP,0.0,250,150,300,VISp2022,,75,VISp
+283,,L5,L5,SBC,LBC,0.0,250,150,300,VISp2022,,75,VISp
+284,,L5,L5,SBC,MC,0.0,250,150,300,VISp2022,,75,VISp
+285,,L5,L5,SBC,NBC,0.16666666666666666,250,150,300,VISp2022,,75,VISp
+286,,L5,L5,SBC,NGC,0.0,250,150,300,VISp2022,,75,VISp
+287,,L5,L5,SBC,PC,0.017467248908296942,250,150,300,VISp2022,,75,VISp
+288,,L5,L5,SBC,SBC,0.0,250,150,300,VISp2022,,75,VISp
