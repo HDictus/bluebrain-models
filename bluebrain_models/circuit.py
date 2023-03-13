@@ -129,6 +129,14 @@ class BBPCircuit:
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
         }
 
+    def mtype(self, params=None):
+        if params is None:
+            grp = self._circuit.nodes.get(properties=['mtype'])
+            return pd.DataFrame(
+                {terms.MTYPE: grp['mtype'].values})
+        raise NotImplementedError()
+        return 
+
     def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
         return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
@@ -154,14 +162,13 @@ class BBPCircuit:
         to be in param.
         """
         if terms.REGION not in param:
-            raise ValueError(
-                "need a region to center the column on. " f"provided parameters are {param}"
-            )
-        column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
-        if column_id in self._columns:
-            return self._columns[column_id]
-
-        neurons = self._region_filter(param)
+            column_id = param[terms.COLUMN_RADIUS]
+            neurons = self._circuit.nodes.ids()
+        else:
+            column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
+            if column_id in self._columns:
+                return self._columns[column_id]
+            neurons = self._region_filter(param)
         positions = self._circuit.nodes.get(neurons, properties=["x", "y", "z"])
         center = positions.mean(axis=0)
         # pylint: disable=protected-access
@@ -335,6 +342,8 @@ class BBPCircuit:
                 filtered = set(self._cell_filters[param](row))
                 currids = filtered.intersection(currids)
         self._cell_groups[identifier] = currids
+        if len(currids) == 0:
+            warnings.warn(f'empty cell group: {identifier}')
         return currids
 
     def cell_ids(self, parameters: pd.DataFrame):
@@ -420,6 +429,22 @@ class BBPCircuit:
             post = self._cell_ids(post_params.loc[i])
             yield pre, post
 
+    def _get_edges(self, pre, post):
+        """Get the edges for given pre and post cells."""
+        if len(pre) == 0 or len(post) == 0:
+            return pd.DataFrame(columns=['@source_node', '@target_node',
+                                         'population', 'edge_ids'])\
+                     .set_index(['population', 'edge_ids'])
+
+        src = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre])
+        tgt = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post])
+        edge_ids = self._circuit.edges.pathway_edges(
+            source=src,
+            target=tgt,
+            properties=["@source_node", "@target_node"])
+        
+        return edge_ids
+            
     def _num_pairs(self, parameters):
         out = []
         for pre, post in self._iter_pathways(parameters):
@@ -429,11 +454,7 @@ class BBPCircuit:
     def _num_conns(self, parameters):
         out = []
         for pre, post in self._iter_pathways(parameters):
-            edge_ids = self._circuit.edges.pathway_edges(
-                source=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre]),
-                target=bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post]),
-                properties=["@source_node", "@target_node"],
-            )
+            edge_ids = self._get_edges(pre, post)
             nedges = len(edge_ids.groupby(["@source_node", "@target_node"]).sum())
             out.append(nedges)
         return np.array(out)
@@ -455,6 +476,21 @@ class BBPCircuit:
         return parameters.assign(
             **{terms.CONNECTION_PROBABILITY: connprob})
 
+    def synapses_per_connection(self, parameters: pd.DataFrame):
+        frames = []
+        for ind, (pre, post) in zip(parameters.index, self._iter_pathways(parameters)):
+            edges = self._get_edges(pre, post).reset_index()
+            nsyn = edges.groupby(['@source_node', '@target_node'])['edge_ids'].count()
+            frames.append(pd.DataFrame({terms.SYNAPSES_PER_CONNECTION: nsyn.values,
+                                        **parameters.loc[ind]}))
+        return pd.concat(frames, axis=0).reset_index(drop=True)
+
+    def num_synapses(self, parameters: pd.DataFrame):
+        nsyn_conn = self.synapses_per_connection(parameters)
+        return nsyn_conn.groupby([c for c in parameters.columns])[
+            terms.SYNAPSES_PER_CONNECTION].sum().reset_index().rename(columns={
+                terms.SYNAPSES_PER_CONNECTION: terms.NUM_SYNAPSES})
+    
     def _cell_positions(self, ids):
         return self._circuit.nodes.get(
             bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
