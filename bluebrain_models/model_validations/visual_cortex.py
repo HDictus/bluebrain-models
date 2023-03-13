@@ -19,4 +19,5 @@ validations = [
     analyses.jiang_connprob_2015,
     analyses.jiang_intersomatic_2015,
     analyses.siegle_osi_2019,
+    analyses.mtype_to_mtype_connectivity
 ]

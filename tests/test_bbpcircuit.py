@@ -192,6 +192,21 @@ class TestOnVISp(TestOnaCircuit):
         distances = np.linalg.norm(displacements, axis=-1).flatten()
         assert np.allclose(np.sort(dists[terms.INTERSOMATIC_DISTANCE].values), np.sort(distances))
 
+    def test_connprob_empty_group(self):
+        with pyt.warns():
+            prob = self.circuit_model.connection_probability(
+                pd.DataFrame({terms.LAYER: ['23'],
+                              terms.PRESYNAPTIC + terms.MTYPE: ['L23_CHC'],
+                              terms.POSTSYNAPTIC + terms.MTYPE: ['L1_LAC']}))
+        assert np.isnan(prob[terms.CONNECTION_PROBABILITY]).all()
+
+        with pyt.warns():
+            prob = self.circuit_model.connection_probability(
+                pd.DataFrame({terms.LAYER: ['23'],
+                               terms.PRESYNAPTIC + terms.MTYPE: ['L1_LAC'],
+                               terms.POSTSYNAPTIC + terms.MTYPE: ['L23_CHC']}))
+        assert np.isnan(prob[terms.CONNECTION_PROBABILITY]).all()
+                                  
 
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
