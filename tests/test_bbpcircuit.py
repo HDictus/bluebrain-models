@@ -148,8 +148,10 @@ class TestOnVISp(TestOnaCircuit):
             source=pre, target=post, properties=["@source_node", "@target_node"]
         )
         nconns = len(edges.groupby(["@source_node", "@target_node"]).sum())
-        exp_connprob = nconns / (len(pre) * len(post))
+        exp_npairs = (len(pre) * len(post))
+        exp_connprob = nconns / exp_npairs
         assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
+        assert connprobs[terms.SAMPLE_SIZE].values[0] == exp_npairs
 
     def test_central_column(self):
         ids = self.circuit_model._cell_ids(
@@ -164,6 +166,24 @@ class TestOnVISp(TestOnaCircuit):
         }
         #   ('V1_neurons', 99504), may be included as well
         #   it is within tolerance
+
+    def test_mtype(self):
+        assert all(self.circuit_model.mtype()[terms.MTYPE].values == self.circuit.nodes.get(
+            properties=['mtype']).mtype.values)
+        mtypes = self.circuit_model.mtype(
+            pd.DataFrame({
+                terms.LAYER: ['L1', 'L23']}))
+        expected = pd.concat([
+            pd.DataFrame({
+                terms.LAYER: 'L1',
+                terms.MTYPE: self.circuit.nodes.get(
+                    {'layer': 1}, properties=['mtype']).mtype.values}),
+            pd.DataFrame({
+                terms.LAYER: 'L23',
+                terms.MTYPE: self.circuit.nodes.get(
+                    {'layer': [2, 3]}, properties=['mtype']).mtype.values})])
+
+        pd.testing.assert_frame_equal(mtypes, expected)
 
     def test_intersomatic_distance(self):
         dists = self.circuit_model.intersomatic_distance(
