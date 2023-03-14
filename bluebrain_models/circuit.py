@@ -134,8 +134,12 @@ class BBPCircuit:
             grp = self._circuit.nodes.get(properties=['mtype'])
             return pd.DataFrame(
                 {terms.MTYPE: grp['mtype'].values})
-        raise NotImplementedError()
-        return
+
+        ids = self.cell_ids(params)
+        grp = self._circuit.nodes.get(
+            bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
+            properties=['mtype'])
+        return ids[params.columns].assign(**{terms.MTYPE: grp['mtype'].values}).reset_index()
 
     def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
@@ -474,7 +478,8 @@ class BBPCircuit:
         num_conns = self._num_conns(parameters)
         connprob = num_conns / num_pairs
         return parameters.assign(
-            **{terms.CONNECTION_PROBABILITY: connprob})
+            **{terms.CONNECTION_PROBABILITY: connprob,
+               terms.SAMPLE_SIZE: num_pairs})
 
     def synapses_per_connection(self, parameters: pd.DataFrame):
         """Return number of synapses for each connection.
