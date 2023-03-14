@@ -135,7 +135,7 @@ class BBPCircuit:
             return pd.DataFrame(
                 {terms.MTYPE: grp['mtype'].values})
         raise NotImplementedError()
-        return 
+        return
 
     def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
@@ -442,9 +442,9 @@ class BBPCircuit:
             source=src,
             target=tgt,
             properties=["@source_node", "@target_node"])
-        
+
         return edge_ids
-            
+
     def _num_pairs(self, parameters):
         out = []
         for pre, post in self._iter_pathways(parameters):
@@ -477,6 +477,16 @@ class BBPCircuit:
             **{terms.CONNECTION_PROBABILITY: connprob})
 
     def synapses_per_connection(self, parameters: pd.DataFrame):
+        """Return number of synapses for each connection.
+
+        Parameters describe the pre and post synaptic cell populations to measure
+        connections between.
+        {CONN_PARAMETER_DOCSTRING}
+
+        Returns:
+          a DataFrame containing one row per connection and a column with the number of synapses.
+          Each row also contains the parameter values to which the measurement corresponds.
+        """
         frames = []
         for ind, (pre, post) in zip(parameters.index, self._iter_pathways(parameters)):
             edges = self._get_edges(pre, post).reset_index()
@@ -486,11 +496,20 @@ class BBPCircuit:
         return pd.concat(frames, axis=0).reset_index(drop=True)
 
     def num_synapses(self, parameters: pd.DataFrame):
+        """Return the total number of synapses along the requested pathways.
+
+        parameters describe the pathways to analyze:
+        {CONN_PARAMETER_DOCSTRING},
+
+        Returns:
+          a DataFrame of the same form as parameters, with an added column for
+          the number of synapses.
+        """
         nsyn_conn = self.synapses_per_connection(parameters)
         return nsyn_conn.groupby([c for c in parameters.columns])[
             terms.SYNAPSES_PER_CONNECTION].sum().reset_index().rename(columns={
                 terms.SYNAPSES_PER_CONNECTION: terms.NUM_SYNAPSES})
-    
+
     def _cell_positions(self, ids):
         return self._circuit.nodes.get(
             bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
