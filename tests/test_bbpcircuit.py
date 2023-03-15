@@ -181,10 +181,10 @@ class TestOnVISp(TestOnaCircuit):
             pd.DataFrame({
                 terms.LAYER: 'L23',
                 terms.MTYPE: self.circuit.nodes.get(
-                    {'layer': [2, 3]}, properties=['mtype']).mtype.values})])
-
+                    {'layer': [2, 3]}, properties=['mtype']).mtype.values})])\
+                    .reset_index(drop=True)
         pd.testing.assert_frame_equal(mtypes, expected)
-
+        
     def test_intersomatic_distance(self):
         dists = self.circuit_model.intersomatic_distance(
             pd.DataFrame(

@@ -139,7 +139,7 @@ class BBPCircuit:
         grp = self._circuit.nodes.get(
             bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
             properties=['mtype'])
-        return ids[params.columns].assign(**{terms.MTYPE: grp['mtype'].values}).reset_index()
+        return ids[params.columns].assign(**{terms.MTYPE: grp['mtype'].values})
 
     def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
