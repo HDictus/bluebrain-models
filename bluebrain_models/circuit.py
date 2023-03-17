@@ -31,7 +31,8 @@ def _extract_prefixed(dataframe, prefix):
 CELL_PARAMETERS = {
     term: term.description
     for term in
-    [terms.LAYER, terms.REGION, terms.MTYPE, terms.COLUMN_RADIUS, terms.SPIKING_CLASS]}
+    [terms.LAYER, terms.REGION, terms.MTYPE, terms.COLUMN_RADIUS, terms.SPIKING_CLASS,
+     terms.SYNAPSE_CLASS]}
 
 
 SIM_PARAMS = {
@@ -116,7 +117,11 @@ class BBPCircuit:
             terms.MTYPE: self._mtype_filter,
             terms.COLUMN_RADIUS: self._column_radius_filter,
             terms.SPIKING_CLASS: self._spiking_class_filter,
+            terms.SYNAPSE_CLASS: self._synapse_class_filter,
         }
+        for k in self._cell_filters:
+            assert (k in SUPPORTED_PARAMS),\
+                f"parameter {k} is undocumented: add it to SUPPORTED_PARAMS"
 
         def ignore_param(simulations, _):
             """For now we just assume this param matches all sims."""
@@ -129,6 +134,9 @@ class BBPCircuit:
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
         }
 
+    def _synapse_class_filter(self, params: dict):
+        return self._circuit.nodes.ids({'synapse_class': params[terms.SYNAPSE_CLASS]})
+        
     def mtype(self, params=None):
         if params is None:
             grp = self._circuit.nodes.get(properties=['mtype'])
@@ -459,8 +467,9 @@ class BBPCircuit:
         out = []
         for pre, post in self._iter_pathways(parameters):
             edge_ids = self._get_edges(pre, post)
-            nedges = len(edge_ids.groupby(["@source_node", "@target_node"]).sum())
-            out.append(nedges)
+            syn_per_conn = edge_ids.groupby(["@source_node", "@target_node"]).sum()
+            nconn = len(syn_per_conn)
+            out.append(nconn)
         return np.array(out)
 
     def connection_probability(self, parameters: pd.DataFrame):
