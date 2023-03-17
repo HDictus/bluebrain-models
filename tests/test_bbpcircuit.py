@@ -226,7 +226,36 @@ class TestOnVISp(TestOnaCircuit):
                                terms.PRESYNAPTIC + terms.MTYPE: ['L1_LAC'],
                                terms.POSTSYNAPTIC + terms.MTYPE: ['L23_CHC']}))
         assert np.isnan(prob[terms.CONNECTION_PROBABILITY]).all()
-                                  
+
+    def test_nsyn_conn(self):
+        params = pd.DataFrame({
+            terms.PRESYNAPTIC + terms.LAYER: ['L1', 'L2'],
+            terms.POSTSYNAPTIC + terms.LAYER: ['L2', 'L1'],
+            terms.SYNAPSE_CLASS: 'INH',
+            terms.COLUMN_RADIUS: 50})
+        measurement = self.circuit_model.synapses_per_connection(params)
+        l1tol2 = measurement[measurement[terms.PRESYNAPTIC + terms.LAYER] == 'L1']
+        l2tol1 = measurement[measurement[terms.PRESYNAPTIC + terms.LAYER] == 'L2']
+        assert set(l1tol2[terms.SYNAPSES_PER_CONNECTION].values) == {
+            6, 9, 5}  # L1-> L2
+        assert set(l2tol1[terms.SYNAPSES_PER_CONNECTION].values) == {
+            19, 11, 17, 12, 17, 22, 9, 15}
+
+    def test_num_syns(self):
+        params = pd.DataFrame({
+            terms.PRESYNAPTIC + terms.LAYER: ['L1', 'L2'],
+            terms.POSTSYNAPTIC + terms.LAYER: ['L2', 'L1'],
+            terms.SYNAPSE_CLASS: 'INH',
+            terms.COLUMN_RADIUS: 50})
+        measurement = self.circuit_model.num_synapses(params)
+        assert np.allclose(
+            measurement[terms.NUM_SYNAPSES].values,
+            [20, 122])
+
+    def test_synapse_class_filter(self):
+        self.circuit_model._cell_ids({terms.SYNAPSE_CLASS: 'INH'}) ==\
+            self.circuit.nodes.ids({'synapse_class': 'INH'})
+        
 
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
