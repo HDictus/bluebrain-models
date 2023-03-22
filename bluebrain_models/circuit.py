@@ -184,7 +184,11 @@ class BBPCircuit:
         positions = self._circuit.nodes.get(neurons, properties=["x", "y", "z"])
         center = positions.mean(axis=0)
         # pylint: disable=protected-access
-        direction_vector = self.atlas._direction_vectors().lookup(center.values)
+        if self.atlas is None:
+            direction_vector = np.array([0, 1, 0])
+        else:
+            direction_vector = self.atlas._direction_vectors().lookup(center.values)
+
         displacements = positions - center
 
         parallel_component = (
@@ -207,6 +211,9 @@ class BBPCircuit:
     def _region_filter(self, params: dict):
         """Return cells corresponding to the region parameter in params."""
         # pylint: disable=protected-access
+        if self.atlas is None:
+            # an O1 circuit doesn't have a 'region'
+            return self._circuit.nodes.ids()
         region = params[terms.REGION]
         if self._stand_in_regions is not None:
             region = self._stand_in_regions.get(region, region)
@@ -245,8 +252,9 @@ class BBPCircuit:
                     if line.startswith("Atlas "):
                         path = line.split("Atlas ")[1].strip()
                         return BBPAtlas(path)
-        # unable to find specific atlas for circuit, default to most recent BBP atlas download
-        return BBPAtlas("/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20221206/.atlas/")
+        # unable to find specific atlas for circuit, assume is O1
+        warnings.warn("No atlas found: assuming O1 geometry")
+        return None
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
         """Make this model exclusively use the provided simulation campaign."""

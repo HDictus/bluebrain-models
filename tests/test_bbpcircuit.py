@@ -381,3 +381,26 @@ class TestonThal(TestOnaCircuit):
         assert self.circuit_model._region_filter({terms.REGION: "LGd"}) == (
             self.circuit.nodes.ids({"region": ["LGd", "LGd-sh", "LGd-co", "LGd-ip"]})
         )
+
+
+class TestinO1NoAtlas(TestOnaCircuit):
+
+    circuit_path = (
+        "/gpfs/bbp.cscs.ch/project/proj82/scratch/home/arnaudon/O1_synthesis"
+        "/sonata/struct_circuit_config.json")
+
+    def test_column_radius_works_without_atlas(self):
+        with pyt.warns(match="assuming O1"):
+            assert set(self.circuit_model._cell_ids(
+                {terms.MTYPE: 'L23_CHC',
+                 terms.COLUMN_RADIUS: 75})) == {
+                     ('O1_neurons', 20693), ('O1_neurons', 20705), ('O1_neurons', 120175)}
+                       
+
+    def test_O1_region_is_irrelevant(self):
+        allids = self.circuit.nodes.ids()
+        assert set(self.circuit_model._cell_ids({
+            terms.REGION: 'VISp'})) == set(allids)
+        assert set(self.circuit_model._cell_ids({
+            terms.REGION: 'SSp-ll'})) == set(allids)
+        
