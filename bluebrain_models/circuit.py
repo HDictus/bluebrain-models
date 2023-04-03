@@ -252,6 +252,8 @@ class BBPCircuit:
                     if line.startswith("Atlas "):
                         path = line.split("Atlas ")[1].strip()
                         return BBPAtlas(path)
+        if (Path(self.config_path).parent.parent / '.atlas').exists():
+            return BBPAtlas(Path(self.config_path).parent.parent / '.atlas')
         # unable to find specific atlas for circuit, assume is O1
         warnings.warn("No atlas found: assuming O1 geometry")
         return None
