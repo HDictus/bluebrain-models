@@ -404,3 +404,8 @@ class TestinO1NoAtlas(TestOnaCircuit):
         assert set(self.circuit_model._cell_ids({
             terms.REGION: 'SSp-ll'})) == set(allids)
         
+
+def test_finds_atlas_without_CircuitConfig(self):
+    assert BBPCircuit(
+        "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
+    ).atlas
