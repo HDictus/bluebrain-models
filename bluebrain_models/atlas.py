@@ -19,7 +19,7 @@ class BBPAtlas:
     def __init__(self, atlas_path, label="atlas"):
         """Initialize from a path to the atlas directory."""
         self._path = Path(atlas_path)
-        self._atlas = Atlas.open(atlas_path)
+        self._atlas = Atlas.open(str(atlas_path))
         self.label = label
         self._mask_functions = {
             terms.LAYER: self._layer_mask,
