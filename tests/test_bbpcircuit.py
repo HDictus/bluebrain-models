@@ -19,6 +19,16 @@ class TestOnaCircuit:
         cls.circuit = cls.circuit_model._circuit
 
 
+class TestOnNCX(TestOnaCircuit):
+
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj68/circuits/Isocortex/20190307/sonata/circuit_config-aff.json"
+    
+    def test_region_filter_adds_hemisphere(self):
+        assert self.circuit_model._region_filter({terms.REGION: "VISp"}) == (
+            self.circuit.nodes.ids({"region": "VISp@left"})
+        )
+
+
 class TestOnVISp(TestOnaCircuit):
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/V1/sonata/circuit_config.json"
 
@@ -35,11 +45,6 @@ class TestOnVISp(TestOnaCircuit):
     def test_layer_filter_translates_l23(self):
         assert self.circuit_model._layer_filter({terms.LAYER: "L23"}) == (
             self.circuit.nodes.ids({"layer": [2, 3]})
-        )
-
-    def test_region_filter_adds_hemisphere(self):
-        assert self.circuit_model._region_filter({terms.REGION: "VISp"}) == (
-            self.circuit.nodes.ids({"region": "VISp@left"})
         )
 
     def test_cell_counts_for_layer(self):
@@ -259,7 +264,7 @@ class TestOnVISp(TestOnaCircuit):
 
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
-        "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config.json"
+        "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config_bbp.json"
     )
     stand_in_regions = {"VISp": "S1HL"}
 
@@ -389,6 +394,13 @@ class TestinO1NoAtlas(TestOnaCircuit):
         "/gpfs/bbp.cscs.ch/project/proj82/scratch/home/arnaudon/O1_synthesis"
         "/sonata/struct_circuit_config.json")
 
+    def test_O1_region_is_irrelevant(self):
+        allids = self.circuit.nodes.ids()
+        assert set(self.circuit_model._cell_ids({
+            terms.REGION: 'VISp'})) == set(allids)
+        assert set(self.circuit_model._cell_ids({
+            terms.REGION: 'SSp-ll'})) == set(allids)
+
     def test_column_radius_works_without_atlas(self):
         with pyt.warns(match="assuming O1"):
             assert set(self.circuit_model._cell_ids(
@@ -397,12 +409,6 @@ class TestinO1NoAtlas(TestOnaCircuit):
                      ('O1_neurons', 20693), ('O1_neurons', 20705), ('O1_neurons', 120175)}
                        
 
-    def test_O1_region_is_irrelevant(self):
-        allids = self.circuit.nodes.ids()
-        assert set(self.circuit_model._cell_ids({
-            terms.REGION: 'VISp'})) == set(allids)
-        assert set(self.circuit_model._cell_ids({
-            terms.REGION: 'SSp-ll'})) == set(allids)
         
 
 def test_finds_atlas_without_CircuitConfig(self):
