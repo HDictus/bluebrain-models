@@ -7,12 +7,14 @@ models = [
         "/gpfs/bbp.cscs.ch/project/proj148/scratch/V1/sonata/circuit_config.json",
         "VISp2022",
     ),
-    # BBPCircuit(
-    #     "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230206/sonata/circuit_config.json",
-    #     "VISp2023",
-    # ),
+    BBPCircuit(
+        "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230206/sonata/circuit_config.json",
+        "VISp2023",
+    ),
 
 ]
+
+
 
 validations = [
     analyses.schuz_density_1989,

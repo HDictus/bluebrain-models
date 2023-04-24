@@ -6,6 +6,7 @@ import bluepysnap as bp
 import numpy as np
 import pandas as pd
 import tqdm
+from blueetl.cache import CacheError
 from blueetl.analysis import Analyzer
 from lazy import lazy
 from vision_analyses import terms as vissim
@@ -307,10 +308,20 @@ class BBPCircuit:
                 ]
             },
         }
-        analyzer = Analyzer(config)
-        analyzer.extract_repo()
-        analyzer.calculate_features()
-        return analyzer
+        t = 0
+        dt = 2
+        timeout = 60
+        import time
+        while t < timeout:
+            try:
+                analyzer = Analyzer(config)
+                analyzer.extract_repo()
+                analyzer.calculate_features()
+                return analyzer
+            except CacheError as ce:
+                t += dt
+                time.sleep(dt)
+        raise IOError("Timeout trying to access cache: " +str(ce))
 
     @lazy
     def _appended_hemisphere(self):
@@ -624,21 +635,21 @@ class BBPCircuit:
             cells = sims.set_index("gid").loc[np.intersect1d(intids, sims["gid"].unique())]
             return cells.reset_index()
 
-        analyzer = self._create_analyzer(parameters)
-        frames = []
-        for _, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
-            simids = self._simulation_ids(params, analyzer)
-            cellids = self._cell_ids(params)
-            cell_features = _index_simulations_and_cells(
-                analyzer.features.by_gid.df, simids, cellids
-            )
+        with self._create_analyzer(parameters) as analyzer:
+            frames = []
+            for _, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
+                simids = self._simulation_ids(params, analyzer)
+                cellids = self._cell_ids(params)
+                cell_features = _index_simulations_and_cells(
+                    analyzer.features.by_gid.df, simids, cellids
+                )
 
-            data = {k: [v for _ in range(cell_features.shape[0])] for k, v in params.items()}
-            data[terms.FIRING_RATE] = cell_features.mean_firing_rates_per_second.values
-            data[terms.CELL_ID] = cell_features["gid"]
-            data[terms.TRIAL_ID] = cell_features["simulation_id"]
-            frames.append(pd.DataFrame(data))
-        analyzer.close()
+                data = {k: [v for _ in range(cell_features.shape[0])] for k, v in params.items()}
+                data[terms.FIRING_RATE] = cell_features.mean_firing_rates_per_second.values
+                data[terms.CELL_ID] = cell_features["gid"]
+                data[terms.TRIAL_ID] = cell_features["simulation_id"]
+                frames.append(pd.DataFrame(data))
+
         return pd.concat(frames, axis=0)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):
