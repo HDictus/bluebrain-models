@@ -19,13 +19,14 @@ class TestOnaCircuit:
         cls.circuit = cls.circuit_model._circuit
 
 
-class TestOnNCX(TestOnaCircuit):
+class TestOnOldNCX(TestOnaCircuit):
 
-    circuit_path = "/gpfs/bbp.cscs.ch/project/proj68/circuits/Isocortex/20190307/sonata/circuit_config-aff.json"
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Isocortex/20191016/sonata/circuit_config.json"
     
     def test_region_filter_adds_hemisphere(self):
+        print(self.circuit.nodes.get().region.unique())
         assert self.circuit_model._region_filter({terms.REGION: "VISp"}) == (
-            self.circuit.nodes.ids({"region": "VISp@left"})
+            self.circuit.nodes.ids({"region": ["VISp@left", "VISp@right"]})
         )
 
 
@@ -411,7 +412,8 @@ class TestinO1NoAtlas(TestOnaCircuit):
 
         
 
-def test_finds_atlas_without_CircuitConfig(self):
+def test_finds_atlas_without_CircuitConfig():
     assert BBPCircuit(
         "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
     ).atlas
+
