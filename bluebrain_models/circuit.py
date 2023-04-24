@@ -256,7 +256,7 @@ class BBPCircuit:
         if (Path(self.config_path).parent.parent / '.atlas').exists():
             return BBPAtlas(Path(self.config_path).parent.parent / '.atlas')
         # unable to find specific atlas for circuit, assume is O1
-        warnings.warn("No atlas found: assuming O1 geometry")
+        warnings.warn("No atlas found: assuming O1 geometry", Warning)
         return None
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
@@ -312,6 +312,7 @@ class BBPCircuit:
         dt = 2
         timeout = 60
         import time
+        latest_ce = None
         while t < timeout:
             try:
                 analyzer = Analyzer(config)
@@ -321,7 +322,8 @@ class BBPCircuit:
             except CacheError as ce:
                 t += dt
                 time.sleep(dt)
-        raise IOError("Timeout trying to access cache: " +str(ce))
+                latest_ce = ce
+        raise IOError("Timeout trying to access cache: " +str(latest_ce))
 
     @lazy
     def _appended_hemisphere(self):
