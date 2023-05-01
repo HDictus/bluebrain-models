@@ -4,7 +4,10 @@ import pandas as pd
 import pytest as pyt
 from mock import MagicMock
 from voxcell.nexus.voxelbrain import Atlas
+from pathlib import Path
 
+from tempfile import TemporaryDirectory
+import shutil
 from analysis_neuro import terms
 from bluebrain_models import BBPCircuit
 
@@ -261,7 +264,7 @@ class TestOnVISp(TestOnaCircuit):
     def test_synapse_class_filter(self):
         self.circuit_model._cell_ids({terms.SYNAPSE_CLASS: 'INH'}) ==\
             self.circuit.nodes.ids({'synapse_class': 'INH'})
-        
+    
 
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
@@ -276,100 +279,112 @@ class TestS1Standin(TestOnaCircuit):
 
     @pyt.mark.xdist_group(name="s1dgcampaign")
     def test_S1_firing_rate(self):
+
+        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
+        
         self.circuit_model._use_campaign(
-            (
-                "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"
-            ),
+            campaign_path,
             "S1HL_Column",
         )
+        with TemporaryDirectory() as tc:
+            self.circuit_model._cache_dir = tc + "/cache"
+            shutil.copytree(
+                Path(campaign_path).parent / "rates_S1HL_Column_win500_2000",
+                tc + "/cache")        
 
-        params = pd.DataFrame(
-            {
-                terms.STIM_ORIENTATION: [90, 270],
-                terms.LAYER: "L2",
-                terms.MTYPE: "L23_CHC",
-                terms.REGION: "VISp",
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-            }
-        )
-        fr = self.circuit_model.firing_rate(params)
-        one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
-        expectation = pd.DataFrame(
-            {
-                terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
-                terms.LAYER: "L2",
-                terms.MTYPE: "L23_CHC",
-                terms.REGION: "VISp",
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-                terms.CELL_ID: 3046970,
-                terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
-                terms.FIRING_RATE: [
-                    7.333333333333333,
-                    6.666666666666667,
-                    7.333333333333333,
-                    6.666666666666667,
-                    7.333333333333333,
-                    6.666666666666667,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                    6.666666666666667,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                    6.666666666666667,
-                    7.333333333333333,
-                    7.333333333333333,
-                    7.333333333333333,
-                ],
-            }
-        )
-        pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
+            params = pd.DataFrame(
+                {
+                    terms.STIM_ORIENTATION: [90, 270],
+                    terms.LAYER: "L2",
+                    terms.MTYPE: "L23_CHC",
+                    terms.REGION: "VISp",
+                    terms.START_TIME: 500,
+                    terms.END_TIME: 2000,
+                }
+            )
+            fr = self.circuit_model.firing_rate(params)
+            one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
+            expectation = pd.DataFrame(
+                {
+                    terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
+                    terms.LAYER: "L2",
+                    terms.MTYPE: "L23_CHC",
+                    terms.REGION: "VISp",
+                    terms.START_TIME: 500,
+                    terms.END_TIME: 2000,
+                    terms.CELL_ID: 3046970,
+                    terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
+                    terms.FIRING_RATE: [
+                        7.333333333333333,
+                        6.666666666666667,
+                        7.333333333333333,
+                        6.666666666666667,
+                        7.333333333333333,
+                        6.666666666666667,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                        6.666666666666667,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                        6.666666666666667,
+                        7.333333333333333,
+                        7.333333333333333,
+                        7.333333333333333,
+                    ],
+                }
+            )
+            pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
 
     @pyt.mark.xdist_group("s1dgcampaign")
     def test_S1_orientation_selectivity(self):
+        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
+        
         self.circuit_model._use_campaign(
-            (
-                "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                "613578c3-1ce3-46d3-909f-a4248b064d04/config.json"
-            ),
+            campaign_path,
             "S1HL_Column",
         )
-        params = pd.DataFrame(
-            {
-                terms.STIM_ORIENTATION: [(0, 90)],
-                terms.LAYER: ["L2"],
-                terms.MTYPE: ["L23_CHC"],
-                terms.REGION: ["VISp"],
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-            }
-        )
-        osi = self.circuit_model.orientation_selectivity(params)
-        print(osi)
-        exp = pd.DataFrame(
-            {
-                terms.STIM_ORIENTATION: [(0, 90)] * 6,
-                terms.LAYER: ["L2"] * 6,
-                terms.MTYPE: ["L23_CHC"] * 6,
-                terms.REGION: ["VISp"] * 6,
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-                terms.CELL_ID: [3046970, 3047292, 3047577, 3047955, 3048443, 3048554],
-                terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
-            }
-        )
-        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1), atol=0.01)
+        with TemporaryDirectory() as tc:
+            # TODO: there has to be a better way to do this
+            self.circuit_model._cache_dir = tc + "/cache"
+            shutil.copytree(
+                Path(campaign_path).parent / "rates_S1HL_Column_win500_2000",
+                tc + "/cache")            
+            params = pd.DataFrame(
+                {
+                    terms.STIM_ORIENTATION: [(0, 90)],
+                    terms.LAYER: ["L2"],
+                    terms.MTYPE: ["L23_CHC"],
+                    terms.REGION: ["VISp"],
+                    terms.START_TIME: 500,
+                    terms.END_TIME: 2000,
+                }
+            )
+            osi = self.circuit_model.orientation_selectivity(params)
+            print(osi)
+            exp = pd.DataFrame(
+                {
+                    terms.STIM_ORIENTATION: [(0, 90)] * 6,
+                    terms.LAYER: ["L2"] * 6,
+                    terms.MTYPE: ["L23_CHC"] * 6,
+                    terms.REGION: ["VISp"] * 6,
+                    terms.START_TIME: 500,
+                    terms.END_TIME: 2000,
+                    terms.CELL_ID: [3046970, 3047292, 3047577, 3047955, 3048443, 3048554],
+                    terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
+                }
+            )
+            pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1), atol=0.01)
 
 
 class TestonThal(TestOnaCircuit):

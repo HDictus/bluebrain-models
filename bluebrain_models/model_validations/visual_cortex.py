@@ -8,7 +8,7 @@ models = [
         "VISp2022",
     ),
     BBPCircuit(
-        "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230206/sonata/circuit_config.json",
+        "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json",
         "VISp2023",
     ),
 
