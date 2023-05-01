@@ -263,6 +263,7 @@ class BBPCircuit:
         """Make this model exclusively use the provided simulation campaign."""
         self._campaign_path = path
         self._campaign_target = target
+        self._cache_dir = path
 
     def _create_analyzer(self, parameters, campaign_path=None):
         if campaign_path is None and self._campaign_path is None:
@@ -278,11 +279,15 @@ class BBPCircuit:
             for mn, mx in timewindows
         }
         winstring = "".join(windows.keys())
+        if self._cache_dir is None:
+            cache_dir = Path(self._campaign_path).parent /\
+                f"rates_{self._campaign_target}_{winstring}"
+        else:
+            cache_dir = str(Path(self._cache_dir))
+
         config = {
             "simulation_campaign": self._campaign_path,
-            "output": str(
-                Path(self._campaign_path).parent / f"rates_{self._campaign_target}_{winstring}"
-            ),
+            "output": str(cache_dir),
             "extraction": {
                 "neuron_classes": {"All": {}},
                 # As blueetly uses pyyaml, numpy types need to be converted to base python types
