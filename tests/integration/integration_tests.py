@@ -11,22 +11,21 @@ from analysis_neuro.testing import assert_results_equal
 datapath = Path(__file__).parent / "previous_results"
 
 
-def compare_results(validation, model, interactive=False):
+def compare_results(validation, model):
     new = validation(model)
     prevpath = datapath / model.label / validation.__name__
     previous = load_result(prevpath)
-    if interactive:
-        try:
-            assert_results_equal(new, previous)
-        except AssertionError as ae:
-            testpath = prevpath / 'new'
-            save_result(new, testpath / "new_result")
-            save_result(previous, testpath /" prev_result")
-            print(f"compare results in \n{prevpath.resolve()}\n"
-                  f"And\n{testpath.resolve()}\n\n."
-                  "If the new result is preferred, "
-                  f"move the new result to \n{prevpath.resolve()}\n")
-            raise ae.value
+    try:
+        assert_results_equal(new, previous)
+    except AssertionError as ae:
+        testpath = prevpath / 'new'
+        save_result(new, testpath / "new_result")
+        save_result(previous, testpath /" prev_result")
+        print(f"compare results in \n{prevpath.resolve()}\n"
+              f"And\n{testpath.resolve()}\n\n."
+              "If the new result is preferred, "
+              f"move the new result to \n{prevpath.resolve()}\n")
+        raise ae.value
 
 
 model_scopes = [
