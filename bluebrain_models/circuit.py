@@ -137,7 +137,7 @@ class BBPCircuit:
 
     def _synapse_class_filter(self, params: dict):
         return self._circuit.nodes.ids({'synapse_class': params[terms.SYNAPSE_CLASS]})
-        
+
     def mtype(self, params=None):
         if params is None:
             grp = self._circuit.nodes.get(properties=['mtype'])
@@ -329,7 +329,7 @@ class BBPCircuit:
                 t += dt
                 time.sleep(dt)
                 latest_ce = ce
-        raise IOError("Timeout trying to access cache: " +str(latest_ce))
+        raise IOError("Timeout trying to access cache: " + str(latest_ce))
 
     @lazy
     def _appended_hemisphere(self):
