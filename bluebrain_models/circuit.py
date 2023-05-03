@@ -243,6 +243,7 @@ class BBPCircuit:
         Atlas access via the bluepysnap circuit is coming
         Until then, assume we can use the latest ccfv3 atlas for geometric data
         """
+        warnings.warn("DO YOU AT LEAST SEE THIS WARNING CI!?", Warning)
         ccpath = Path(self.config_path).parent / 'CircuitConfig'
         if not ccpath.exists():
             ccpath = ccpath.parent.parent / 'CircuitConfig'
