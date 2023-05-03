@@ -256,6 +256,7 @@ class BBPCircuit:
         if (Path(self.config_path).parent.parent / '.atlas').exists():
             return BBPAtlas(Path(self.config_path).parent.parent / '.atlas')
         # unable to find specific atlas for circuit, assume is O1
+        print("Believe it or not, I am raising a warning now. CI?")
         warnings.warn("No atlas found: assuming O1 geometry", Warning)
         return None
 
