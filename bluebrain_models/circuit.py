@@ -252,8 +252,11 @@ class BBPCircuit:
                     line = line.strip()
                     if line.startswith("Atlas "):
                         path = line.split("Atlas ")[1].strip()
+                        print('found atlas at', line.split("Atlas ")[1].strip())
                         return BBPAtlas(path)
+
         if (Path(self.config_path).parent.parent / '.atlas').exists():
+            print('found atlas at', (Path(self.config_path).parent.parent / '.atlas'))
             return BBPAtlas(Path(self.config_path).parent.parent / '.atlas')
         # unable to find specific atlas for circuit, assume is O1
         print("Believe it or not, I am raising a warning now. CI?")
