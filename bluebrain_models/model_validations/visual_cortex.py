@@ -15,7 +15,6 @@ models = [
 ]
 
 
-
 validations = [
     analyses.schuz_density_1989,
     analyses.jiang_connprob_2015,
