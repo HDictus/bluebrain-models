@@ -41,7 +41,7 @@ SIM_PARAMS = {
     [terms.START_TIME, terms.END_TIME, terms.VISUAL_STIMULUS, terms.STIM_ORIENTATION]}
 
 
-SUPPORTED_PARAMS = dict(**CELL_PARAMETERS, **SIM_PARAMS)
+SUPPORTED_PARAMS = {**CELL_PARAMETERS, **SIM_PARAMS}
 
 
 PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in CELL_PARAMETERS.items())
@@ -315,21 +315,21 @@ class BBPCircuit:
                 ]
             },
         }
-        t = 0
-        dt = 2
+        elapsed = 0
+        interval = 2
         timeout = 60
         import time
         latest_ce = None
-        while t < timeout:
+        while elapsed < timeout:
             try:
                 analyzer = Analyzer(config)
                 analyzer.extract_repo()
                 analyzer.calculate_features()
                 return analyzer
-            except CacheError as ce:
-                t += dt
-                time.sleep(dt)
-                latest_ce = ce
+            except CacheError as cache_error:
+                elapsed += interval
+                time.sleep(interval)
+                latest_ce = cache_error
         raise IOError("Timeout trying to access cache: " + str(latest_ce))
 
     @lazy
@@ -406,7 +406,7 @@ class BBPCircuit:
         data = []
         for _, row in parameters.iterrows():
             currids = self._cell_ids(row)
-            data.append(pd.DataFrame(dict(**{terms.CELL_ID: list(currids)}, **row)))
+            data.append(pd.DataFrame({**{terms.CELL_ID: list(currids)}, **row}))
         return pd.concat(data).reset_index(drop=True)
 
     def region_volume(self, parameters: pd.DataFrame):
@@ -550,7 +550,7 @@ class BBPCircuit:
           the number of synapses.
         """
         nsyn_conn = self.synapses_per_connection(parameters)
-        return nsyn_conn.groupby([c for c in parameters.columns])[
+        return nsyn_conn.groupby(list(parameters.columns))[
             terms.SYNAPSES_PER_CONNECTION].sum().reset_index().rename(columns={
                 terms.SYNAPSES_PER_CONNECTION: terms.NUM_SYNAPSES})
 
@@ -581,7 +581,7 @@ class BBPCircuit:
                 preposns.values[np.newaxis] - postposns.values[..., np.newaxis, :],
                 axis=-1,
             ).flatten()
-            frames.append(pd.DataFrame(dict(**params, **{terms.INTERSOMATIC_DISTANCE: dists})))
+            frames.append(pd.DataFrame({**params, **{terms.INTERSOMATIC_DISTANCE: dists}})))
         return pd.concat(frames)
 
     def _simulation_ids(self, params, analyzer):
@@ -624,7 +624,7 @@ class BBPCircuit:
         othercols = [c for c in parameters if c != column]
         return pd.DataFrame(
             [
-                dict(**row[othercols], **{column: val})
+                {**row[othercols], **{column: val}}
                 for _, row in parameters.iterrows()
                 for val in row[column]
             ]
@@ -681,6 +681,7 @@ class BBPCircuit:
         # this step removed the stimulus orientations, so we need to add them back
         common_columns = [c for c in parameters if c in osi]
         out = osi.set_index(common_columns)
+        # pylint: disable=unsupportes-assingnment-operation
         out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
         return out.reset_index()
 
