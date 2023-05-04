@@ -682,7 +682,7 @@ class BBPCircuit:
         # this step removed the stimulus orientations, so we need to add them back
         common_columns = [c for c in parameters if c in osi]
         out = osi.set_index(common_columns)
-        # pylint: disable=unsupported-assingnment-operation
+        # pylint: disable=E1137
         out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
         return out.reset_index()
 
