@@ -1,6 +1,7 @@
 """Methods for models of brain circuits."""
 import warnings
 from pathlib import Path
+import time
 
 import bluepysnap as bp
 import numpy as np
@@ -318,7 +319,7 @@ class BBPCircuit:
         elapsed = 0
         interval = 2
         timeout = 60
-        import time
+
         latest_ce = None
         while elapsed < timeout:
             try:
@@ -581,7 +582,7 @@ class BBPCircuit:
                 preposns.values[np.newaxis] - postposns.values[..., np.newaxis, :],
                 axis=-1,
             ).flatten()
-            frames.append(pd.DataFrame({**params, **{terms.INTERSOMATIC_DISTANCE: dists}})))
+            frames.append(pd.DataFrame({**params, **{terms.INTERSOMATIC_DISTANCE: dists}}))
         return pd.concat(frames)
 
     def _simulation_ids(self, params, analyzer):
@@ -681,7 +682,7 @@ class BBPCircuit:
         # this step removed the stimulus orientations, so we need to add them back
         common_columns = [c for c in parameters if c in osi]
         out = osi.set_index(common_columns)
-        # pylint: disable=unsupportes-assingnment-operation
+        # pylint: disable=unsupported-assingnment-operation
         out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
         return out.reset_index()
 

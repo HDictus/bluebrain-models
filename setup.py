@@ -17,6 +17,10 @@ setup(
     license="BBP-internal-confidential",
     python_requires='>=3.8',
     packages=find_packages(),
+    project_urls={
+        "Tracker": "https://bbpteam.epfl.ch/project/issues/browse/MMBVISCX-19",
+        "Source": "https://bbpgitlab.epfl.ch/circuits/personal/bluebrain-models",
+    },
     install_requires=[
         'numpy',
         'pandas',
