@@ -55,7 +55,7 @@ class BBPAtlas:
 
     def _masks(self, parameters):
         for _, row in parameters.iterrows():
-            yield self._mask(dict(**row)).raw
+            yield self._mask({**row}).raw
 
     def _densities(self, parameters):
         total = sum(
