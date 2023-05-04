@@ -139,6 +139,7 @@ class BBPCircuit:
         return self._circuit.nodes.ids({'synapse_class': params[terms.SYNAPSE_CLASS]})
 
     def mtype(self, params=None):
+        """Get the mtypes of cells satisfying parameters."""
         if params is None:
             grp = self._circuit.nodes.get(properties=['mtype'])
             return pd.DataFrame(
@@ -243,7 +244,6 @@ class BBPCircuit:
         Atlas access via the bluepysnap circuit is coming
         Until then, assume we can use the latest ccfv3 atlas for geometric data
         """
-        warnings.warn("DO YOU AT LEAST SEE THIS WARNING CI!?", Warning)
         ccpath = Path(self.config_path).parent / 'CircuitConfig'
         if not ccpath.exists():
             ccpath = ccpath.parent.parent / 'CircuitConfig'
@@ -253,14 +253,11 @@ class BBPCircuit:
                     line = line.strip()
                     if line.startswith("Atlas "):
                         path = line.split("Atlas ")[1].strip()
-                        print('found atlas at', line.split("Atlas ")[1].strip())
                         return BBPAtlas(path)
 
         if (Path(self.config_path).parent.parent / '.atlas').exists():
-            print('found atlas at', (Path(self.config_path).parent.parent / '.atlas'))
             return BBPAtlas(Path(self.config_path).parent.parent / '.atlas')
         # unable to find specific atlas for circuit, assume is O1
-        print("Believe it or not, I am raising a warning now. CI?")
         warnings.warn("No atlas found: assuming O1 geometry", Warning)
         return None
 

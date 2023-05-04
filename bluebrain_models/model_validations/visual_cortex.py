@@ -1,3 +1,5 @@
+"""Validation and model lists of visual cortex."""
+
 from analysis_neuro import analyses
 
 from bluebrain_models import BBPCircuit
