@@ -5,8 +5,7 @@ from analysis_neuro.io import save_result
 
 
 def validate_model(validations, model_path):
-    """
-    Run a validation for the model with circuit config at model_path.
+    """Run a validation for the model with circuit config at model_path.
 
     saves a validation report in the base directory of the circuit,
     under 'validations'.
