@@ -1,3 +1,5 @@
+from itertools import chain
+
 import bluepysnap as bp
 import numpy as np
 import pandas as pd
@@ -10,6 +12,8 @@ from tempfile import TemporaryDirectory
 import shutil
 from analysis_neuro import terms
 from bluebrain_models import BBPCircuit
+from mock import MagicMock
+from voxcell.nexus.voxelbrain import Atlas
 
 
 class TestOnaCircuit:
@@ -218,8 +222,143 @@ class TestOnVISp(TestOnaCircuit):
             properties=["x", "y", "z"],
         )
         displacements = posns.values[np.newaxis, ...] - posns.values[..., np.newaxis, :]
-        distances = np.linalg.norm(displacements, axis=-1).flatten()
+        distances = np.linalg.norm(displacements, axis=-1)
+        distances = distances[distances != 0]
         assert np.allclose(np.sort(dists[terms.INTERSOMATIC_DISTANCE].values), np.sort(distances))
+
+    @pyt.mark.parametrize(
+        "gene_expression, mtypes",
+        (
+            [
+                "PV",
+                [
+                    "L6_LBC",
+                    "L23_LBC",
+                    "L5_LBC",
+                    "L4_LBC",
+                    "L23_SBC",
+                    "L6_SBC",
+                    "L4_SBC",
+                    "L5_SBC",
+                    "L4_NBC",
+                    "L23_NBC",
+                    "L6_NBC",
+                    "L5_NBC",
+                    "L6_CHC",
+                    "L5_CHC",
+                    "L4_CHC",
+                    "L23_CHC",
+                ],
+            ],
+            ["Sst", ["L23_MC", "L6_MC", "L5_MC", "L4_MC", "L5_DBC", "L6_DBC", "L23_DBC", "L4_DBC"]],
+        ),
+    )
+    def test_gene_expression_filter(self, gene_expression, mtypes):
+        assert self.circuit_model._gene_expression_filter(
+            {terms.GENE_EXPRESSION: gene_expression}
+        ) == (self.circuit.nodes.ids({"mtype": mtypes}))
+    
+    def test_num_conns(self):
+        parameters = {
+            terms.LAYER: "L2",
+            terms.REGION: "VISp",
+            terms.COLUMN_RADIUS: 10,
+            terms.MAX + terms.INTERSOMATIC_DISTANCE: 30
+        }
+
+        # 11955 -> 13230
+        # 19740 -> 30241
+        result1 = self.circuit_model._num_conns(pd.Series(parameters))
+
+        parameters[terms.LAYER] = "L3"
+        # 55866 -> 56174
+        result2 = self.circuit_model._num_conns(pd.Series(parameters))
+        assert ([result1, result2] == [2, 1])
+
+    def test_filter_pairs(self):
+        result1 = set(
+                self.circuit_model._filter_pairs(
+                    pd.Series(
+                        {
+                            terms.LAYER: "L2",
+                            terms.REGION: "VISp",
+                            terms.COLUMN_RADIUS: 6,
+                        }
+                    )))
+        result2 = set(
+                self.circuit_model._filter_pairs(
+                    pd.Series(
+                        {
+                            terms.LAYER: "L3",
+                            terms.REGION: "VISp",
+                            terms.COLUMN_RADIUS: 6,
+                        }
+                    )))
+
+        assert result1 == {
+            (("V1_neurons", 19740), ("V1_neurons", 11955)),
+            (("V1_neurons", 11955), ("V1_neurons", 19740))}
+        assert result2 == {
+            (("V1_neurons", 81396), ("V1_neurons", 89086)),
+            (("V1_neurons", 89086), ("V1_neurons", 81396))}
+
+    @pyt.mark.parametrize(
+        "filter_parameters, expected_filtered_pairs",
+        (
+            [
+                {
+                    terms.MIN + terms.INTERSOMATIC_DISTANCE: 180,
+                },
+                [
+                    (("V1_neurons", 76712), ("V1_neurons", 81966)),
+                    (("V1_neurons", 76712), ("V1_neurons", 89709)),
+                    (("V1_neurons", 81966), ("V1_neurons", 76712)),
+                    (("V1_neurons", 89709), ("V1_neurons", 76712)),
+                ],
+            ],
+            [
+                {
+                    terms.MAX + terms.INTERSOMATIC_DISTANCE: 8,
+                },
+                [
+                    (("V1_neurons", 11955), ("V1_neurons", 13230)),
+                    (("V1_neurons", 13230), ("V1_neurons", 11955)),
+                    (("V1_neurons", 13230), ("V1_neurons", 21211)),
+                    (("V1_neurons", 21211), ("V1_neurons", 13230)),
+                ],
+            ],
+            [
+                {
+                    terms.MIN + terms.INTERSOMATIC_DISTANCE: 100,
+                    terms.MAX + terms.INTERSOMATIC_DISTANCE: 102,
+                },
+                [
+                    (("V1_neurons", 96609), ("V1_neurons", 66654)),
+                    (("V1_neurons", 66654), ("V1_neurons", 96609)),
+                    (("V1_neurons", 81966), ("V1_neurons", 76511)),
+                    (("V1_neurons", 76511), ("V1_neurons", 81966)),
+                ],
+            ],
+        ),
+    )
+    def test_intersomatic_distance_filter(self, filter_parameters, expected_filtered_pairs):
+
+        # all the pairs of L2 cells an pairs of L3 cells, but not pairs of L2/L3
+        pairs = self.circuit_model._filter_pairs({
+            terms.LAYER: "L2",
+            terms.REGION: "VISp",
+            terms.COLUMN_RADIUS: 20})\
+            + self.circuit_model._filter_pairs({
+                terms.LAYER: "L3",
+                terms.REGION: "VISp",
+                terms.COLUMN_RADIUS: 20})
+
+        filtered_pairs = list(
+            self.circuit_model._intersomatic_distance_filter(
+                pairs, filter_parameters
+            )
+        )
+        assert set(filtered_pairs) == set(expected_filtered_pairs)
 
     def test_connprob_empty_group(self):
         with pyt.warns():
@@ -232,7 +371,7 @@ class TestOnVISp(TestOnaCircuit):
         with pyt.warns():
             prob = self.circuit_model.connection_probability(
                 pd.DataFrame({terms.LAYER: ['23'],
-                               terms.PRESYNAPTIC + terms.MTYPE: ['L1_LAC'],
+                               terms.PRESYNAPTIC + terms.MTYPE: ['L1_HAC'],
                                terms.POSTSYNAPTIC + terms.MTYPE: ['L23_CHC']}))
         assert np.isnan(prob[terms.CONNECTION_PROBABILITY]).all()
 
@@ -249,7 +388,7 @@ class TestOnVISp(TestOnaCircuit):
             6, 9, 5}  # L1-> L2
         assert set(l2tol1[terms.SYNAPSES_PER_CONNECTION].values) == {
             19, 11, 17, 12, 17, 22, 9, 15}
-
+        
     def test_num_syns(self):
         params = pd.DataFrame({
             terms.PRESYNAPTIC + terms.LAYER: ['L1', 'L2'],
