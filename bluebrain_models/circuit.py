@@ -17,6 +17,7 @@ from bluebrain_models.features import firing_rates_to_OSI
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
 from bluebrain_models.pairs import PairFilter
+from bluebrain_models.synapses import SynapseFilter
 from bluebrain_models.parameter_utils import ParameterWarning, pre_post_params
 
 
@@ -140,6 +141,11 @@ class BBPCircuit:
     def pairs(self):
         """Get pairs of cell ids based on parameters."""
         return PairFilter(self)
+
+    @lazy
+    def synapses(self):
+        """Get synapses based on parameters."""
+        return SynapseFilter(self)
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
@@ -334,34 +340,10 @@ class BBPCircuit:
         pre, post = pre_post_params(params)
         return len(self.cells(pre)) * len(self.cells(post))
 
-    def _edges(
-            self,
-            pre: Iterable[Tuple[str, int]],
-            post: Iterable[Tuple[str, int]]
-    ):
-        """Get the edges for given pre and post cells."""
-        if len(pre) == 0 or len(post) == 0:
-            return pd.DataFrame(
-                columns=["@source_node", "@target_node", "population", "edge_ids"]
-            ).set_index(["population", "edge_ids"])
-
-        src = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre])
-        tgt = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post])
-        edge_ids = self._circuit.edges.pathway_edges(
-            source=src, target=tgt, properties=["@source_node", "@target_node"]
-        )
-        return edge_ids
-
     def _connections(self, params: pd.Series):
-        pre, post = pre_post_params(params)
-        pre_ids, post_ids = self.cells(pre), self.cells(post)
-        conns = self._edges(pre_ids, post_ids).reset_index().groupby(
+        synapses = self.synapses(params)
+        return synapses.reset_index().groupby(
             ['@source_node', '@target_node'])['edge_ids'].count()
-        if len(self.pairs.select_filters(params)) > 0:
-            pairs = self.pairs(params)
-            pairs_ids_only = [(pre[1], post[1]) for pre, post in pairs]
-            conns = conns[conns.index.isin(pairs_ids_only)]
-        return conns
 
     def _num_conns(self, params: pd.Series):
         conns = self._connections(params)
