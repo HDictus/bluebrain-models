@@ -274,9 +274,9 @@ class TestOnVISp(TestOnaCircuit):
         result2 = self.circuit_model._num_conns(pd.Series(parameters))
         assert ([result1, result2] == [2, 1])
 
-    def test_filter_pairs(self):
+    def testpairs(self):
         result1 = set(
-                self.circuit_model._filter_pairs(
+                self.circuit_model.pairs(
                     pd.Series(
                         {
                             terms.LAYER: "L2",
@@ -285,7 +285,7 @@ class TestOnVISp(TestOnaCircuit):
                         }
                     )))
         result2 = set(
-                self.circuit_model._filter_pairs(
+                self.circuit_model.pairs(
                     pd.Series(
                         {
                             terms.LAYER: "L3",
@@ -343,17 +343,17 @@ class TestOnVISp(TestOnaCircuit):
     def test_intersomatic_distance_filter(self, filter_parameters, expected_filtered_pairs):
 
         # all the pairs of L2 cells an pairs of L3 cells, but not pairs of L2/L3
-        pairs = self.circuit_model._filter_pairs({
+        pairs = self.circuit_model.pairs({
             terms.LAYER: "L2",
             terms.REGION: "VISp",
             terms.COLUMN_RADIUS: 20})\
-            + self.circuit_model._filter_pairs({
+            + self.circuit_model.pairs({
                 terms.LAYER: "L3",
                 terms.REGION: "VISp",
                 terms.COLUMN_RADIUS: 20})
 
         filtered_pairs = list(
-            self.circuit_model._intersomatic_distance_filter(
+            self.circuit_model.pairs._intersomatic_distance_filter(
                 pairs, filter_parameters
             )
         )
