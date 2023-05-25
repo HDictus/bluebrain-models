@@ -1,5 +1,4 @@
 """Methods for models of brain circuits."""
-import logging
 import time
 import warnings
 from itertools import chain, product
@@ -18,13 +17,8 @@ from blueetl.analysis import Analyzer
 from blueetl.cache import CacheError
 from bluebrain_models.features import firing_rates_to_OSI
 from bluebrain_models.atlas import BBPAtlas
-
-
-logger = logging.getLogger(__name__)
-
-
-class ParameterWarning(Warning):
-    """Warning for parameters."""
+from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
+from bluebrain_models.parameter_utils import ParameterWarning
 
 
 def _extract_prefixed(dataframe, prefix):
@@ -37,19 +31,6 @@ def _extract_prefixed(dataframe, prefix):
     return pd.Series(deprefixed)
 
 
-CELL_PARAMETERS = {
-    term: term.description
-    for term in [
-        terms.LAYER,
-        terms.REGION,
-        terms.MTYPE,
-        terms.COLUMN_RADIUS,
-        terms.SPIKING_CLASS,
-        terms.SYNAPSE_CLASS,
-        terms.GENE_EXPRESSION,
-    ]
-}
-
 
 SIM_PARAMS = {
     term: term.description
@@ -60,7 +41,7 @@ SIM_PARAMS = {
 SUPPORTED_PARAMS = {**CELL_PARAMETERS, **SIM_PARAMS}
 
 
-PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in CELL_PARAMETERS.items())
+PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in CELL_PARAMETERS.items() )
 
 SIM_PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in SIM_PARAMS.items())
 
@@ -107,6 +88,8 @@ SIM_PARAMS_DOCSTRING = f"""
 class BBPCircuit:
     """A model representing (part of) a rodent brain."""
 
+    SUPPORTED_PARAMS = SUPPORTED_PARAMS
+    
     # pylint: disable=too-many-arguments
     def __init__(
         self,
@@ -120,32 +103,16 @@ class BBPCircuit:
         self._circuit = bp.Circuit(config_path)
         self.config_path = config_path
         self.label = label
-        self._columns = {}
-        self._cell_groups = {}
+        self.cells = CellFilter(self)
         self._stand_in_regions = stand_in_regions
-        self._etypes_by_spiking_class = None
 
         if use_campaign is not None:
             self._use_campaign(use_campaign, use_target)
-
-        self._cell_filters = {
-            terms.LAYER: self._layer_filter,
-            terms.REGION: self._region_filter,
-            terms.MTYPE: self._mtype_filter,
-            terms.COLUMN_RADIUS: self._column_radius_filter,
-            terms.SPIKING_CLASS: self._spiking_class_filter,
-            terms.GENE_EXPRESSION: self._gene_expression_filter,
-            terms.SYNAPSE_CLASS: self._synapse_class_filter,
-        }
 
         self._edge_filters = {
             terms.MAX + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
             terms.MIN + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
         }
-        for k in self._cell_filters:
-            assert (
-                k in SUPPORTED_PARAMS
-            ), f"parameter {k} is undocumented: add it to SUPPORTED_PARAMS"
 
         def ignore_param(simulations, _):
             """For now we just assume this param matches all sims."""
@@ -158,8 +125,6 @@ class BBPCircuit:
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
         }
 
-    def _synapse_class_filter(self, params: dict):
-        return self._circuit.nodes.ids({"synapse_class": params[terms.SYNAPSE_CLASS]})
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
@@ -178,111 +143,6 @@ class BBPCircuit:
         """Return those simulations with the stim orientation in params."""
         return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
 
-    def _spiking_class_filter(self, params: dict):
-        """Get cells of the given spiking class.
-
-        Assumes all FS cells have a NAC etype and all other etypes are RS.
-        """
-        if self._etypes_by_spiking_class is None:
-            all_etypes = self._circuit.nodes.get(properties=["etype"]).etype.unique()
-            self._etypes_by_spiking_class = {
-                "FS": [et for et in all_etypes if "NAC" in et],
-                "RS": [et for et in all_etypes if "NAC" not in et],
-            }
-        spiking_class = params[terms.SPIKING_CLASS]
-        return self._circuit.nodes.ids({"etype": self._etypes_by_spiking_class[spiking_class]})
-
-    def _column_radius_filter(self, param: dict):
-        """Filter cells in a column of a given radius, centered on a region.
-
-        requires both REGION and COLUMN_RADIUS from analysis_neuro.terminology
-        to be in param.
-        """
-        if terms.REGION not in param:
-            column_id = param[terms.COLUMN_RADIUS]
-            neurons = self._circuit.nodes.ids()
-        else:
-            column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
-            if column_id in self._columns:
-                return self._columns[column_id]
-            neurons = self._region_filter(param)
-        positions = self._circuit.nodes.get(neurons, properties=["x", "y", "z"])
-        center = positions.mean(axis=0)
-        # pylint: disable=protected-access
-        if self.atlas is None:
-            direction_vector = np.array([0, 1, 0])
-        else:
-            direction_vector = self.atlas._direction_vectors().lookup(center.values)
-
-        displacements = positions - center
-
-        parallel_component = (
-            np.dot(displacements, direction_vector)[:, np.newaxis] * direction_vector[np.newaxis, :]
-        )
-        perpendicular_component_size = np.linalg.norm(displacements - parallel_component, axis=-1)
-        in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
-        ids = positions[in_column].index
-        self._columns[column_id] = ids
-        return ids
-
-    def _layer_filter(self, params: dict):
-        """Return cells corresponding to the layer parameter in params."""
-        if params[terms.LAYER] == "L23":
-            layer = [2, 3]
-        else:
-            layer = int(params[terms.LAYER][1])
-        return self._circuit.nodes.ids({"layer": layer})
-
-    def _region_filter(self, params: dict):
-        """Return cells corresponding to the region parameter in params."""
-        # pylint: disable=protected-access
-        if self.atlas is None:
-            # an O1 circuit doesn't have a 'region'
-            return self._circuit.nodes.ids()
-        region = params[terms.REGION]
-        if self._stand_in_regions is not None:
-            region = self._stand_in_regions.get(region, region)
-        subregions = self.atlas._subregion_acronyms(region)
-
-        if self._appended_hemisphere:
-            subregions = [subregion + "@left" for subregion in subregions] + [
-                subregion + "@right" for subregion in subregions
-            ]
-        ids = self._circuit.nodes.ids({"region": subregions})
-        return ids
-
-    def _mtype_filter(self, params: dict):
-        """Return cells corresponding to the mtype parameter in params."""
-        query = {"mtype": list(resolve(params[terms.MTYPE]))}
-        return self._circuit.nodes.ids(query)
-
-    def _gene_expression_filter(self, params: dict):
-        """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
-
-        Get cells of the given gene expression.
-
-        Assumes all PV expressing cells are either basket (LBC, SBC, NBC) or chandelier (ChC) cells.
-        Assumes all Sst expressing cells are martinotti cells (MC) or double-bouquet cells (DBCs).
-        """
-        logger.info("Using incomplete implementation of the gene expression filter.")
-
-        gene_mtype = {
-            "PV": ["LBC", "SBC", "NBC", "CHC"],
-            "Sst": ["MC", "DBC"],
-        }
-
-        try:
-            query = {
-                "mtype": list(
-                    chain.from_iterable(
-                        resolve(mtype) for mtype in gene_mtype[params[terms.GENE_EXPRESSION]]
-                    )
-                )
-            }
-        except KeyError as error:
-            raise ValueError("Gene expression filter is not fully implemented.") from error
-
-        return self._circuit.nodes.ids(query)
 
     def _intersomatic_distance_filter(
         self,
@@ -320,10 +180,6 @@ class BBPCircuit:
 
         within_range = comparator(distances)
         return [pair for pair, is_in_range in zip(cell_id_pairs, within_range) if is_in_range]
-
-    @lazy
-    def _is_paxinos_watson(self):
-        return "S1HL" in self._circuit.nodes.get()["region"].unique()
 
     @lazy
     def atlas(self):
@@ -454,30 +310,6 @@ class BBPCircuit:
         indexed.loc[nonzero_counts.index, terms.CELL_COUNT] = nonzero_counts
         return indexed.reset_index()
 
-    def _cell_ids(self, row):
-        identifier = tuple(row.items())
-        if identifier in self._cell_groups:
-            return self._cell_groups[identifier]
-
-        currids = set(self._circuit.nodes.ids())
-        for param in row.keys():
-            if param not in SUPPORTED_PARAMS:
-                warnings.warn(
-                    ParameterWarning(
-                        f"unknown parameter {param}. ignoring.\n"
-                        "Assumption: all cells in the model satisfy"
-                        f" the requirement {param}: {row[param]}"
-                    )
-                )
-                continue
-            if param in self._cell_filters:
-                filtered = set(self._cell_filters[param](row))
-                currids = filtered.intersection(currids)
-        self._cell_groups[identifier] = currids
-        if len(currids) == 0:
-            warnings.warn(f"empty cell group: {identifier}", Warning)
-        return currids
-
     def cell_ids(self, parameters: pd.DataFrame):
         """Retrieve the unique cell ids for each set of parameters.
 
@@ -495,7 +327,7 @@ class BBPCircuit:
             return pd.DataFrame({"gid": list(ids)})
         data = []
         for _, row in parameters.iterrows():
-            currids = self._cell_ids(row)
+            currids = self.cells(row)
             data.append(pd.DataFrame({**{terms.CELL_ID: list(currids)}, **row}))
         return pd.concat(data).reset_index(drop=True)
 
@@ -556,7 +388,7 @@ class BBPCircuit:
 
     def _filter_pairs(self, params: pd.Series):
         pre, post = self._pre_post_params(params)
-        pre_ids, post_ids = self._cell_ids(pre), self._cell_ids(post)
+        pre_ids, post_ids = self.cells(pre), self.cells(post)
         selected_edge_filters = {
             filter for term, filter in self._edge_filters.items() if term in params.keys()
         }
@@ -574,7 +406,7 @@ class BBPCircuit:
             return len(self._filter_pairs(params))
 
         pre, post = self._pre_post_params(params)
-        return len(self._cell_ids(pre)) * len(self._cell_ids(post))
+        return len(self.cells(pre)) * len(self.cells(post))
 
     def _edges(
             self,
@@ -596,7 +428,7 @@ class BBPCircuit:
 
     def _connections(self, params: pd.Series):
         pre, post = self._pre_post_params(params)
-        pre_ids, post_ids = self._cell_ids(pre), self._cell_ids(post)
+        pre_ids, post_ids = self.cells(pre), self.cells(post)
         conns = self._edges(pre_ids, post_ids).reset_index().groupby(
             ['@source_node', '@target_node'])['edge_ids'].count()
         if any(p in self._edge_filters for p in params.keys()):
@@ -683,11 +515,11 @@ class BBPCircuit:
     def _get_intersomatic_distance(
         self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]]
     ):
-        pre_cell_ids = list(set(cell_id for cell_id, _ in cell_id_pairs))
-        post_cell_ids = list(set(cell_id for _, cell_id in cell_id_pairs))
+        precells = list(set(cell_id for cell_id, _ in cell_id_pairs))
+        postcells = list(set(cell_id for _, cell_id in cell_id_pairs))
 
-        pre_positions = self._cell_positions(pre_cell_ids)
-        post_positions = self._cell_positions(post_cell_ids)
+        pre_positions = self._cell_positions(precells)
+        post_positions = self._cell_positions(postcells)
 
         distances = np.linalg.norm(
             pre_positions.values[..., np.newaxis, :] - post_positions.values[np.newaxis], axis=-1
@@ -780,7 +612,7 @@ class BBPCircuit:
             frames = []
             for _, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
                 simids = self._simulation_ids(params, analyzer)
-                cellids = self._cell_ids(params)
+                cellids = self.cells(params)
                 cell_features = _index_simulations_and_cells(
                     analyzer.features.by_gid.df, simids, cellids
                 )

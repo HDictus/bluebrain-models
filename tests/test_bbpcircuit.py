@@ -31,8 +31,7 @@ class TestOnOldNCX(TestOnaCircuit):
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Isocortex/20191016/sonata/circuit_config.json"
     
     def test_region_filter_adds_hemisphere(self):
-        print(self.circuit.nodes.get().region.unique())
-        assert self.circuit_model._region_filter({terms.REGION: "VISp"}) == (
+        assert self.circuit_model.cells({terms.REGION: "VISp"}) == set(
             self.circuit.nodes.ids({"region": ["VISp@left", "VISp@right"]})
         )
 
@@ -46,12 +45,12 @@ class TestOnVISp(TestOnaCircuit):
         )
 
     def test_layer_filter_to_int_layer(self):
-        assert self.circuit_model._layer_filter({terms.LAYER: "L1"}) == (
+        assert self.circuit_model.cells({terms.LAYER: "L1"}) == set(
             self.circuit.nodes.ids({"layer": 1})
         )
 
     def test_layer_filter_translates_l23(self):
-        assert self.circuit_model._layer_filter({terms.LAYER: "L23"}) == (
+        assert self.circuit_model.cells({terms.LAYER: "L23"}) == set(
             self.circuit.nodes.ids({"layer": [2, 3]})
         )
 
@@ -167,7 +166,7 @@ class TestOnVISp(TestOnaCircuit):
         assert connprobs[terms.SAMPLE_SIZE].values[0] == exp_npairs
 
     def test_central_column(self):
-        ids = self.circuit_model._cell_ids(
+        ids = self.circuit_model.cells(
             {terms.COLUMN_RADIUS: 300, terms.MTYPE: "L4_CHC", terms.REGION: "VISp"}
         )
         assert ids == {
@@ -254,9 +253,9 @@ class TestOnVISp(TestOnaCircuit):
         ),
     )
     def test_gene_expression_filter(self, gene_expression, mtypes):
-        assert self.circuit_model._gene_expression_filter(
+        assert self.circuit_model.cells(
             {terms.GENE_EXPRESSION: gene_expression}
-        ) == (self.circuit.nodes.ids({"mtype": mtypes}))
+        ) == set(self.circuit.nodes.ids({"mtype": mtypes}))
     
     def test_num_conns(self):
         parameters = {
@@ -401,7 +400,7 @@ class TestOnVISp(TestOnaCircuit):
             [20, 122])
 
     def test_synapse_class_filter(self):
-        self.circuit_model._cell_ids({terms.SYNAPSE_CLASS: 'INH'}) ==\
+        self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
             self.circuit.nodes.ids({'synapse_class': 'INH'})
     
 
@@ -412,7 +411,7 @@ class TestS1Standin(TestOnaCircuit):
     stand_in_regions = {"VISp": "S1HL"}
 
     def test_S1_as_VISp(self):
-        assert self.circuit_model._cell_ids({terms.REGION: "VISp"}) == set(
+        assert self.circuit_model.cells({terms.REGION: "VISp"}) == set(
             self.circuit.nodes.ids({"region": "S1HL"})
         )
 
@@ -510,7 +509,7 @@ class TestS1Standin(TestOnaCircuit):
                 }
             )
             osi = self.circuit_model.orientation_selectivity(params)
-            print(osi)
+
             exp = pd.DataFrame(
                 {
                     terms.STIM_ORIENTATION: [(0, 90)] * 6,
@@ -533,12 +532,12 @@ class TestonThal(TestOnaCircuit):
     )
 
     def test_region_filter_passes_region(self):
-        assert self.circuit_model._region_filter({terms.REGION: "RT"}) == (
+        assert self.circuit_model.cells({terms.REGION: "RT"}) == set(
             self.circuit.nodes.ids({"region": "RT"})
         )
 
     def test_region_filter_finds_subregions(self):
-        assert self.circuit_model._region_filter({terms.REGION: "LGd"}) == (
+        assert self.circuit_model.cells({terms.REGION: "LGd"}) == set(
             self.circuit.nodes.ids({"region": ["LGd", "LGd-sh", "LGd-co", "LGd-ip"]})
         )
 
@@ -551,16 +550,16 @@ class TestinO1NoAtlas(TestOnaCircuit):
 
     def test_column_radius_works_without_atlas(self):
         with pyt.warns(match="assuming O1"):
-            assert set(self.circuit_model._cell_ids(
+            assert set(self.circuit_model.cells(
                 {terms.MTYPE: 'L23_CHC',
                  terms.COLUMN_RADIUS: 75})) == {
                      ('O1_neurons', 20693), ('O1_neurons', 20705), ('O1_neurons', 120175)}
     
     def test_O1_region_is_irrelevant(self):
         allids = self.circuit.nodes.ids()
-        assert set(self.circuit_model._cell_ids({
+        assert set(self.circuit_model.cells({
             terms.REGION: 'VISp'})) == set(allids)
-        assert set(self.circuit_model._cell_ids({
+        assert set(self.circuit_model.cells({
             terms.REGION: 'SSp-ll'})) == set(allids)
                        
 
