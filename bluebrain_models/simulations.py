@@ -1,0 +1,136 @@
+"""Methods for finding simulations and extracting results from them."""
+import time
+import warnings
+from pathlib import Path
+
+import pandas as pd
+from analysis_neuro import terms
+from vision_analyses import terms as vissim
+from blueetl.analysis import Analyzer
+from blueetl.cache import CacheError
+from bluebrain_models.parameter_utils import ParameterWarning
+
+
+SIM_PARAMS = {
+    term: term.description
+    for term in [terms.START_TIME, terms.END_TIME, terms.VISUAL_STIMULUS, terms.STIM_ORIENTATION]
+}
+
+
+class SimFilter:
+    """Find simulations according to parameters."""
+
+
+    def __init__(self, circuit_model):
+
+        def ignore_param(simulations, _):
+            """For now we just assume this param matches all sims."""
+            return simulations
+
+        self._filters = {
+            terms.VISUAL_STIMULUS: ignore_param,
+            terms.START_TIME: ignore_param,
+            terms.END_TIME: ignore_param,
+            terms.STIM_ORIENTATION: self._stim_orientation_filter,
+        }
+
+        self._circuit_model = circuit_model
+        self._campaign_path = None
+        self._campaign_target = None
+        self._cache_dir = None
+
+    def __call__(self, parameters, analyzer):
+        repo = analyzer.repo
+        sims = repo.simulations.df
+        for param, value in parameters.items():
+            if param not in self._circuit_model.SUPPORTED_PARAMETERS:
+                warnings.warn(
+                    ParameterWarning(
+                        f"unknown parameter {param}. ignoring.\n"
+                        "Assumption: all simulation satisfy"
+                        f" the requirement {param}: {value}"
+                    )
+                )
+                continue
+            if param in self._filters:
+                sims = self._filters[param](sims, parameters)
+        return sims["simulation_id"]
+
+    def use_campaign(self, path: str, target: str):
+        """Search for simulations in the specified campaign."""
+        self._campaign_path = path
+        self._campaign_target = target
+        self._cache_dir = path
+
+    def create_analyzer(self, parameters, campaign_path=None):
+        """Create a BlueETL analyzer for a simulation campaign."""
+        if campaign_path is None and self._campaign_path is None:
+            raise NotImplementedError(
+                "Specify a campaign to use with this circuit model. "
+                " finding campaigns automatically is not yet supported"
+            )
+        timewindows = sorted(
+            list({tuple(win) for win in parameters[[terms.START_TIME, terms.END_TIME]].values})
+        )
+        windows = {
+            "win" + "_".join([str(mn), str(mx)]): {"bounds": [int(mn), int(mx)]}
+            for mn, mx in timewindows
+        }
+        winstring = "".join(windows.keys())
+        if self._cache_dir is None:
+            cache_dir = (
+                Path(self._campaign_path).parent / f"rates_{self._campaign_target}_{winstring}"
+            )
+        else:
+            cache_dir = str(Path(self._cache_dir))
+
+        config = {
+            "simulation_campaign": self._campaign_path,
+            "output": str(cache_dir),
+            "extraction": {
+                "neuron_classes": {"All": {}},
+                # As blueetly uses pyyaml, numpy types need to be converted to base python types
+                # below, np.int16 to int
+                "windows": windows,
+                "limit": None,
+                "target": self._campaign_target,
+            },
+            "analysis": {
+                "features": [
+                    {
+                        "type": "multi",
+                        "groupby": [
+                            "simulation_id",
+                            "circuit_id",
+                            "neuron_class",
+                            "window",
+                        ],
+                        "function": (
+                            "blueetl.external.bnac.calculate_features" ".calculate_features_multi"
+                        ),
+                        "params": {"export_all_neurons": True},
+                    }
+                ]
+            },
+        }
+        elapsed = 0
+        interval = 2
+        timeout = 60
+
+        latest_ce = None
+        while elapsed < timeout:
+            try:
+                analyzer = Analyzer(config)
+                analyzer.extract_repo()
+                analyzer.calculate_features()
+                return analyzer
+            except CacheError as cache_error:
+                elapsed += interval
+                time.sleep(interval)
+                latest_ce = cache_error
+        raise IOError("Timeout trying to access cache: " + str(latest_ce))
+
+
+    def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
+        """Return those simulations with the stim orientation in params."""
+        return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]

@@ -27,12 +27,12 @@ def pre_post_params(parameters: pd.Series):
     Returns:
        pre_params, post_params : Series of parameters for the pre and post synaptic
            populations respectively
+    """
     common_params = [
         col
         for col in parameters.keys()
         if not (col.startswith(terms.PRESYNAPTIC) or col.startswith(terms.POSTSYNAPTIC))
     ]
-    """
 
     pre_params = _extract_prefixed(parameters, terms.PRESYNAPTIC)
     post_params = _extract_prefixed(parameters, terms.POSTSYNAPTIC)

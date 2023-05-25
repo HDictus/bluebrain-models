@@ -1,5 +1,4 @@
 """Methods for models of brain circuits."""
-import time
 import warnings
 from pathlib import Path
 from typing import Iterable, Tuple
@@ -9,22 +8,15 @@ import numpy as np
 import pandas as pd
 import tqdm
 from analysis_neuro import terms
-from vision_analyses import terms as vissim
 from lazy import lazy
-from blueetl.analysis import Analyzer
-from blueetl.cache import CacheError
 from bluebrain_models.features import firing_rates_to_OSI
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
 from bluebrain_models.pairs import PairFilter
 from bluebrain_models.synapses import SynapseFilter
-from bluebrain_models.parameter_utils import ParameterWarning, pre_post_params
+from bluebrain_models.simulations import SimFilter, SIM_PARAMS
+from bluebrain_models.parameter_utils import pre_post_params
 
-
-SIM_PARAMS = {
-    term: term.description
-    for term in [terms.START_TIME, terms.END_TIME, terms.VISUAL_STIMULUS, terms.STIM_ORIENTATION]
-}
 
 
 SUPPORTED_PARAMS = {**CELL_PARAMETERS, **SIM_PARAMS}
@@ -97,17 +89,6 @@ class BBPCircuit:
         if use_campaign is not None:
             self._use_campaign(use_campaign, use_target)
 
-        def ignore_param(simulations, _):
-            """For now we just assume this param matches all sims."""
-            return simulations
-
-        self._sim_filters = {
-            terms.VISUAL_STIMULUS: ignore_param,
-            terms.START_TIME: ignore_param,
-            terms.END_TIME: ignore_param,
-            terms.STIM_ORIENTATION: self._stim_orientation_filter,
-        }
-
     @lazy
     def atlas(self):
         """Atlas associated with this circuit.
@@ -147,6 +128,11 @@ class BBPCircuit:
         """Get synapses based on parameters."""
         return SynapseFilter(self)
 
+    @lazy
+    def simulations(self):
+        """Get simulations matching parameters."""
+        return SimFilter(self)
+
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
         if params is None:
@@ -160,83 +146,9 @@ class BBPCircuit:
         )
         return ids[params.columns].assign(**{terms.MTYPE: grp["mtype"].values})
 
-    def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
-        """Return those simulations with the stim orientation in params."""
-        return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
-
-
     def _use_campaign(self, path: str, target: str = "Mosaic"):
         """Make this model exclusively use the provided simulation campaign."""
-        self._campaign_path = path
-        self._campaign_target = target
-        self._cache_dir = path
-
-    def _create_analyzer(self, parameters, campaign_path=None):
-        if campaign_path is None and self._campaign_path is None:
-            raise NotImplementedError(
-                "Specify a campaign to use with this circuit model. "
-                " finding campaigns automatically is not yet supported"
-            )
-        timewindows = sorted(
-            list({tuple(win) for win in parameters[[terms.START_TIME, terms.END_TIME]].values})
-        )
-        windows = {
-            "win" + "_".join([str(mn), str(mx)]): {"bounds": [int(mn), int(mx)]}
-            for mn, mx in timewindows
-        }
-        winstring = "".join(windows.keys())
-        if self._cache_dir is None:
-            cache_dir = (
-                Path(self._campaign_path).parent / f"rates_{self._campaign_target}_{winstring}"
-            )
-        else:
-            cache_dir = str(Path(self._cache_dir))
-
-        config = {
-            "simulation_campaign": self._campaign_path,
-            "output": str(cache_dir),
-            "extraction": {
-                "neuron_classes": {"All": {}},
-                # As blueetly uses pyyaml, numpy types need to be converted to base python types
-                # below, np.int16 to int
-                "windows": windows,
-                "limit": None,
-                "target": self._campaign_target,
-            },
-            "analysis": {
-                "features": [
-                    {
-                        "type": "multi",
-                        "groupby": [
-                            "simulation_id",
-                            "circuit_id",
-                            "neuron_class",
-                            "window",
-                        ],
-                        "function": (
-                            "blueetl.external.bnac.calculate_features" ".calculate_features_multi"
-                        ),
-                        "params": {"export_all_neurons": True},
-                    }
-                ]
-            },
-        }
-        elapsed = 0
-        interval = 2
-        timeout = 60
-
-        latest_ce = None
-        while elapsed < timeout:
-            try:
-                analyzer = Analyzer(config)
-                analyzer.extract_repo()
-                analyzer.calculate_features()
-                return analyzer
-            except CacheError as cache_error:
-                elapsed += interval
-                time.sleep(interval)
-                latest_ce = cache_error
-        raise IOError("Timeout trying to access cache: " + str(latest_ce))
+        self.simulations.use_campaign(path, target)
 
     @lazy
     def _appended_hemisphere(self):
@@ -456,23 +368,6 @@ class BBPCircuit:
             frames.append(pd.DataFrame({**params, **{terms.INTERSOMATIC_DISTANCE: distances}}))
         return pd.concat(frames)
 
-    def _simulation_ids(self, params, analyzer):
-        repo = analyzer.repo
-        sims = repo.simulations.df
-        for param, value in params.items():
-            if param not in SUPPORTED_PARAMS:
-                warnings.warn(
-                    ParameterWarning(
-                        f"unknown parameter {param}. ignoring.\n"
-                        "Assumption: all simulation satisfy"
-                        f" the requirement {param}: {value}"
-                    )
-                )
-                continue
-            if param in self._sim_filters:
-                sims = self._sim_filters[param](sims, params)
-        return sims["simulation_id"]
-
     def _unravel_tuple_column(self, parameters, column):
         """Create new rows for every tuple value in column.
 
@@ -516,10 +411,10 @@ class BBPCircuit:
             cells = sims.set_index("gid").loc[np.intersect1d(intids, sims["gid"].unique())]
             return cells.reset_index()
 
-        with self._create_analyzer(parameters) as analyzer:
+        with self.simulations.create_analyzer(parameters) as analyzer:
             frames = []
             for _, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
-                simids = self._simulation_ids(params, analyzer)
+                simids = self.simulations(params, analyzer)
                 cellids = self.cells(params)
                 cell_features = _index_simulations_and_cells(
                     analyzer.features.by_gid.df, simids, cellids
