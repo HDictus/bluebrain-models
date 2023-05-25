@@ -1,16 +1,14 @@
 """Methods for models of brain circuits."""
 import time
 import warnings
-from itertools import chain, product
 from pathlib import Path
-from typing import Iterable, List, Tuple
+from typing import Iterable, Tuple
 
 import bluepysnap as bp
 import numpy as np
 import pandas as pd
 import tqdm
 from analysis_neuro import terms
-from analysis_neuro.mtypes import resolve
 from vision_analyses import terms as vissim
 from lazy import lazy
 from blueetl.analysis import Analyzer
@@ -18,18 +16,8 @@ from blueetl.cache import CacheError
 from bluebrain_models.features import firing_rates_to_OSI
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
-from bluebrain_models.parameter_utils import ParameterWarning
-
-
-def _extract_prefixed(dataframe, prefix):
-    """Get columns of a dataframe which are prefixed with prefix."""
-    deprefixed = {
-        col.split(prefix)[1]: dataframe[col] for col in dataframe.keys() if col.startswith(prefix)
-    }
-    if isinstance(dataframe, pd.DataFrame):
-        return pd.DataFrame(deprefixed)
-    return pd.Series(deprefixed)
-
+from bluebrain_models.pairs import PairFilter
+from bluebrain_models.parameter_utils import ParameterWarning, pre_post_params
 
 
 SIM_PARAMS = {
@@ -89,7 +77,7 @@ class BBPCircuit:
     """A model representing (part of) a rodent brain."""
 
     SUPPORTED_PARAMS = SUPPORTED_PARAMS
-    
+
     # pylint: disable=too-many-arguments
     def __init__(
         self,
@@ -103,16 +91,10 @@ class BBPCircuit:
         self._circuit = bp.Circuit(config_path)
         self.config_path = config_path
         self.label = label
-        self.cells = CellFilter(self)
         self._stand_in_regions = stand_in_regions
 
         if use_campaign is not None:
             self._use_campaign(use_campaign, use_target)
-
-        self._edge_filters = {
-            terms.MAX + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
-            terms.MIN + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
-        }
 
         def ignore_param(simulations, _):
             """For now we just assume this param matches all sims."""
@@ -124,62 +106,6 @@ class BBPCircuit:
             terms.END_TIME: ignore_param,
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
         }
-
-
-    def mtype(self, params=None):
-        """Get the mtypes of cells satisfying parameters."""
-        if params is None:
-            grp = self._circuit.nodes.get(properties=["mtype"])
-            return pd.DataFrame({terms.MTYPE: grp["mtype"].values})
-
-        ids = self.cell_ids(params)
-        grp = self._circuit.nodes.get(
-            bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
-            properties=["mtype"],
-        )
-        return ids[params.columns].assign(**{terms.MTYPE: grp["mtype"].values})
-
-    def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
-        """Return those simulations with the stim orientation in params."""
-        return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
-
-
-    def _intersomatic_distance_filter(
-        self,
-        cell_id_pairs: List[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]],
-        presynaptic_parameters: pd.Series,
-    ) -> Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]]:
-        """Get cells with certain intersomatic distance."""
-        cell_id_pairs = list(cell_id_pairs)
-        distances = self._get_intersomatic_distance(cell_id_pairs)
-
-        # parameters for intersomatic distance are duplicated
-        # in `presynaptic_parameters` and `postsynaptic_parameters`
-        if (
-            terms.MIN + terms.INTERSOMATIC_DISTANCE in presynaptic_parameters
-            and terms.MAX + terms.INTERSOMATIC_DISTANCE in presynaptic_parameters
-        ):
-
-            def comparator(distance: float):
-                return np.logical_and(
-                    presynaptic_parameters[terms.MIN + terms.INTERSOMATIC_DISTANCE]
-                    <= distance,
-                    distance
-                    <= presynaptic_parameters[terms.MAX + terms.INTERSOMATIC_DISTANCE]
-                )
-
-        elif terms.MIN + terms.INTERSOMATIC_DISTANCE in presynaptic_parameters:
-
-            def comparator(distance: float):
-                return distance >= presynaptic_parameters[terms.MIN + terms.INTERSOMATIC_DISTANCE]
-
-        elif terms.MAX + terms.INTERSOMATIC_DISTANCE in presynaptic_parameters:
-
-            def comparator(distance: float):
-                return distance <= presynaptic_parameters[terms.MAX + terms.INTERSOMATIC_DISTANCE]
-
-        within_range = comparator(distances)
-        return [pair for pair, is_in_range in zip(cell_id_pairs, within_range) if is_in_range]
 
     @lazy
     def atlas(self):
@@ -204,6 +130,34 @@ class BBPCircuit:
         # unable to find specific atlas for circuit, assume is O1
         warnings.warn("No atlas found: assuming O1 geometry", Warning)
         return None
+
+    @lazy
+    def cells(self):
+        """Get cell ids based on parameters."""
+        return CellFilter(self)
+
+    @lazy
+    def pairs(self):
+        """Get pairs of cell ids based on parameters."""
+        return PairFilter(self)
+
+    def mtype(self, params=None):
+        """Get the mtypes of cells satisfying parameters."""
+        if params is None:
+            grp = self._circuit.nodes.get(properties=["mtype"])
+            return pd.DataFrame({terms.MTYPE: grp["mtype"].values})
+
+        ids = self.cell_ids(params)
+        grp = self._circuit.nodes.get(
+            bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
+            properties=["mtype"],
+        )
+        return ids[params.columns].assign(**{terms.MTYPE: grp["mtype"].values})
+
+    def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
+        """Return those simulations with the stim orientation in params."""
+        return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
+
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
         """Make this model exclusively use the provided simulation campaign."""
@@ -372,40 +326,12 @@ class BBPCircuit:
         density = cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]
         return parameters.assign(**{terms.CELL_DENSITY: density})
 
-    def _pre_post_params(self, parameters: pd.Series):
-        common_params = [
-            col
-            for col in parameters.keys()
-            if not (col.startswith(terms.PRESYNAPTIC) or col.startswith(terms.POSTSYNAPTIC))
-        ]
-
-        pre_params = _extract_prefixed(parameters, terms.PRESYNAPTIC)
-        post_params = _extract_prefixed(parameters, terms.POSTSYNAPTIC)
-        for column in common_params:
-            pre_params[column] = parameters[column]
-            post_params[column] = parameters[column]
-        return pre_params, post_params
-
-    def _filter_pairs(self, params: pd.Series):
-        pre, post = self._pre_post_params(params)
-        pre_ids, post_ids = self.cells(pre), self.cells(post)
-        selected_edge_filters = {
-            filter for term, filter in self._edge_filters.items() if term in params.keys()
-        }
-        pairs = (
-            (pre_cell_id, post_cell_id)
-            for pre_cell_id, post_cell_id in product(pre_ids, post_ids)
-            if pre_cell_id != post_cell_id
-        )
-        for edge_filter in selected_edge_filters:
-            pairs = edge_filter(pairs, params)
-        return list(pairs)
 
     def _num_pairs(self, params: pd.Series):
-        if any(p in self._edge_filters for p in params.keys()):
-            return len(self._filter_pairs(params))
+        if len(self.pairs.select_filters(params)) > 0:
+            return len(self.pairs(params))
 
-        pre, post = self._pre_post_params(params)
+        pre, post = pre_post_params(params)
         return len(self.cells(pre)) * len(self.cells(post))
 
     def _edges(
@@ -427,12 +353,12 @@ class BBPCircuit:
         return edge_ids
 
     def _connections(self, params: pd.Series):
-        pre, post = self._pre_post_params(params)
+        pre, post = pre_post_params(params)
         pre_ids, post_ids = self.cells(pre), self.cells(post)
         conns = self._edges(pre_ids, post_ids).reset_index().groupby(
             ['@source_node', '@target_node'])['edge_ids'].count()
-        if any(p in self._edge_filters for p in params.keys()):
-            pairs = self._filter_pairs(params)
+        if len(self.pairs.select_filters(params)) > 0:
+            pairs = self.pairs(params)
             pairs_ids_only = [(pre[1], post[1]) for pre, post in pairs]
             conns = conns[conns.index.isin(pairs_ids_only)]
         return conns
@@ -543,7 +469,7 @@ class BBPCircuit:
         frames = []
         for i, params in parameters.iterrows():
             params = parameters.loc[i]
-            pairs = self._filter_pairs(params)
+            pairs = self.pairs(params)
             distances = self._get_intersomatic_distance(pairs)
             frames.append(pd.DataFrame({**params, **{terms.INTERSOMATIC_DISTANCE: distances}}))
         return pd.concat(frames)

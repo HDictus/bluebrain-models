@@ -2,15 +2,15 @@
 
 The properties of cells measured in experiments do not always map neatly onto the properties
 stored for the cells in a circuit or simulation.
-This module contains a class which maps given properties using the standardized terminology 
+This module contains a class which maps given properties using the standardized terminology
 in analysis_neuro.terminology to cells in the circuit which represent the corresponding population.
 """
-from lazy import lazy
-import numpy as np
-import pandas as pd
 import logging
 from itertools import chain
 import warnings
+from lazy import lazy
+import numpy as np
+
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
 from bluebrain_models.parameter_utils import ParameterWarning
@@ -33,6 +33,8 @@ CELL_PARAMETERS = {
 }
 
 
+# TODO: consider making this a closure instead of a class
+# pylint: disable=too-few-public-methods
 class CellFilter:
     """Class for identifying cells which match a set of parameters."""
 
@@ -53,16 +55,16 @@ class CellFilter:
             assert (
                 k in CELL_PARAMETERS
             ), f"parameter {k} is undocumented: add it to SUPPORTED_PARAMS"
-        return
 
     @property
     def _circuit(self):
+        # pylint: disable=protected-access
         return self._circuit_model._circuit
 
     @property
     def _atlas(self):
         return self._circuit_model.atlas
-    
+
     def __call__(self, parameters: dict):
         identifier = tuple(parameters.items())
         if identifier in self._cell_groups:
@@ -163,7 +165,7 @@ class CellFilter:
         ids = self._circuit.nodes.ids({"region": subregions})
         return ids
 
-    
+
     def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
         query = {"mtype": list(resolve(params[terms.MTYPE]))}
@@ -200,4 +202,3 @@ class CellFilter:
     @lazy
     def _is_paxinos_watson(self):
         return "S1HL" in self._circuit.nodes.get()["region"].unique()
-    
