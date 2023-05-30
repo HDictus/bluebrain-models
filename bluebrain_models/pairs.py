@@ -14,7 +14,8 @@ class PairFilter:
     """Filters pairs of cells according to measurement parameters."""
 
     def __init__(self, circuit_model):
-        """
+        """Initialize.
+
         Arguments:
             circuit_model: the BBPCircuitModel this belongs to.
         """

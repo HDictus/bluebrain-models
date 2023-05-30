@@ -10,7 +10,8 @@ class SynapseFilter:
     """Retrieve synapsses based on measurement parameters."""
 
     def __init__(self, circuit_model):
-        """
+        """Initialize.
+
         Arguments:
             circuit_model: the BBPCircuitModel this belongs to.
         """
