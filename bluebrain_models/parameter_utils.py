@@ -7,17 +7,16 @@ class ParameterWarning(Warning):
     """Warning for parameters."""
 
 
-def _extract_prefixed(dataframe, prefix):
-    """Get columns of a dataframe which are prefixed with prefix."""
+def _extract_prefixed(data, prefix):
+    """Get columns of a series which are prefixed with prefix."""
     deprefixed = {
-        col.split(prefix)[1]: dataframe[col] for col in dataframe.keys() if col.startswith(prefix)
+        col.split(prefix)[1]: data[col] for col in data.keys() if col.startswith(prefix)
     }
-    if isinstance(dataframe, pd.DataFrame):
+    if isinstance(data, pd.DataFrame):
         return pd.DataFrame(deprefixed)
     return pd.Series(deprefixed)
 
 
-# TODO: add tests for this
 def pre_post_params(parameters: pd.Series):
     """Extract the parameters referring to the pre and postsynaptic populations.
 

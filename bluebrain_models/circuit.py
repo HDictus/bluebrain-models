@@ -18,11 +18,10 @@ from bluebrain_models.simulations import SimFilter, SIM_PARAMS
 from bluebrain_models.parameter_utils import pre_post_params
 
 
-
 SUPPORTED_PARAMS = {**CELL_PARAMETERS, **SIM_PARAMS}
 
 
-PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in CELL_PARAMETERS.items() )
+PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in CELL_PARAMETERS.items())
 
 SIM_PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in SIM_PARAMS.items())
 
@@ -243,7 +242,6 @@ class BBPCircuit:
         cell_count = self.cell_count(parameters)
         density = cell_count[terms.CELL_COUNT] / volume[terms.REGION_VOLUME]
         return parameters.assign(**{terms.CELL_DENSITY: density})
-
 
     def _num_pairs(self, params: pd.Series):
         if len(self.pairs.select_filters(params)) > 0:
