@@ -14,6 +14,10 @@ class PairFilter:
     """Filters pairs of cells according to measurement parameters."""
 
     def __init__(self, circuit_model):
+        """
+        Arguments:
+            circuit_model: the BBPCircuitModel this belongs to.
+        """
         self._filters = {
             terms.MAX + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
             terms.MIN + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
@@ -27,6 +31,7 @@ class PairFilter:
         }
 
     def __call__(self, parameters: dict):
+        """Retrieve the pairs of cell ids corresponding to parameters."""
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
         selected_filters = self.select_filters(parameters)

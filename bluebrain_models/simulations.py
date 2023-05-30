@@ -21,7 +21,10 @@ class SimFilter:
     """Find simulations according to parameters."""
 
     def __init__(self, circuit_model):
-
+        """
+        Arguments:
+            circuit_model: the BBPCircuitModel this belongs to.
+        """
         def ignore_param(simulations, _):
             """For now we just assume this param matches all sims."""
             return simulations
@@ -39,6 +42,7 @@ class SimFilter:
         self._cache_dir = None
 
     def __call__(self, parameters, analyzer):
+        """Retrieve ids of simulations matching parameters."""
         repo = analyzer.repo
         sims = repo.simulations.df
         for param, value in parameters.items():

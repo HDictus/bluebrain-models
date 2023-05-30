@@ -38,6 +38,10 @@ class CellFilter:
     """Class for identifying cells which match a set of parameters."""
 
     def __init__(self, circuit_model):
+        """
+        Arguments:
+            circuit_model: the circuit model this belongs to.
+        """
         self._cell_groups = {}
         self._columns = {}
         self._circuit_model = circuit_model
@@ -65,6 +69,7 @@ class CellFilter:
         return self._circuit_model.atlas
 
     def __call__(self, parameters: dict):
+        """Retrieve the cell ids corresponding to parameters."""
         identifier = tuple(parameters.items())
         if identifier in self._cell_groups:
             return self._cell_groups[identifier]
