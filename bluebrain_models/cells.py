@@ -33,7 +33,6 @@ CELL_PARAMETERS = {
 }
 
 
-# TODO: consider making this a closure instead of a class
 # pylint: disable=too-few-public-methods
 class CellFilter:
     """Class for identifying cells which match a set of parameters."""
@@ -88,7 +87,6 @@ class CellFilter:
         if len(currids) == 0:
             warnings.warn(f"empty cell group: {identifier}", Warning)
         return currids
-
 
     def _spiking_class_filter(self, params: dict):
         """Get cells of the given spiking class.
@@ -164,7 +162,6 @@ class CellFilter:
             ]
         ids = self._circuit.nodes.ids({"region": subregions})
         return ids
-
 
     def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""

@@ -5,6 +5,7 @@ import bluepysnap as bp
 from bluebrain_models.parameter_utils import pre_post_params
 
 
+# pylint: disable=too-few-public-methods
 class SynapseFilter:
     """Retrieve synapsses based on measurement parameters."""
 
@@ -17,10 +18,13 @@ class SynapseFilter:
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
         syns = self._edges(pre_ids, post_ids).set_index(['@source_node', '@target_node'])
-        # TODO: probably cleaner to reference the pairs directly
+        if len(syns.population.unique) > 1:
+            raise NotImplementedError(
+                "SynapseFilter has not yet been equipped to handle queries "
+                "which span multiple edge populations!"
+                " If you need this functionality, please make a pull request.")
         if len(self._circuit_model.pairs.select_filters(parameters)) > 0:
             pairs = self._circuit_model.pairs(parameters)
-            # TODO: this may not work when multiple edge populations
             pairs_ids_only = [
                 (pre[1], post[1]) for pre, post in pairs]
             syns = syns.index.isin(pairs_ids_only)

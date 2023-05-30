@@ -20,7 +20,6 @@ SIM_PARAMS = {
 class SimFilter:
     """Find simulations according to parameters."""
 
-
     def __init__(self, circuit_model):
 
         def ignore_param(simulations, _):
@@ -129,7 +128,6 @@ class SimFilter:
                 time.sleep(interval)
                 latest_ce = cache_error
         raise IOError("Timeout trying to access cache: " + str(latest_ce))
-
 
     def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
