@@ -10,11 +10,16 @@ class SynapseFilter:
     """Retrieve synapsses based on measurement parameters."""
 
     def __init__(self, circuit_model):
+        """
+        Arguments:
+            circuit_model: the BBPCircuitModel this belongs to.
+        """
         self._circuit_model = circuit_model
         # pylint: disable=protected-access
         self._circuit = self._circuit_model._circuit
 
     def __call__(self, parameters):
+        """Retrieve synapses corresponding to parameters."""
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
         syns = self._edges(pre_ids, post_ids).set_index(['@source_node', '@target_node'])
