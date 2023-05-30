@@ -38,7 +38,8 @@ class CellFilter:
     """Class for identifying cells which match a set of parameters."""
 
     def __init__(self, circuit_model):
-        """
+        """Initialize.
+
         Arguments:
             circuit_model: the circuit model this belongs to.
         """

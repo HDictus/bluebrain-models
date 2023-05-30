@@ -21,7 +21,8 @@ class SimFilter:
     """Find simulations according to parameters."""
 
     def __init__(self, circuit_model):
-        """
+        """Initialize.
+
         Arguments:
             circuit_model: the BBPCircuitModel this belongs to.
         """
