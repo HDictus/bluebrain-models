@@ -1,6 +1,6 @@
 import pandas as pd
 from analysis_neuro import terminology as terms
-import bluebrain_models.parameter_utils
+import bluebrain_models.parameter_utils as parameter_utils
 
 
 def test_pre_post_params():
