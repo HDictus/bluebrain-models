@@ -23,7 +23,8 @@ class SynapseFilter:
         """Retrieve synapses corresponding to parameters."""
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
-        syns = self._edges(pre_ids, post_ids).set_index(['@source_node', '@target_node'])
+        syns = self._edges(pre_ids, post_ids)\
+                   .reset_index().set_index(['@source_node', '@target_node'])
         if len(syns.population.unique) > 1:
             raise NotImplementedError(
                 "SynapseFilter has not yet been equipped to handle queries "

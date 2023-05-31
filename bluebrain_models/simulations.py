@@ -89,7 +89,7 @@ class SimFilter:
             cache_dir = str(Path(self._cache_dir))
 
         config = {
-            "simulation_campaign": self._campaign_path,
+            "simulation_campaign": str(Path(self._campaign_path).parent),
             "output": str(cache_dir),
             "extraction": {
                 "neuron_classes": {"All": {}},
