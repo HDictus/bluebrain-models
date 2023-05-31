@@ -40,7 +40,6 @@ class SimFilter:
         self._circuit_model = circuit_model
         self._campaign_path = None
         self._campaign_target = None
-        self._cache_dir = None
 
     def __call__(self, parameters, analyzer):
         """Retrieve ids of simulations matching parameters."""
@@ -64,7 +63,6 @@ class SimFilter:
         """Search for simulations in the specified campaign."""
         self._campaign_path = path
         self._campaign_target = target
-        self._cache_dir = path
 
     def create_analyzer(self, parameters, campaign_path=None):
         """Create a BlueETL analyzer for a simulation campaign."""
@@ -81,15 +79,12 @@ class SimFilter:
             for mn, mx in timewindows
         }
         winstring = "".join(windows.keys())
-        if self._cache_dir is None:
-            cache_dir = (
-                Path(self._campaign_path).parent / f"rates_{self._campaign_target}_{winstring}"
-            )
-        else:
-            cache_dir = str(Path(self._cache_dir))
+        cache_dir = (
+            Path(self._campaign_path).parent / f"rates_{self._campaign_target}_{winstring}"
+        )
 
         config = {
-            "simulation_campaign": str(Path(self._campaign_path).parent),
+            "simulation_campaign": self._campaign_path,
             "output": str(cache_dir),
             "extraction": {
                 "neuron_classes": {"All": {}},
