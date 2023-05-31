@@ -14,13 +14,13 @@ def test_pre_post_params():
     pd.testing.assert_series_equal(
         pre,
         pd.Series({
+            terms.MTYPE: 'MC',
             terms.LAYER: 'L23',
-            terms.REGION: 'VISp',
-            terms.MTYPE: 'MC'}))
+            terms.REGION: 'VISp'}))
 
     pd.testing.assert_series_equal(
         post,
         pd.Series({
+            terms.MTYPE: 'PC',
             terms.LAYER: 'L23',
-            terms.REGION: 'VISp',
-            terms.MTYPE: 'PC'}))
+            terms.REGION: 'VISp'}))
