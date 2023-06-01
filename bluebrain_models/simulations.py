@@ -40,6 +40,7 @@ class SimFilter:
         self._circuit_model = circuit_model
         self._campaign_path = None
         self._campaign_target = None
+        self._cache_dir = None
 
     def __call__(self, parameters, analyzer):
         """Retrieve ids of simulations matching parameters."""
@@ -63,6 +64,7 @@ class SimFilter:
         """Search for simulations in the specified campaign."""
         self._campaign_path = path
         self._campaign_target = target
+        self._cache_dir= Path(path).parent
 
     def create_analyzer(self, parameters, campaign_path=None):
         """Create a BlueETL analyzer for a simulation campaign."""
@@ -80,7 +82,7 @@ class SimFilter:
         }
         winstring = "".join(windows.keys())
         cache_dir = (
-            Path(self._campaign_path).parent / f"rates_{self._campaign_target}_{winstring}"
+            Path(self._cache_dir) / f"rates_{self._campaign_target}_{winstring}"
         )
 
         config = {

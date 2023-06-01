@@ -427,7 +427,7 @@ class TestS1Standin(TestOnaCircuit):
             "S1HL_Column",
         )
         with TemporaryDirectory() as tc:
-            self.circuit_model._cache_dir = tc + "/cache"
+            self.circuit_model.simulations._cache_dir = tc + "/cache"
             shutil.copytree(
                 Path(campaign_path).parent / "rates_S1HL_Column_win500_2000",
                 tc + "/cache")        
