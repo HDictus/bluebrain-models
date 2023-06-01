@@ -58,9 +58,12 @@ class BBPAtlas:
             yield self._mask({**row}).raw
 
     def _densities(self, parameters):
-        total = sum(
-            self._atlas.load_data(f"[cell_density]{sclass}").raw for sclass in ("EXC", "INH")
-        )
+        if (self._path / "neuron_density_v3.nrrd").exists():
+            total = self._atlas.load_data("neuron_density_v3").raw
+        else:
+            total = sum(
+                self._atlas.load_data(f"[cell_density]{sclass}").raw for sclass in ("EXC", "INH")
+            )
         return [total for _ in range(parameters.shape[0])]
 
     def cell_count(self, parameters):

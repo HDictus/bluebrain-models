@@ -427,10 +427,10 @@ class TestS1Standin(TestOnaCircuit):
             "S1HL_Column",
         )
         with TemporaryDirectory() as tc:
-            self.circuit_model.simulations._cache_dir = tc + "/cache"
+            self.circuit_model.simulations._cache_dir = tc
             shutil.copytree(
                 Path(campaign_path).parent / "rates_S1HL_Column_win500_2000",
-                tc + "/cache")        
+                tc + "rates_S1HL_Column_win500_2000")        
 
             params = pd.DataFrame(
                 {
@@ -482,6 +482,33 @@ class TestS1Standin(TestOnaCircuit):
             )
             pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
 
+
+    def test_defaults_to_whole_sim_if_no_window(self):
+        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
+        
+        self.circuit_model._use_campaign(
+            campaign_path,
+            "S1HL_Column",
+        )
+        with TemporaryDirectory() as tc:
+            self.circuit_model.simulations._cache_dir = tc
+            shutil.copytree(
+                Path(campaign_path).parent / "rates_S1HL_Column_win0_2000",
+                tc + "rates_S1HL_Column_win0_2000")        
+
+            params = pd.DataFrame(
+                {
+                    terms.STIM_ORIENTATION: [90],
+                    terms.LAYER: "L2",
+                    terms.MTYPE: "L23_CHC",
+                    terms.REGION: "VISp",
+                }
+            )
+            assert self.circuit_model.firing_rate(params)[terms.FIRING_RATE]
+
+            
     @pyt.mark.xdist_group("s1dgcampaign")
     def test_S1_orientation_selectivity(self):
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
@@ -569,4 +596,5 @@ def test_finds_atlas_without_CircuitConfig():
     assert BBPCircuit(
         "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
     ).atlas
+
 

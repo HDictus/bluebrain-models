@@ -3,6 +3,7 @@ import time
 import warnings
 from pathlib import Path
 
+import json
 import pandas as pd
 from analysis_neuro import terms
 from vision_analyses import terms as vissim
@@ -64,7 +65,7 @@ class SimFilter:
         """Search for simulations in the specified campaign."""
         self._campaign_path = path
         self._campaign_target = target
-        self._cache_dir= Path(path).parent
+        self._cache_dir = Path(path).parent
 
     def create_analyzer(self, parameters, campaign_path=None):
         """Create a BlueETL analyzer for a simulation campaign."""
@@ -73,14 +74,26 @@ class SimFilter:
                 "Specify a campaign to use with this circuit model. "
                 " finding campaigns automatically is not yet supported"
             )
-        timewindows = sorted(
-            list({tuple(win) for win in parameters[[terms.START_TIME, terms.END_TIME]].values})
-        )
+        starts = np.zeros((len(parameters)))
+        ends = np.zeros((len(parameters)))
+
+        if terms.START_TIME in parameters:
+            starts[:] = parameters[terms.START_TIME].values
+        else:
+            starts[:] = 0
+
+        if terms.END_TIME in parameters:
+            ends[:] = parameters[terms.END_TIME].values
+        else:
+            ends[:] = json.load(open(self._campaign_path))['attrs']['duration']
+
+        timewindows = sorted(list(set(zip(starts, ends))))
         windows = {
             "win" + "_".join([str(mn), str(mx)]): {"bounds": [int(mn), int(mx)]}
             for mn, mx in timewindows
         }
         winstring = "".join(windows.keys())
+
         cache_dir = (
             Path(self._cache_dir) / f"rates_{self._campaign_target}_{winstring}"
         )
