@@ -46,7 +46,7 @@ class SimFilter:
         repo = analyzer.repo
         sims = repo.simulations.df
         for param, value in parameters.items():
-            if param not in self._circuit_model.SUPPORTED_PARAMETERS:
+            if param not in self._circuit_model.SUPPORTED_PARAMS:
                 warnings.warn(
                     ParameterWarning(
                         f"unknown parameter {param}. ignoring.\n"
