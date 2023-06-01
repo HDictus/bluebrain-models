@@ -68,6 +68,13 @@ class SimFilter:
         self._campaign_target = target
         self._cache_dir = Path(path).parent
 
+    def _get_duration(self, campaign_path):
+        try:
+            return json.load(open(campaign_path))['attrs']['duration']
+        except KeyError:
+            return json.load(open(campaign_path))['attrs']['DURATION']
+
+
     def create_analyzer(self, parameters, campaign_path=None):
         """Create a BlueETL analyzer for a simulation campaign."""
         if campaign_path is None and self._campaign_path is None:
@@ -86,7 +93,7 @@ class SimFilter:
         if terms.END_TIME in parameters:
             ends[:] = parameters[terms.END_TIME].values
         else:
-            ends[:] = json.load(open(self._campaign_path))['attrs']['duration']
+            ends[:] = self._get_duration(self._campaign_path)
 
         timewindows = sorted(list(set(zip(starts, ends))))
         windows = {
@@ -100,7 +107,7 @@ class SimFilter:
         )
 
         config = {
-            "simulation_campaign": self._campaign_path,
+            "simulation_campaign": str(self._campaign_path),
             "output": str(cache_dir),
             "extraction": {
                 "neuron_classes": {"All": {}},
