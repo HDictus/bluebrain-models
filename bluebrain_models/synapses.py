@@ -25,7 +25,7 @@ class SynapseFilter:
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
         syns = self._edges(pre_ids, post_ids)\
                    .reset_index().set_index(['@source_node', '@target_node'])
-        if len(syns.population.unique) > 1:
+        if len(syns.population.unique()) > 1:
             raise NotImplementedError(
                 "SynapseFilter has not yet been equipped to handle queries "
                 "which span multiple edge populations!"
@@ -34,7 +34,7 @@ class SynapseFilter:
             pairs = self._circuit_model.pairs(parameters)
             pairs_ids_only = [
                 (pre[1], post[1]) for pre, post in pairs]
-            syns = syns.index.isin(pairs_ids_only)
+            syns = syns[syns.index.isin(pairs_ids_only)]
         return syns
 
     def _edges(
