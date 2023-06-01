@@ -5,6 +5,7 @@ from pathlib import Path
 
 import json
 import pandas as pd
+import numpy as np
 from analysis_neuro import terms
 from vision_analyses import terms as vissim
 from blueetl.analysis import Analyzer
