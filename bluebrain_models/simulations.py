@@ -37,6 +37,7 @@ class SimFilter:
             terms.START_TIME: ignore_param,
             terms.END_TIME: ignore_param,
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
+            terms.EXTRACELLULAR_CA_CONCENTRATION: self._ca_concentration_filter,
         }
 
         self._circuit_model = circuit_model
@@ -62,6 +63,14 @@ class SimFilter:
                 sims = self._filters[param](sims, parameters)
         return sims["simulation_id"]
 
+    def _ca_concentration_filter(self, simulations, params):
+        return simulations[simulations['extracellular_calcium'] == params[
+            terms.EXTRACELLULAR_CA_CONCENTRATION]]
+
+    def _dep_noise_filter(self, simulations, params):
+        return simulations[simulations['noise_percent'] == params[
+            terms.PERCENT_DEPOLARIZING_NOISE]]
+
     def use_campaign(self, path: str, target: str):
         """Search for simulations in the specified campaign."""
         self._campaign_path = path
@@ -70,18 +79,11 @@ class SimFilter:
 
     def _get_duration(self, campaign_path):
         try:
-            return json.load(open(campaign_path))['attrs']['duration']
+            return json.load(open(campaign_path, encoding='UTF-8'))['attrs']['duration']
         except KeyError:
-            return json.load(open(campaign_path))['attrs']['DURATION']
+            return json.load(open(campaign_path, encoding='UTF-8'))['attrs']['DURATION']
 
-
-    def create_analyzer(self, parameters, campaign_path=None):
-        """Create a BlueETL analyzer for a simulation campaign."""
-        if campaign_path is None and self._campaign_path is None:
-            raise NotImplementedError(
-                "Specify a campaign to use with this circuit model. "
-                " finding campaigns automatically is not yet supported"
-            )
+    def _get_time_windows(self, parameters):
         starts = np.zeros((len(parameters)))
         ends = np.zeros((len(parameters)))
 
@@ -94,8 +96,18 @@ class SimFilter:
             ends[:] = parameters[terms.END_TIME].values
         else:
             ends[:] = self._get_duration(self._campaign_path)
+        return sorted(list(set(zip(starts, ends))))
 
-        timewindows = sorted(list(set(zip(starts, ends))))
+    def create_analyzer(self, parameters, campaign_path=None):
+        """Create a BlueETL analyzer for a simulation campaign."""
+        if campaign_path is None and self._campaign_path is None:
+            raise NotImplementedError(
+                "Specify a campaign to use with this circuit model. "
+                " finding campaigns automatically is not yet supported"
+            )
+
+        timewindows = self._get_time_windows(parameters)
+
         windows = {
             "win" + "_".join([str(mn), str(mx)]): {"bounds": [int(mn), int(mx)]}
             for mn, mx in timewindows
