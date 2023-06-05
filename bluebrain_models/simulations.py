@@ -37,7 +37,6 @@ class SimFilter:
             terms.START_TIME: ignore_param,
             terms.END_TIME: ignore_param,
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
-            terms.EXTRACELLULAR_CA_CONCENTRATION: self._ca_concentration_filter,
         }
 
         self._circuit_model = circuit_model
@@ -62,14 +61,6 @@ class SimFilter:
             if param in self._filters:
                 sims = self._filters[param](sims, parameters)
         return sims["simulation_id"]
-
-    def _ca_concentration_filter(self, simulations, params):
-        return simulations[simulations['extracellular_calcium'] == params[
-            terms.EXTRACELLULAR_CA_CONCENTRATION]]
-
-    def _dep_noise_filter(self, simulations, params):
-        return simulations[simulations['noise_percent'] == params[
-            terms.PERCENT_DEPOLARIZING_NOISE]]
 
     def use_campaign(self, path: str, target: str):
         """Search for simulations in the specified campaign."""
