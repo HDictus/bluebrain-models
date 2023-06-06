@@ -492,12 +492,12 @@ class TestS1Standin(TestOnaCircuit):
             campaign_path,
             "S1HL_Column",
         )
-        # with TemporaryDirectory() as tc:
-        #     self.circuit_model.simulations._cache_dir = tc
-        #     shutil.copytree(
-        #         Path(campaign_path).parent / "rates_S1HL_Column_win0_2000",
-        #         tc + "rates_S1HL_Column_win0_2000")        
-        if True:
+        with TemporaryDirectory() as tc:
+            self.circuit_model.simulations._cache_dir = tc
+            shutil.copytree(
+                Path(campaign_path).parent / "rates_S1HL_Column_win0_2000",
+                tc + "rates_S1HL_Column_win0_2000")        
+
             params = pd.DataFrame(
                 {
                     terms.STIM_ORIENTATION: [90],
