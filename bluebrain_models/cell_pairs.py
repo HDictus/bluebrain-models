@@ -10,7 +10,7 @@ from analysis_neuro import terms
 from bluebrain_models.parameter_utils import pre_post_params
 
 
-class PairFilter:
+class CellPairFilter:
     """Filters pairs of cells according to measurement parameters."""
 
     def __init__(self, circuit_model):
