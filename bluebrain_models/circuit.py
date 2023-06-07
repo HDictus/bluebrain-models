@@ -12,7 +12,7 @@ from lazy import lazy
 from bluebrain_models.features import firing_rates_to_OSI
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
-from bluebrain_models.pairs import PairFilter
+from bluebrain_models.cell_pairs import CellPairFilter
 from bluebrain_models.synapses import SynapseFilter
 from bluebrain_models.simulations import SimFilter, SIM_PARAMS
 from bluebrain_models.parameter_utils import pre_post_params
@@ -120,7 +120,7 @@ class BBPCircuit:
     @lazy
     def pairs(self):
         """Get pairs of cell ids based on parameters."""
-        return PairFilter(self)
+        return CellPairFilter(self)
 
     @lazy
     def synapses(self):
