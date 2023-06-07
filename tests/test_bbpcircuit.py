@@ -495,8 +495,8 @@ class TestS1Standin(TestOnaCircuit):
         with TemporaryDirectory() as tc:
             self.circuit_model.simulations._cache_dir = tc
             shutil.copytree(
-                Path(campaign_path).parent / "rates_S1HL_Column_win0_2000",
-                tc + "rates_S1HL_Column_win0_2000")        
+                Path(campaign_path).parent / "rates_S1HL_Column_win0.0_2000.0",
+                tc + "rates_S1HL_Column_win0.0_2000.0")        
 
             params = pd.DataFrame(
                 {
@@ -523,7 +523,7 @@ class TestS1Standin(TestOnaCircuit):
             # TODO: there has to be a better way to do this
             self.circuit_model.simulations._cache_dir = tc + "/cache"
             shutil.copytree(
-                Path(campaign_path).parent / "rates_S1HL_Column_win500_2000",
+                Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
                 tc + "/cache")            
             params = pd.DataFrame(
                 {
