@@ -415,19 +415,18 @@ class TestS1Standin(TestOnaCircuit):
             self.circuit.nodes.ids({"region": "S1HL"})
         )
 
-    @pyt.mark.xdist_group(name="s1dgcampaign")
     def test_S1_firing_rate(self):
 
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
                        "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
                        "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        
-        self.circuit_model._use_campaign(
+        circuit_model = BBPCircuit(self.circuit_path)
+        circuit_model._use_campaign(
             campaign_path,
             "S1HL_Column",
         )
         with TemporaryDirectory() as tc:
-            self.circuit_model.simulations._cache_dir = tc
+            circuit_model.simulations._cache_dir = tc
             shutil.copytree(
                 Path(campaign_path).parent / "rates_S1HL_Column_win500_2000",
                 tc + "rates_S1HL_Column_win500_2000")        
@@ -442,7 +441,7 @@ class TestS1Standin(TestOnaCircuit):
                     terms.END_TIME: 2000,
                 }
             )
-            fr = self.circuit_model.firing_rate(params)
+            fr = circuit_model.firing_rate(params)
             one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
             expectation = pd.DataFrame(
                 {
@@ -487,13 +486,13 @@ class TestS1Standin(TestOnaCircuit):
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
                        "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
                        "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        
-        self.circuit_model._use_campaign(
+        circuit_model = BBPCircuit(self.circuit_path)        
+        circuit_model._use_campaign(
             campaign_path,
             "S1HL_Column",
         )
         with TemporaryDirectory() as tc:
-            self.circuit_model.simulations._cache_dir = tc
+            circuit_model.simulations._cache_dir = tc
             shutil.copytree(
                 Path(campaign_path).parent / "rates_S1HL_Column_win0.0_2000.0",
                 tc + "rates_S1HL_Column_win0.0_2000.0")        
@@ -506,22 +505,21 @@ class TestS1Standin(TestOnaCircuit):
                     terms.REGION: "VISp",
                 }
             )
-            assert terms.FIRING_RATE in self.circuit_model.firing_rate(params)
+            assert terms.FIRING_RATE in circuit_model.firing_rate(params)
 
-            
-    @pyt.mark.xdist_group("s1dgcampaign")
+
     def test_S1_orientation_selectivity(self):
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
                        "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
                        "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        
-        self.circuit_model._use_campaign(
+        circuit_model = BBPCircuit(self.circuit_path)
+        circuit_model._use_campaign(
             campaign_path,
             "S1HL_Column",
         )
         with TemporaryDirectory() as tc:
             # TODO: there has to be a better way to do this
-            self.circuit_model.simulations._cache_dir = tc + "/cache"
+            circuit_model.simulations._cache_dir = tc + "/cache"
             shutil.copytree(
                 Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
                 tc + "/cache")            
@@ -535,7 +533,7 @@ class TestS1Standin(TestOnaCircuit):
                     terms.END_TIME: 2000,
                 }
             )
-            osi = self.circuit_model.orientation_selectivity(params)
+            osi = circuit_model.orientation_selectivity(params)
 
             exp = pd.DataFrame(
                 {
