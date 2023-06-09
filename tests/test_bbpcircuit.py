@@ -418,9 +418,8 @@ class TestS1Standin(TestOnaCircuit):
     def test_S1_firing_rate(self):
 
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path)
+                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/" "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
+        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
         circuit_model._use_campaign(
             campaign_path,
             "S1HL_Column",
@@ -486,7 +485,7 @@ class TestS1Standin(TestOnaCircuit):
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
                        "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
                        "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path)        
+        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)        
         circuit_model._use_campaign(
             campaign_path,
             "S1HL_Column",
@@ -512,7 +511,7 @@ class TestS1Standin(TestOnaCircuit):
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
                        "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
                        "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path)
+        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
         circuit_model._use_campaign(
             campaign_path,
             "S1HL_Column",
