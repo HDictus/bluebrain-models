@@ -29,7 +29,7 @@ class TestOnaCircuit:
 class TestOnOldNCX(TestOnaCircuit):
 
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj82/circuits/Isocortex/20191016/sonata/circuit_config.json"
-    
+
     def test_region_filter_adds_hemisphere(self):
         assert self.circuit_model.cells({terms.REGION: "VISp"}) == set(
             self.circuit.nodes.ids({"region": ["VISp@left", "VISp@right"]})
@@ -196,7 +196,7 @@ class TestOnVISp(TestOnaCircuit):
                     {'layer': [2, 3]}, properties=['mtype']).mtype.values})])\
                     .reset_index(drop=True)
         pd.testing.assert_frame_equal(mtypes, expected)
-        
+
     def test_intersomatic_distance(self):
         dists = self.circuit_model.intersomatic_distance(
             pd.DataFrame(
@@ -256,7 +256,7 @@ class TestOnVISp(TestOnaCircuit):
         assert self.circuit_model.cells(
             {terms.GENE_EXPRESSION: gene_expression}
         ) == set(self.circuit.nodes.ids({"mtype": mtypes}))
-    
+
     def test_num_conns(self):
         parameters = {
             terms.LAYER: "L2",
@@ -387,7 +387,7 @@ class TestOnVISp(TestOnaCircuit):
             6, 9, 5}  # L1-> L2
         assert set(l2tol1[terms.SYNAPSES_PER_CONNECTION].values) == {
             19, 11, 17, 12, 17, 22, 9, 15}
-        
+
     def test_num_syns(self):
         params = pd.DataFrame({
             terms.PRESYNAPTIC + terms.LAYER: ['L1', 'L2'],
@@ -402,7 +402,7 @@ class TestOnVISp(TestOnaCircuit):
     def test_synapse_class_filter(self):
         self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
             self.circuit.nodes.ids({'synapse_class': 'INH'})
-    
+
 
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
@@ -415,7 +415,7 @@ class TestS1Standin(TestOnaCircuit):
             self.circuit.nodes.ids({"region": "S1HL"})
         )
 
-    def test_S1_firing_rate(self):
+    def test_S1_firing_rate(self, tmp_path):
 
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
                        "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/" "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
@@ -424,90 +424,63 @@ class TestS1Standin(TestOnaCircuit):
             campaign_path,
             "S1HL_Column",
         )
-        with TemporaryDirectory() as tc:
-            circuit_model.simulations._cache_dir = tc
-            shutil.copytree(
-                Path(campaign_path).parent / "rates_S1HL_Column_win500_2000",
-                tc + "rates_S1HL_Column_win500_2000")        
+        circuit_model.simulations._cache_dir = tmp_path
+        shutil.copytree(
+            Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
+            tc / "rates_S1HL_Column_win500.0_2000.0")
 
-            params = pd.DataFrame(
-                {
-                    terms.STIM_ORIENTATION: [90, 270],
-                    terms.LAYER: "L2",
-                    terms.MTYPE: "L23_CHC",
-                    terms.REGION: "VISp",
-                    terms.START_TIME: 500,
-                    terms.END_TIME: 2000,
-                }
-            )
-            fr = circuit_model.firing_rate(params)
-            one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
-            expectation = pd.DataFrame(
-                {
-                    terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
-                    terms.LAYER: "L2",
-                    terms.MTYPE: "L23_CHC",
-                    terms.REGION: "VISp",
-                    terms.START_TIME: 500,
-                    terms.END_TIME: 2000,
-                    terms.CELL_ID: 3046970,
-                    terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
-                    terms.FIRING_RATE: [
-                        7.333333333333333,
-                        6.666666666666667,
-                        7.333333333333333,
-                        6.666666666666667,
-                        7.333333333333333,
-                        6.666666666666667,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                        6.666666666666667,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                        6.666666666666667,
-                        7.333333333333333,
-                        7.333333333333333,
-                        7.333333333333333,
-                    ],
-                }
-            )
-            pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
-
-
-    def test_defaults_to_whole_sim_if_no_window(self):
-        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)        
-        circuit_model._use_campaign(
-            campaign_path,
-            "S1HL_Column",
+        params = pd.DataFrame(
+            {
+                terms.STIM_ORIENTATION: [90, 270],
+                terms.LAYER: "L2",
+                terms.MTYPE: "L23_CHC",
+                terms.REGION: "VISp",
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000,
+            }
         )
-        with TemporaryDirectory() as tc:
-            circuit_model.simulations._cache_dir = tc
-            shutil.copytree(
-                Path(campaign_path).parent / "rates_S1HL_Column_win0.0_2000.0",
-                tc + "rates_S1HL_Column_win0.0_2000.0")        
+        fr = circuit_model.firing_rate(params)
+        one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
+        expectation = pd.DataFrame(
+            {
+                terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
+                terms.LAYER: "L2",
+                terms.MTYPE: "L23_CHC",
+                terms.REGION: "VISp",
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000,
+                terms.CELL_ID: 3046970,
+                terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
+                terms.FIRING_RATE: [
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                    6.666666666666667,
+                    7.333333333333333,
+                    7.333333333333333,
+                    7.333333333333333,
+                ],
+            }
+        )
+        pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
 
-            params = pd.DataFrame(
-                {
-                    terms.STIM_ORIENTATION: [90],
-                    terms.LAYER: "L2",
-                    terms.MTYPE: "L23_CHC",
-                    terms.REGION: "VISp",
-                }
-            )
-            assert terms.FIRING_RATE in circuit_model.firing_rate(params)
 
-
-    def test_S1_orientation_selectivity(self):
+    def test_defaults_to_whole_sim_if_no_window(self, tmp_path):
         campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
                        "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
                        "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
@@ -516,37 +489,62 @@ class TestS1Standin(TestOnaCircuit):
             campaign_path,
             "S1HL_Column",
         )
-        with TemporaryDirectory() as tc:
-            # TODO: there has to be a better way to do this
-            circuit_model.simulations._cache_dir = tc + "/cache"
-            shutil.copytree(
-                Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
-                tc + "/cache")            
-            params = pd.DataFrame(
-                {
-                    terms.STIM_ORIENTATION: [(0, 90)],
-                    terms.LAYER: ["L2"],
-                    terms.MTYPE: ["L23_CHC"],
-                    terms.REGION: ["VISp"],
-                    terms.START_TIME: 500,
-                    terms.END_TIME: 2000,
-                }
-            )
-            osi = circuit_model.orientation_selectivity(params)
 
-            exp = pd.DataFrame(
-                {
-                    terms.STIM_ORIENTATION: [(0, 90)] * 6,
-                    terms.LAYER: ["L2"] * 6,
-                    terms.MTYPE: ["L23_CHC"] * 6,
-                    terms.REGION: ["VISp"] * 6,
-                    terms.START_TIME: 500,
-                    terms.END_TIME: 2000,
+        circuit_model.simulations._cache_dir = tmp_path
+        shutil.copytree(
+            Path(campaign_path).parent / "rates_S1HL_Column_win0.0_2000.0",
+            tmp_path / "rates_S1HL_Column_win0.0_2000.0")
+
+        params = pd.DataFrame(
+            {
+                terms.STIM_ORIENTATION: [90],
+                terms.LAYER: "L2",
+                terms.MTYPE: "L23_CHC",
+                terms.REGION: "VISp",
+            }
+        )
+        assert terms.FIRING_RATE in circuit_model.firing_rate(params)
+
+
+    def test_S1_orientation_selectivity(self, tmp_path):
+        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
+                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
+                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
+        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
+        circuit_model._use_campaign(
+            campaign_path,
+            "S1HL_Column",
+        )
+
+        circuit_model.simulations._cache_dir = tmp_path
+        shutil.copytree(
+            Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
+            tmp_path / "rates_S1HL_Column_win500.0_2000.0")
+        params = pd.DataFrame(
+            {
+                terms.STIM_ORIENTATION: [(0, 90)],
+                terms.LAYER: ["L2"],
+                terms.MTYPE: ["L23_CHC"],
+                terms.REGION: ["VISp"],
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000,
+            }
+        )
+        osi = circuit_model.orientation_selectivity(params)
+        
+        exp = pd.DataFrame(
+            {
+                terms.STIM_ORIENTATION: [(0, 90)] * 6,
+                terms.LAYER: ["L2"] * 6,
+                terms.MTYPE: ["L23_CHC"] * 6,
+                terms.REGION: ["VISp"] * 6,
+                terms.START_TIME: 500,
+                terms.END_TIME: 2000,
                     terms.CELL_ID: [3046970, 3047292, 3047577, 3047955, 3048443, 3048554],
-                    terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
-                }
-            )
-            pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1), atol=0.01)
+                terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
+            }
+        )
+        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1), atol=0.01)
 
 
 class TestonThal(TestOnaCircuit):
@@ -578,20 +576,18 @@ class TestinO1NoAtlas(TestOnaCircuit):
                 {terms.MTYPE: 'L23_CHC',
                  terms.COLUMN_RADIUS: 75})) == {
                      ('O1_neurons', 20693), ('O1_neurons', 20705), ('O1_neurons', 120175)}
-    
+
     def test_O1_region_is_irrelevant(self):
         allids = self.circuit.nodes.ids()
         assert set(self.circuit_model.cells({
             terms.REGION: 'VISp'})) == set(allids)
         assert set(self.circuit_model.cells({
             terms.REGION: 'SSp-ll'})) == set(allids)
-                       
 
-        
+
+
 
 def test_finds_atlas_without_CircuitConfig():
     assert BBPCircuit(
         "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
     ).atlas
-
-
