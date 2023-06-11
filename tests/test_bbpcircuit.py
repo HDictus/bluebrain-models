@@ -427,7 +427,7 @@ class TestS1Standin(TestOnaCircuit):
         circuit_model.simulations._cache_dir = tmp_path
         shutil.copytree(
             Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
-            tc / "rates_S1HL_Column_win500.0_2000.0")
+            tmp_path / "rates_S1HL_Column_win500.0_2000.0")
 
         params = pd.DataFrame(
             {
@@ -440,7 +440,8 @@ class TestS1Standin(TestOnaCircuit):
             }
         )
         fr = circuit_model.firing_rate(params)
-        one_cell = fr.etl.q({terms.CELL_ID: [3046970]})
+        one_cell = fr.etl.q({terms.CELL_ID: [3046970]}).reset_index(drop=True)
+        print(one_cell.columns)
         expectation = pd.DataFrame(
             {
                 terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
