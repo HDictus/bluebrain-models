@@ -440,7 +440,7 @@ class TestS1Standin(TestOnaCircuit):
             }
         )
         fr = circuit_model.firing_rate(params)
-        one_cell = fr.set_index(terms.CELL_ID).loc[3046970].reset_index()
+        one_cell = fr.etl.q({terms.CELL_ID: [3046970]})
         expectation = pd.DataFrame(
             {
                 terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
