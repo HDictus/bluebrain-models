@@ -2,7 +2,7 @@
 import warnings
 from pathlib import Path
 from typing import Iterable, Tuple
-
+import blueetl
 import bluepysnap as bp
 import numpy as np
 import pandas as pd
@@ -404,9 +404,9 @@ class BBPCircuit:
         """
 
         def _index_simulations_and_cells(dataframe, sim_ids, cell_ids):
-            sims = dataframe.reset_index().set_index("simulation_id").loc[sim_ids].reset_index()
+            sims = dataframe.etl.q({"simulation_id": sim_ids}).reset_index()
             intids = [id_[1] for id_ in cell_ids]
-            cells = sims.set_index("gid").loc[np.intersect1d(intids, sims["gid"].unique())]
+            cells = sims.etl.q({'gid': np.intersect1d(intids, sims["gid"].unique())})
             return cells.reset_index()
 
         with self.simulations.create_analyzer(parameters) as analyzer:
