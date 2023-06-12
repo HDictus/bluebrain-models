@@ -405,10 +405,12 @@ class BBPCircuit:
         """
 
         def _index_simulations_and_cells(dataframe, sim_ids, cell_ids):
-            sims = dataframe.etl.q({"simulation_id": sim_ids}).reset_index()
-            intids = [id_[1] for id_ in cell_ids]
-            cells = sims.etl.q({'gid': np.intersect1d(intids, sims["gid"].unique())})
-            return cells.reset_index()
+            return dataframe.etl.q(
+                {
+                    "simulation_id": sim_ids,
+                    "gid": [id_[1] for id_ in cell_ids],
+                }
+            ).reset_index()
 
         with self.simulations.create_analyzer(parameters) as analyzer:
             frames = []
