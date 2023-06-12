@@ -2,7 +2,7 @@
 import warnings
 from pathlib import Path
 from typing import Iterable, Tuple
-#pylint: disable=unused-import
+# pylint: disable=unused-import
 import blueetl
 import bluepysnap as bp
 import numpy as np
