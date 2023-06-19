@@ -91,6 +91,18 @@ class CellFilter:
                 translated = self._translators[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated) 
 
+        if 'node_id' in cell_group:
+            if not 'population' in cell_group:
+                raise NotImplementedError(
+                    "Parameter translators must specify a population alongside node id. "
+                    "Otherwise, cells with that id will be taken from all populations")
+            pops = cell_group['population']
+            if isinstance(pops, list) and len(pops) > 1:
+                raise NotImplementedError(
+                    "Pairing multiple populations with node_id in a cell group query "
+                    "is currently unsupported. "
+                    "If using multiple populations was intentional, "
+                    " please make a pull request to add support for it.")
         ids = set(self._circuit.nodes.ids(cell_group))
         self._cell_groups[identifier] = ids
         if len(ids) == 0:
