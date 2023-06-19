@@ -54,14 +54,14 @@ def update_intersect_existing(prev: dict, new: dict) -> dict:
         String and number values will be converted to solitary lists as necessary.
     """
     out = {k: v for k, v in prev.items() if k not in new}
-    for k, v in new.items():
-        if k in prev:
-            previous_value = prev[k]
-            if not isinstance(prev[k], list):
+    for key, new_value in new.items():
+        if key in prev:
+            previous_value = prev[key]
+            if not isinstance(prev[key], list):
                 previous_value = [previous_value]
-            if not isinstance(v, list):
-                v = [v]
-            v = list(set(previous_value).intersection(set(v)))
-        out[k] = v
+            if not isinstance(new_value, list):
+                new_value = [new_value]
+            new_value = list(set(previous_value).intersection(set(new_value)))
+        out[key] = new_value
 
     return out
