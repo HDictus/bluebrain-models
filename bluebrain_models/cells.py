@@ -13,7 +13,8 @@ import numpy as np
 
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
-from bluebrain_models.parameter_utils import ParameterWarning
+from bluebrain_models.parameter_utils import\
+    ParameterWarning, update_intersect_existing
 
 
 logger = logging.getLogger(__name__)
@@ -46,16 +47,16 @@ class CellFilter:
         self._cell_groups = {}
         self._columns = {}
         self._circuit_model = circuit_model
-        self._filters = {
-            terms.LAYER: self._layer_filter,
-            terms.REGION: self._region_filter,
-            terms.MTYPE: self._mtype_filter,
-            terms.COLUMN_RADIUS: self._column_radius_filter,
-            terms.SPIKING_CLASS: self._spiking_class_filter,
-            terms.GENE_EXPRESSION: self._gene_expression_filter,
-            terms.SYNAPSE_CLASS: self._synapse_class_filter,
+        self._translators = {
+            terms.LAYER: self._layer_translator,
+            terms.REGION: self._region_translator,
+            terms.MTYPE: self._mtype_translator,
+            terms.COLUMN_RADIUS: self._column_radius_translator,
+            terms.SPIKING_CLASS: self._spiking_class_translator,
+            terms.GENE_EXPRESSION: self._gene_expression_translator,
+            terms.SYNAPSE_CLASS: self._synapse_class_translator,
         }
-        for k in self._filters:
+        for k in self._translators:
             assert (
                 k in CELL_PARAMETERS
             ), f"parameter {k} is undocumented: add it to SUPPORTED_PARAMS"
@@ -71,11 +72,11 @@ class CellFilter:
 
     def __call__(self, parameters: dict):
         """Retrieve the cell ids corresponding to parameters."""
-        identifier = tuple(parameters.items())
+        identifier = tuple((k, v) for k, v in parameters.items() if k in CELL_PARAMETERS)
         if identifier in self._cell_groups:
             return self._cell_groups[identifier]
 
-        currids = set(self._circuit.nodes.ids())
+        cell_group = {}
         for param in parameters.keys():
             if param not in self._circuit_model.SUPPORTED_PARAMS:
                 warnings.warn(
@@ -86,15 +87,18 @@ class CellFilter:
                     )
                 )
                 continue
-            if param in self._filters:
-                filtered = set(self._filters[param](parameters))
-                currids = filtered.intersection(currids)
-        self._cell_groups[identifier] = currids
-        if len(currids) == 0:
-            warnings.warn(f"empty cell group: {identifier}", Warning)
-        return currids
+            if param in self._translators:
+                translated = self._translators[param](parameters)
+                cell_group = update_intersect_existing(cell_group, translated) 
 
-    def _spiking_class_filter(self, params: dict):
+        print(cell_group)
+        ids = set(self._circuit.nodes.ids(cell_group))
+        self._cell_groups[identifier] = ids
+        if len(ids) == 0:
+            warnings.warn(f"empty cell group: {identifier}", Warning)
+        return ids
+
+    def _spiking_class_translator(self, params: dict):
         """Get cells of the given spiking class.
 
         Assumes all FS cells have a NAC etype and all other etypes are RS.
@@ -105,12 +109,12 @@ class CellFilter:
             "RS": [et for et in all_etypes if "NAC" not in et],
         }
         spiking_class = params[terms.SPIKING_CLASS]
-        return self._circuit.nodes.ids({"etype": etypes_by_spiking_class[spiking_class]})
+        return {"etype": etypes_by_spiking_class[spiking_class]}
 
-    def _synapse_class_filter(self, params: dict):
-        return self._circuit.nodes.ids({"synapse_class": params[terms.SYNAPSE_CLASS]})
+    def _synapse_class_translator(self, params: dict):
+        return {"synapse_class": params[terms.SYNAPSE_CLASS]}
 
-    def _column_radius_filter(self, param: dict):
+    def _column_radius_translator(self, param: dict):
         """Filter cells in a column of a given radius, centered on a region.
 
         requires both REGION and COLUMN_RADIUS from analysis_neuro.terminology
@@ -123,7 +127,7 @@ class CellFilter:
             column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
             if column_id in self._columns:
                 return self._columns[column_id]
-            neurons = self._region_filter(param)
+            neurons = self._region_translator(param)
         positions = self._circuit.nodes.get(neurons, properties=["x", "y", "z"])
         center = positions.mean(axis=0)
         # pylint: disable=protected-access
@@ -140,23 +144,31 @@ class CellFilter:
         perpendicular_component_size = np.linalg.norm(displacements - parallel_component, axis=-1)
         in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
         ids = positions[in_column].index
-        self._columns[column_id] = ids
-        return ids
-
-    def _layer_filter(self, params: dict):
+        # we are going to assume each column will cover only one node set
+        pop = ids.get_level_values(0).unique()
+        if len(pop) > 1:
+            raise NotImplementedError(
+                "column spans multiple node populations. We don't know how to handle this."
+                "Please make a pull request to handle this")
+        query = {'node_id': ids.get_level_values(1),
+                 'population': pop[0]}
+        self._columns[column_id] = query
+        return query
+    
+    def _layer_translator(self, params: dict):
         """Return cells corresponding to the layer parameter in params."""
         if params[terms.LAYER] == "L23":
             layer = [2, 3]
         else:
             layer = int(params[terms.LAYER][1])
-        return self._circuit.nodes.ids({"layer": layer})
+        return {"layer": layer}
 
-    def _region_filter(self, params: dict):
+    def _region_translator(self, params: dict):
         """Return cells corresponding to the region parameter in params."""
         # pylint: disable=protected-access
         if self._atlas is None:
             # an O1 circuit doesn't have a 'region'
-            return self._circuit.nodes.ids()
+            return {}
         region = params[terms.REGION]
         if self._circuit_model._stand_in_regions is not None:
             region = self._circuit_model._stand_in_regions.get(region, region)
@@ -166,15 +178,13 @@ class CellFilter:
             subregions = [subregion + "@left" for subregion in subregions] + [
                 subregion + "@right" for subregion in subregions
             ]
-        ids = self._circuit.nodes.ids({"region": subregions})
-        return ids
+        return {"region": subregions}
 
-    def _mtype_filter(self, params: dict):
+    def _mtype_translator(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
-        query = {"mtype": list(resolve(params[terms.MTYPE]))}
-        return self._circuit.nodes.ids(query)
+        return {"mtype": list(resolve(params[terms.MTYPE]))}
 
-    def _gene_expression_filter(self, params: dict):
+    def _gene_expression_translator(self, params: dict):
         """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
 
         Get cells of the given gene expression.
@@ -200,7 +210,7 @@ class CellFilter:
         except KeyError as error:
             raise ValueError("Gene expression filter is not fully implemented.") from error
 
-        return self._circuit.nodes.ids(query)
+        return query
 
     @lazy
     def _is_paxinos_watson(self):

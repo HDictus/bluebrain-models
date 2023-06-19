@@ -39,3 +39,29 @@ def pre_post_params(parameters: pd.Series):
         pre_params[column] = parameters[column]
         post_params[column] = parameters[column]
     return pre_params, post_params
+
+
+def update_intersect_existing(prev: dict, new: dict) -> dict:
+    """Update a dict, using the intersection of the values where an entry already exists.
+
+    Arguments:
+        prev: previous dict
+        new: dict of new values to update
+
+    Returns:
+        a dict with all the entries in prev and new. Whenever an entry is in both prev
+        and new, the intersection of their values is the output value.
+        String and number values will be converted to solitary lists as necessary.
+    """
+    out = {k: v for k, v in prev.items() if k not in new}
+    for k, v in new.items():
+        if k in prev:
+            previous_value = prev[k]
+            if not isinstance(prev[k], list):
+                previous_value = [previous_value]
+            if not isinstance(v, list):
+                v = [v]
+            v = list(set(previous_value).intersection(set(v)))
+        out[k] = v
+
+    return out
