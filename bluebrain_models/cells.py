@@ -89,10 +89,10 @@ class CellFilter:
                 continue
             if param in self._translators:
                 translated = self._translators[param](parameters)
-                cell_group = update_intersect_existing(cell_group, translated) 
+                cell_group = update_intersect_existing(cell_group, translated)
 
         if 'node_id' in cell_group:
-            if not 'population' in cell_group:
+            if 'population' not in cell_group:
                 raise NotImplementedError(
                     "Parameter translators must specify a population alongside node id. "
                     "Otherwise, cells with that id will be taken from all populations")
@@ -165,7 +165,7 @@ class CellFilter:
                  'population': pop[0]}
         self._columns[column_id] = query
         return query
-    
+
     def _layer_translator(self, params: dict):
         """Return cells corresponding to the layer parameter in params."""
         if params[terms.LAYER] == "L23":
