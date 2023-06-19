@@ -91,7 +91,6 @@ class CellFilter:
                 translated = self._translators[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated) 
 
-        print(cell_group)
         ids = set(self._circuit.nodes.ids(cell_group))
         self._cell_groups[identifier] = ids
         if len(ids) == 0:
