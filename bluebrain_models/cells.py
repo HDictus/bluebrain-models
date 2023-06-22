@@ -47,16 +47,16 @@ class CellFilter:
         self._cell_groups = {}
         self._columns = {}
         self._circuit_model = circuit_model
-        self._translators = {
-            terms.LAYER: self._layer_translator,
-            terms.REGION: self._region_translator,
-            terms.MTYPE: self._mtype_translator,
-            terms.COLUMN_RADIUS: self._column_radius_translator,
-            terms.SPIKING_CLASS: self._spiking_class_translator,
-            terms.GENE_EXPRESSION: self._gene_expression_translator,
-            terms.SYNAPSE_CLASS: self._synapse_class_translator,
+        self._filters = {
+            terms.LAYER: self._layer_filter,
+            terms.REGION: self._region_filter,
+            terms.MTYPE: self._mtype_filter,
+            terms.COLUMN_RADIUS: self._column_radius_filter,
+            terms.SPIKING_CLASS: self._spiking_class_filter,
+            terms.GENE_EXPRESSION: self._gene_expression_filter,
+            terms.SYNAPSE_CLASS: self._synapse_class_filter,
         }
-        for k in self._translators:
+        for k in self._filters:
             assert (
                 k in CELL_PARAMETERS
             ), f"parameter {k} is undocumented: add it to SUPPORTED_PARAMS"
@@ -87,8 +87,8 @@ class CellFilter:
                     )
                 )
                 continue
-            if param in self._translators:
-                translated = self._translators[param](parameters)
+            if param in self._filters:
+                translated = self._filters[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated)
 
         if 'node_id' in cell_group:
@@ -96,8 +96,8 @@ class CellFilter:
                 raise NotImplementedError(
                     "Parameter translators must specify a population alongside node id. "
                     "Otherwise, cells with that id will be taken from all populations")
-            pops = cell_group['population']
-            if isinstance(pops, list) and len(pops) > 1:
+            populations = cell_group['population']
+            if isinstance(populations, list) and len(populations) > 1:
                 raise NotImplementedError(
                     "Pairing multiple populations with node_id in a cell group query "
                     "is currently unsupported. "
@@ -109,7 +109,7 @@ class CellFilter:
             warnings.warn(f"empty cell group: {identifier}", Warning)
         return ids
 
-    def _spiking_class_translator(self, params: dict):
+    def _spiking_class_filter(self, params: dict):
         """Get cells of the given spiking class.
 
         Assumes all FS cells have a NAC etype and all other etypes are RS.
@@ -122,10 +122,10 @@ class CellFilter:
         spiking_class = params[terms.SPIKING_CLASS]
         return {"etype": etypes_by_spiking_class[spiking_class]}
 
-    def _synapse_class_translator(self, params: dict):
+    def _synapse_class_filter(self, params: dict):
         return {"synapse_class": params[terms.SYNAPSE_CLASS]}
 
-    def _column_radius_translator(self, param: dict):
+    def _column_radius_filter(self, param: dict):
         """Filter cells in a column of a given radius, centered on a region.
 
         requires both REGION and COLUMN_RADIUS from analysis_neuro.terminology
@@ -138,7 +138,7 @@ class CellFilter:
             column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
             if column_id in self._columns:
                 return self._columns[column_id]
-            neurons = self._region_translator(param)
+            neurons = self._region_filter(param)
         positions = self._circuit.nodes.get(neurons, properties=["x", "y", "z"])
         center = positions.mean(axis=0)
         # pylint: disable=protected-access
@@ -156,17 +156,17 @@ class CellFilter:
         in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
         ids = positions[in_column].index
         # we are going to assume each column will cover only one node set
-        pop = ids.get_level_values(0).unique()
-        if len(pop) > 1:
+        populations = ids.get_level_values(0).unique()
+        if len(populations) > 1:
             raise NotImplementedError(
                 "column spans multiple node populations. We don't know how to handle this."
                 "Please make a pull request to handle this")
         query = {'node_id': ids.get_level_values(1),
-                 'population': pop[0]}
+                 'population': populations[0]}
         self._columns[column_id] = query
         return query
 
-    def _layer_translator(self, params: dict):
+    def _layer_filter(self, params: dict):
         """Return cells corresponding to the layer parameter in params."""
         if params[terms.LAYER] == "L23":
             layer = [2, 3]
@@ -174,7 +174,7 @@ class CellFilter:
             layer = int(params[terms.LAYER][1])
         return {"layer": layer}
 
-    def _region_translator(self, params: dict):
+    def _region_filter(self, params: dict):
         """Return cells corresponding to the region parameter in params."""
         # pylint: disable=protected-access
         if self._atlas is None:
@@ -191,11 +191,11 @@ class CellFilter:
             ]
         return {"region": subregions}
 
-    def _mtype_translator(self, params: dict):
+    def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
         return {"mtype": list(resolve(params[terms.MTYPE]))}
 
-    def _gene_expression_translator(self, params: dict):
+    def _gene_expression_filter(self, params: dict):
         """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
 
         Get cells of the given gene expression.
