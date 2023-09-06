@@ -124,7 +124,8 @@ class TestOnVISp(TestOnaCircuit):
 
     def test_spiking_class(self):
         cellids = self.circuit_model.cell_ids(pd.DataFrame({terms.SPIKING_CLASS: ["FS", "RS"]}))
-        etypes = self.circuit.nodes.get(properties=["etype"]).etype.unique()
+        etypes = next(
+            self.circuit.nodes.get(properties=["etype"]))[1].etype.unique()
         FS_etypes = [et for et in etypes if "NAC" in et]
         RS_etypes = [et for et in etypes if "NAC" not in et]
         assert set(cellids.set_index(terms.SPIKING_CLASS).loc["FS", terms.CELL_ID])\
@@ -156,9 +157,9 @@ class TestOnVISp(TestOnaCircuit):
         )
         pre = self.circuit.nodes.ids({"mtype": ["L1_NGC-DA", "L1_NGC-SA"]})
         post = self.circuit.nodes.ids({"layer": [2, 3], "synapse_class": "EXC"})
-        edges = self.circuit.edges.pathway_edges(
+        edges = dict(self.circuit.edges.pathway_edges(
             source=pre, target=post, properties=["@source_node", "@target_node"]
-        )
+        ))['V1_neurons__V1_neurons__chemical_synapse']
         nconns = len(edges.groupby(["@source_node", "@target_node"]).sum())
         exp_npairs = (len(pre) * len(post))
         exp_connprob = nconns / exp_npairs
@@ -180,19 +181,25 @@ class TestOnVISp(TestOnaCircuit):
         #   it is within tolerance
 
     def test_mtype(self):
-        assert all(self.circuit_model.mtype()[terms.MTYPE].values == self.circuit.nodes.get(
-            properties=['mtype']).mtype.values)
+        
+        def concat_query(*args, **kwargs):
+            return pd.concat(
+                [df for _, df in self.circuit.nodes.get(*args, **kwargs)]
+            )
+        
+        assert all(self.circuit_model.mtype()[terms.MTYPE].values ==
+                concat_query(properties=['mtype']).mtype.values)
         mtypes = self.circuit_model.mtype(
             pd.DataFrame({
                 terms.LAYER: ['L1', 'L23']}))
         expected = pd.concat([
             pd.DataFrame({
                 terms.LAYER: 'L1',
-                terms.MTYPE: self.circuit.nodes.get(
+                terms.MTYPE: concat_query(
                     {'layer': 1}, properties=['mtype']).mtype.values}),
             pd.DataFrame({
                 terms.LAYER: 'L23',
-                terms.MTYPE: self.circuit.nodes.get(
+                terms.MTYPE: concat_query(
                     {'layer': [2, 3]}, properties=['mtype']).mtype.values})])\
                     .reset_index(drop=True)
         pd.testing.assert_frame_equal(mtypes, expected)
@@ -208,18 +215,17 @@ class TestOnVISp(TestOnaCircuit):
                 }
             )
         )
-        posns = self.circuit.nodes.get(
-            bp.circuit_ids.CircuitNodeIds.from_tuples(
-                [
-                    ("V1_neurons", 99458),
-                    ("V1_neurons", 99466),
-                    ("V1_neurons", 99481),
-                    ("V1_neurons", 99530),
-                    ("V1_neurons", 99538),
-                ]
-            ),
-            properties=["x", "y", "z"],
-        )
+        posns = pd.concat(
+            [df for _, df in
+            self.circuit.nodes.get(
+                bp.circuit_ids.CircuitNodeIds.from_tuples(
+                    [("V1_neurons", 99458),
+                     ("V1_neurons", 99466),
+                     ("V1_neurons", 99481),
+                     ("V1_neurons", 99530),
+                     ("V1_neurons", 99538),
+                    ]),
+            properties=["x", "y", "z"])])
         displacements = posns.values[np.newaxis, ...] - posns.values[..., np.newaxis, :]
         distances = np.linalg.norm(displacements, axis=-1)
         distances = distances[distances != 0]
