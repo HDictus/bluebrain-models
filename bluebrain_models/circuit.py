@@ -16,6 +16,7 @@ from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
 from bluebrain_models.cell_pairs import CellPairFilter
 from bluebrain_models.synapses import SynapseFilter
 from bluebrain_models.simulations import SimFilter, SIM_PARAMS
+from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
 
 
@@ -136,18 +137,15 @@ class BBPCircuit:
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
         if params is None:
-            grp = pd.concat([
-                mt for _, mt in self._circuit.nodes.get(properties=["mtype"])]
-            )
+            grp = concat_populations(
+                self._circuit.nodes.get(properties=["mtype"]))
             return pd.DataFrame({terms.MTYPE: grp["mtype"].values})
 
         ids = self.cell_ids(params)
-        grp = pd.concat([
-            mt for _, mt in
+        grp = concat_populations(
             self._circuit.nodes.get(
                 bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
-                properties=["mtype"])]
-            )
+                properties=["mtype"]))
         return ids[params.columns].assign(**{terms.MTYPE: grp["mtype"].values})
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
@@ -161,9 +159,8 @@ class BBPCircuit:
 
     @lazy
     def _hemispheres(self):
-        all_hemis = list(self._circuit.nodes.get(properties=["hemisphere"]))
-        # first population, value 1 is dataframe
-        return all_hemis[0][1]["hemisphere"].unique()
+        all_hemis = concat_populations(self._circuit.nodes.get(properties=["hemisphere"]))
+        return all_hemis["hemisphere"].unique()
 
     def cell_count(self, parameters: pd.DataFrame):
         """Measure the total number of cells satisfying the parameters.
@@ -331,11 +328,9 @@ class BBPCircuit:
         )
 
     def _cell_positions(self, ids):
-        return pd.concat([
-            df for _, df in self._circuit.nodes.get(
+        return concat_populations(self._circuit.nodes.get(
                 bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
-                properties=["x", "y", "z"])]
-        )
+                properties=["x", "y", "z"]))
 
     def _get_intersomatic_distance(
         self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]]
@@ -458,10 +453,7 @@ class BBPCircuit:
         # pylint: disable=E1137
         out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
         return out.reset_index()
-    
-    def fraction_innervated(self, parameters):
-        
-        return
+
 
 
 for methname in BBPCircuit.__dict__:

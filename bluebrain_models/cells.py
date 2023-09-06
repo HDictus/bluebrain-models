@@ -14,6 +14,7 @@ import pandas as pd
 
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
+from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import\
     ParameterWarning, update_intersect_existing
 
@@ -115,9 +116,8 @@ class CellFilter:
 
         Assumes all FS cells have a NAC etype and all other etypes are RS.
         """
-        all_etypes = set()
-        for popname, etypes in self._circuit.nodes.get(properties=["etype"]):
-            all_etypes |= set(etypes['etype'].unique())
+        all_etypes = concat_populations(
+            self._circuit.nodes.get(properties=["etype"]))['etype'].unique()
         etypes_by_spiking_class = {
             "FS": [et for et in all_etypes if "NAC" in et],
             "RS": [et for et in all_etypes if "NAC" not in et],
@@ -142,9 +142,9 @@ class CellFilter:
             if column_id in self._columns:
                 return self._columns[column_id]
             neurons = self._region_filter(param)
-        positions = pd.concat([
-            p for _, p in self._circuit.nodes.get(
-                neurons, properties=["x", "y", "z"])])
+        positions = concat_populations(
+            self._circuit.nodes.get(
+                neurons, properties=["x", "y", "z"]))
         center = positions.mean(axis=0)
         # pylint: disable=protected-access
         if self._atlas is None:
@@ -230,4 +230,5 @@ class CellFilter:
 
     @lazy
     def _is_paxinos_watson(self):
-        return "S1HL" in self._circuit.nodes.get()["region"].unique()
+        return "S1HL" in concat_populations(self._circuit.nodes.get())\
+            ["region"].unique()
