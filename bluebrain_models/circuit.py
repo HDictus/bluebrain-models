@@ -136,14 +136,18 @@ class BBPCircuit:
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
         if params is None:
-            grp = self._circuit.nodes.get(properties=["mtype"])
+            grp = pd.concat([
+                mt for _, mt in self._circuit.nodes.get(properties=["mtype"])]
+            )
             return pd.DataFrame({terms.MTYPE: grp["mtype"].values})
 
         ids = self.cell_ids(params)
-        grp = self._circuit.nodes.get(
-            bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
-            properties=["mtype"],
-        )
+        grp = pd.concat([
+            mt for _, mt in
+            self._circuit.nodes.get(
+                bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
+                properties=["mtype"])]
+            )
         return ids[params.columns].assign(**{terms.MTYPE: grp["mtype"].values})
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
@@ -152,13 +156,14 @@ class BBPCircuit:
 
     @lazy
     def _appended_hemisphere(self):
-        example = self._circuit.nodes.get(1, properties=["region"]).iloc[0, 0]
+        example = next(self._circuit.nodes.get(1, properties=["region"]))[1].iloc[0, 0]
         return "@left" in example or "@right" in example
 
     @lazy
     def _hemispheres(self):
-        example = self._circuit.nodes.get(properties=["hemisphere"])["hemisphere"]
-        return example.unique()
+        all_hemis = list(self._circuit.nodes.get(properties=["hemisphere"]))
+        # first population, value 1 is dataframe
+        return all_hemis[0][1]["hemisphere"].unique()
 
     def cell_count(self, parameters: pd.DataFrame):
         """Measure the total number of cells satisfying the parameters.
@@ -326,9 +331,10 @@ class BBPCircuit:
         )
 
     def _cell_positions(self, ids):
-        return self._circuit.nodes.get(
-            bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
-            properties=["x", "y", "z"],
+        return pd.concat([
+            df for _, df in self._circuit.nodes.get(
+                bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
+                properties=["x", "y", "z"])]
         )
 
     def _get_intersomatic_distance(
@@ -452,6 +458,10 @@ class BBPCircuit:
         # pylint: disable=E1137
         out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
         return out.reset_index()
+    
+    def fraction_innervated(self, parameters):
+        
+        return
 
 
 for methname in BBPCircuit.__dict__:

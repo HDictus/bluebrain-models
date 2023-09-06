@@ -53,4 +53,7 @@ class SynapseFilter:
         edge_ids = self._circuit.edges.pathway_edges(
             source=src, target=tgt, properties=["@source_node", "@target_node"]
         )
-        return edge_ids
+        dfs = []
+        for population, edges in edge_ids:
+            dfs.append(edges)
+        return pd.concat(dfs, axis=0)
