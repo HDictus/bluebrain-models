@@ -1,3 +1,4 @@
+"""Tools for working with bluepysnap."""
 import pandas as pd
 
 
