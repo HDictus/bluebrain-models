@@ -230,5 +230,4 @@ class CellFilter:
 
     @lazy
     def _is_paxinos_watson(self):
-        return "S1HL" in concat_populations(self._circuit.nodes.get())\
-            ["region"].unique()
+        return "S1HL" in concat_populations(self._circuit.nodes.get())["region"].unique()
