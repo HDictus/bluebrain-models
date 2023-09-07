@@ -9,7 +9,6 @@ def concat_populations(get_generator):
     This concatenates those dataframes together so that they can be treated as one
     group.
     """
-
     return pd.concat([
         df for _, df in get_generator
     ])
