@@ -430,7 +430,7 @@ class TestS1Standin(TestOnaCircuit):
             campaign_path,
             "S1HL_Column",
         )
-        #circuit_model.simulations._cache_dir = tmp_path
+        circuit_model.simulations._cache_dir = tmp_path
         #shutil.copytree(
         #    Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
         #    tmp_path / "rates_S1HL_Column_win500.0_2000.0")
@@ -497,7 +497,7 @@ class TestS1Standin(TestOnaCircuit):
             "S1HL_Column",
         )
 
-        #circuit_model.simulations._cache_dir = tmp_path
+        circuit_model.simulations._cache_dir = tmp_path
         #shutil.copytree(
         #    Path(campaign_path).parent / "rates_S1HL_Column_win0.0_2000.0",
         #    tmp_path / "rates_S1HL_Column_win0.0_2000.0")
@@ -523,7 +523,7 @@ class TestS1Standin(TestOnaCircuit):
             "S1HL_Column",
         )
 
-        #circuit_model.simulations._cache_dir = tmp_path
+        circuit_model.simulations._cache_dir = tmp_path
         #shutil.copytree(
         #    Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
         #    tmp_path / "rates_S1HL_Column_win500.0_2000.0")
