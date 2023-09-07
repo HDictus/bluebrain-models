@@ -8,9 +8,10 @@ def test_concat_populations():
             {'population': 'bb', 'node_id': [1, 9, 3, 0], 'mtype': [1, 2, 3, 4]})
          .set_index(['population', 'node_id'])),
         ('aa', pd.DataFrame(
-            {'population': 'bb', 'node_id': [1, 4, 3, 0], 'mtype': [1, 2, 3, 4]})
+            {'population': 'aa', 'node_id': [1, 4, 3, 0], 'mtype': [1, 2, 3, 4]})
          .set_index(['population', 'node_id'])),
     ))
+
     pd.testing.assert_frame_equal(
         out,
         pd.DataFrame(
