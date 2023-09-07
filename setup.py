@@ -26,7 +26,7 @@ setup(
         'numpy',
         'pandas',
         'seaborn',
-        'bluepysnap>=1.0.6.dev17',
+        'bluepysnap @ git+https://github.com/BlueBrain/snap.git@nsetm-2186',
         'analysis-neuro',
         'numpy-quaternion',
         'voxcell',
