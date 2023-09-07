@@ -10,7 +10,6 @@ from itertools import chain
 import warnings
 from lazy import lazy
 import numpy as np
-import pandas as pd
 
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
