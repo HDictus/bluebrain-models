@@ -329,8 +329,8 @@ class BBPCircuit:
 
     def _cell_positions(self, ids):
         return concat_populations(self._circuit.nodes.get(
-                bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
-                properties=["x", "y", "z"]))
+            bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
+            properties=["x", "y", "z"]))
 
     def _get_intersomatic_distance(
         self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]]
@@ -453,7 +453,6 @@ class BBPCircuit:
         # pylint: disable=E1137
         out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
         return out.reset_index()
-
 
 
 for methname in BBPCircuit.__dict__:
