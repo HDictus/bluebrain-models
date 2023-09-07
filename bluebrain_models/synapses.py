@@ -2,6 +2,7 @@
 from typing import Iterable, Tuple
 import pandas as pd
 import bluepysnap as bp
+from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
 
 
@@ -53,7 +54,4 @@ class SynapseFilter:
         edge_ids = self._circuit.edges.pathway_edges(
             source=src, target=tgt, properties=["@source_node", "@target_node"]
         )
-        dfs = []
-        for population, edges in edge_ids:
-            dfs.append(edges)
-        return pd.concat(dfs, axis=0)
+        return concat_populations(edge_ids)
