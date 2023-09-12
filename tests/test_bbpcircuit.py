@@ -596,6 +596,20 @@ class TestOnProjVisp(TestOnaCircuit):
         should_be_cortical = self.circuit_model.cells({terms.SPIKING_CLASS: "FS"})
         assert all([node[0] == "V1_neurons" for node in should_be_cortical])
 
+    def test_fraction_innervated_prob_1(self):
+        parameters = pd.DataFrame({
+            terms.POSTSYNAPTIC + terms.MTYPE: ["PC"],
+            terms.POSTSYNAPTIC + terms.LAYER: ["L2"],
+            terms.REGION: "VISp",
+            terms.PRESYNAPTIC + terms.SYNAPSE_CLASS: "INH",
+            terms.PRESYNAPTIC + terms.LAYER: "L2",
+            terms.COLUMN_RADIUS: 150
+        })
+        out = self.circuit_model.fraction_innervated(parameters)
+        expected = parameters.copy()
+        expected[terms.FRACTION_INNERVATED] = 1.0
+        pd.testing.assert_frame_equal(out, expected)
+
 
 def test_finds_atlas_without_CircuitConfig():
     assert BBPCircuit(
