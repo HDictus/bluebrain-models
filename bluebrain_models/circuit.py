@@ -270,7 +270,7 @@ class BBPCircuit:
         {CONN_PARAMETER_DOCSTRING}
         """       
         out = [] 
-        for i, row in parameters.iterrows():
+        for i, row in tqdm.tqdm(parameters.iterrows(), total=len(parameters)):
             _, post_params = pre_post_params(row)
             post_cells = self.cells(post_params)
             connections = self._connections(row)
@@ -282,7 +282,6 @@ class BBPCircuit:
                 )
             innervated_cells = connections.reset_index()['@target_node'].unique()
             out.append(len(innervated_cells) / len(post_cells))
-            import pdb; pdb.set_trace()
         return parameters.assign(**{
             terms.FRACTION_INNERVATED: out
             })
