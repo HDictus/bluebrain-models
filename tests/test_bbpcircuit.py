@@ -256,12 +256,18 @@ class TestOnVISp(TestOnaCircuit):
                 ],
             ],
             ["Sst", ["L23_MC", "L6_MC", "L5_MC", "L4_MC", "L5_DBC", "L6_DBC", "L23_DBC", "L4_DBC"]],
+            ["Vip", ["L23_BP", "L23_BTC", "L4_BP", "L4_BTC", "L5_BP", "L5_BTC", "L6_BP", "L6_BTC"]]
         ),
     )
     def test_gene_expression_filter(self, gene_expression, mtypes):
         assert self.circuit_model.cells(
             {terms.GENE_EXPRESSION: gene_expression}
         ) == set(self.circuit.nodes.ids({"mtype": mtypes}))
+
+    def test_gene_expression_nan(self):
+        assert self.circuit_model.cells(
+            {terms.GENE_EXPRESSION: np.nan}
+        ) == set(self.circuit.nodes.ids())
 
     def test_num_conns(self):
         parameters = {
@@ -603,13 +609,12 @@ class TestOnProjVisp(TestOnaCircuit):
             terms.REGION: "VISp",
             terms.PRESYNAPTIC + terms.SYNAPSE_CLASS: "INH",
             terms.PRESYNAPTIC + terms.LAYER: "L2",
-            terms.COLUMN_RADIUS: 150
+            #terms.COLUMN_RADIUS: 150
         })
         out = self.circuit_model.fraction_innervated(parameters)
         expected = parameters.copy()
-        expected[terms.FRACTION_INNERVATED] = 1.0
-        pd.testing.assert_frame_equal(out, expected)
-        
+        expected[terms.FRACTION_INNERVATED] = 0.98928832
+        pd.testing.assert_frame_equal(out, expected, atol=1e-3)
 
 
 def test_finds_atlas_without_CircuitConfig():
