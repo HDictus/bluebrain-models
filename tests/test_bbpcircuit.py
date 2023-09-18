@@ -412,8 +412,12 @@ class TestOnVISp(TestOnaCircuit):
             [20, 122])
 
     def test_synapse_class_filter(self):
-        self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
-            self.circuit.nodes.ids({'synapse_class': 'INH'})
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
+            set(self.circuit.nodes.ids({'synapse_class': 'INH'}))
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: None}) ==\
+            set(self.circuit.nodes.ids())
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: np.nan}) ==\
+            set(self.circuit.nodes.ids())
 
 
 class TestS1Standin(TestOnaCircuit):

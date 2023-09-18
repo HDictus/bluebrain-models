@@ -10,6 +10,7 @@ from itertools import chain
 import warnings
 from lazy import lazy
 import numpy as np
+import pandas as pd
 
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
@@ -88,7 +89,7 @@ class CellFilter:
                     )
                 )
                 continue
-            if param in self._filters:
+            if param in self._filters and not pd.isna(parameters[param]):
                 translated = self._filters[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated)
 
@@ -208,8 +209,6 @@ class CellFilter:
         Assumes all Sst expressing cells are martinotti cells (MC) or double-bouquet cells (DBCs).
         """
         logger.info("Using incomplete implementation of the gene expression filter.")
-        if not isinstance(params[terms.GENE_EXPRESSION], str) and np.isnan(params[terms.GENE_EXPRESSION]):
-            return {}
         gene_mtype = {
             "PV": ["LBC", "SBC", "NBC", "CHC"],
             "Sst": ["MC", "DBC"],
