@@ -591,7 +591,18 @@ class TestinO1NoAtlas(TestOnaCircuit):
         assert set(self.circuit_model.cells({
             terms.REGION: 'SSp-ll'})) == set(allids)
 
+class TestOnProjVisp(TestOnaCircuit):
+    
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
 
+    def test_gets_projection_nodes(self):
+        # note that this only works because I set the "region" value in the projection nodes
+        nodes = self.circuit_model.cells({terms.REGION: "LGd"})
+        assert len(nodes) == 24500
+
+    def test_projection_nodes_filtered_out_when_invalid(self):
+        should_be_cortical = self.circuit_model.cells({terms.SPIKING_CLASS: "FS"})
+        assert all([node[0] == "V1_neurons" for node in should_be_cortical])
 
 
 def test_finds_atlas_without_CircuitConfig():
