@@ -261,20 +261,20 @@ class BBPCircuit:
     def _num_conns(self, params: pd.Series):
         conns = self._connections(params)
         return len(conns)
-    
+
     def fraction_innervated(self, parameters: pd.DataFrame):
         """Return the fraction of the post cells innervated by pre.
-        
+
         parameters describe the pre and post synaptic cell populations to measure
-        the fraction innervated for. 
+        the fraction innervated for.
         {CONN_PARAMETER_DOCSTRING}
-        """       
-        out = [] 
-        for i, row in tqdm.tqdm(parameters.iterrows(), total=len(parameters)):
-            _, post_params = pre_post_params(row)
+        """
+        out = []
+        for _, row in tqdm.tqdm(parameters.iterrows(), total=len(parameters)):
+            __, post_params = pre_post_params(row)
             post_cells = self.cells(post_params)
             connections = self._connections(row)
-            if len({post[0] for post in post_cells})> 1:
+            if len({post[0] for post in post_cells}) > 1:
                 raise NotImplementedError(
                     "For the time being we assume that a given connectivity measurement"
                     " involves only one pre and one post population. Looks like this assumption"
@@ -284,7 +284,7 @@ class BBPCircuit:
             out.append(len(innervated_cells) / len(post_cells))
         return parameters.assign(**{
             terms.FRACTION_INNERVATED: out
-            })
+        })
 
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
