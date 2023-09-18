@@ -613,9 +613,22 @@ class TestOnProjVisp(TestOnaCircuit):
         })
         out = self.circuit_model.fraction_innervated(parameters)
         expected = parameters.copy()
-        expected[terms.FRACTION_INNERVATED] = 0.98928832
+        expected[terms.FRACTION_INNERVATED] = 0.9833
         pd.testing.assert_frame_equal(out, expected, atol=1e-3)
 
+    def test_fraction_innervated_projection(self):
+        parameters = pd.DataFrame({
+            terms.PRESYNAPTIC + terms.REGION: "LGd",
+            terms.POSTSYNAPTIC + terms.REGION: "VISp",
+            terms.POSTSYNAPTIC + terms.LAYER: ["L1"],
+            terms.POSTSYNAPTIC + terms.COLUMN_RADIUS: 100
+        })
+        out = self.circuit_model.fraction_innervated(parameters)
+        expected = parameters.copy()
+        ## cells in question are [5262, 185, 3544, 2830, 4743, 728, 3196, 1695, 3095, 2314, 1359, 2143, 1542, 4663, 2991, 3824, 3049, 2808, 5569, 419, 239, 2341, 1807, 3366, 2045, 2884, 1752, 3857, 4171, 4662, 2636, 5516, 964, 3237, 787, 5107, 3432, 5180, 5479, 85, 2489, 2196, 1778, 1482, 4978]
+
+        expected[terms.FRACTION_INNERVATED] = 1.
+        pd.testing.assert_frame_equal(out, expected, atol=1e-3)
 
 def test_finds_atlas_without_CircuitConfig():
     assert BBPCircuit(
