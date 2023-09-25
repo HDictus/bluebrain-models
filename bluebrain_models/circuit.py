@@ -79,14 +79,14 @@ class BBPCircuit:
         label="model",
         use_campaign=None,
         stand_in_regions=None,
-        use_target="Mosaic",
+        use_target=None,
     ):
         """Initialize from a path to config.json."""
         self._circuit = bp.Circuit(config_path)
         self.config_path = config_path
         self.label = label
         self._stand_in_regions = stand_in_regions
-
+        self._use_target = use_target
         if use_campaign is not None:
             self._use_campaign(use_campaign, use_target)
 
@@ -117,7 +117,7 @@ class BBPCircuit:
     @lazy
     def cells(self):
         """Get cell ids based on parameters."""
-        return CellFilter(self)
+        return CellFilter(self, self._use_target)
 
     @lazy
     def pairs(self):
