@@ -138,8 +138,8 @@ class BBPCircuit:
         """Get the mtypes of cells satisfying parameters."""
         if params is None:
             grp = concat_populations(
-                self._circuit.nodes.get(properties=["mtype"]))
-            return pd.DataFrame({terms.MTYPE: grp["mtype"].values})
+                self._circuit.nodes.get(properties=["mtype"]))[['mtype']]
+            return grp.rename(columns={'mtype': terms.MTYPE}).reset_index(drop=True)
 
         ids = self.cell_ids(params)
         grp = concat_populations(
