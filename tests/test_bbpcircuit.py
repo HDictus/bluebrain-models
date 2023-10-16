@@ -186,7 +186,6 @@ class TestOnVISp(TestOnaCircuit):
             return pd.concat(
                 [df for _, df in self.circuit.nodes.get(*args, **kwargs)]
             )
-        
         assert all(self.circuit_model.mtype()[terms.MTYPE].values ==
                 concat_query(properties=['mtype']).mtype.values)
         mtypes = self.circuit_model.mtype(
@@ -431,9 +430,6 @@ class TestS1Standin(TestOnaCircuit):
             "S1HL_Column",
         )
         circuit_model.simulations._cache_dir = tmp_path
-        #shutil.copytree(
-        #    Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
-        #    tmp_path / "rates_S1HL_Column_win500.0_2000.0")
 
         params = pd.DataFrame(
             {
@@ -498,9 +494,6 @@ class TestS1Standin(TestOnaCircuit):
         )
 
         circuit_model.simulations._cache_dir = tmp_path
-        #shutil.copytree(
-        #    Path(campaign_path).parent / "rates_S1HL_Column_win0.0_2000.0",
-        #    tmp_path / "rates_S1HL_Column_win0.0_2000.0")
 
         params = pd.DataFrame(
             {
@@ -524,9 +517,7 @@ class TestS1Standin(TestOnaCircuit):
         )
 
         circuit_model.simulations._cache_dir = tmp_path
-        #shutil.copytree(
-        #    Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
-        #    tmp_path / "rates_S1HL_Column_win500.0_2000.0")
+
         params = pd.DataFrame(
             {
                 terms.STIM_ORIENTATION: [(0, 90)],
