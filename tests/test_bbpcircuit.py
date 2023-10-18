@@ -442,6 +442,7 @@ class TestS1Standin(TestOnaCircuit):
             }
         )
         fr = circuit_model.firing_rate(params)
+        print(fr)
         one_cell = fr.etl.q({terms.CELL_ID: [3046970]}).reset_index(drop=True)
         print(one_cell.columns)
         expectation = pd.DataFrame(

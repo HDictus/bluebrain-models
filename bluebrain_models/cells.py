@@ -76,7 +76,6 @@ class CellFilter:
         identifier = tuple((k, v) for k, v in parameters.items() if k in CELL_PARAMETERS)
         if identifier in self._cell_groups:
             return self._cell_groups[identifier]
-
         cell_group = {}
         for param in parameters.keys():
             if param not in self._circuit_model.SUPPORTED_PARAMS:
@@ -104,7 +103,9 @@ class CellFilter:
                     "is currently unsupported. "
                     "If using multiple populations was intentional, "
                     " please make a pull request to add support for it.")
+
         ids = set(self._circuit.nodes.ids(cell_group))
+        print(cell_group, len(ids))
         self._cell_groups[identifier] = ids
         if len(ids) == 0:
             warnings.warn(f"empty cell group: {identifier}", Warning)
@@ -170,12 +171,25 @@ class CellFilter:
         self._columns[column_id] = query
         return query
 
+    @lazy
+    def _int_layers(self):
+        return isinstance(
+            concat_populations(
+                self._circuit.nodes.get(properties=['layer']))['layer'].iloc[0],
+            (int, np.integer))
+
     def _layer_filter(self, params: dict):
         """Return cells corresponding to the layer parameter in params."""
         if params[terms.LAYER] == "L23":
-            layer = [2, 3]
+            if not self._int_layers:
+                layer = ['2', '3']
+            else:
+                layer = [2, 3]
         else:
-            layer = int(params[terms.LAYER][1])
+            layer = params[terms.LAYER][1]
+            # the sscx suddenly has string layers for some reason
+            if self._int_layers:
+                layer = int(layer)
         return {"layer": layer}
 
     def _region_filter(self, params: dict):
