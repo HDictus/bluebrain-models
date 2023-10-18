@@ -418,6 +418,7 @@ class BBPCircuit:
             for _, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
                 simids = self.simulations(params, analyzer)
                 cellids = self.cells(params)
+                print(simids, cellids, params)
                 cell_features = _index_simulations_and_cells(
                     analyzer.features.by_gid.df, simids, cellids
                 )
