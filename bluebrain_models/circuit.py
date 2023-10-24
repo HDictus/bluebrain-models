@@ -286,6 +286,21 @@ class BBPCircuit:
             terms.FRACTION_INNERVATED: out
         })
 
+    def fraction_excitation_per_connection(self, parameters):
+        # TODO: should use conductance, ideally conductance measurement method
+        out = []
+        for _, row in parameters.iterrows():
+            conns = self._connections(row)
+            fraction = conns / conns.reset_index().groupby('@target_node')[conns.name].sum()
+            out.append(
+                pd.DataFrame(
+                    {**row,
+                     terms.FRACTION_EXCITATION_PER_CONNECTION: fraction.values}
+                )
+            )
+        (print(out))
+        return pd.concat(out)
+        
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
 
