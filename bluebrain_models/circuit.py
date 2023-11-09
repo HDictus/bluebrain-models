@@ -138,15 +138,15 @@ class BBPCircuit:
         """Get the mtypes of cells satisfying parameters."""
         if params is None:
             grp = concat_populations(
-                self._circuit.nodes.get(properties=["mtype"]))[['mtype']]
-            return grp.rename(columns={'mtype': terms.MTYPE}).reset_index(drop=True)
+                self._circuit.nodes.get(properties=[bp.bbp.Cell.MTYPE]))[[bp.bbp.Cell.MTYPE]]
+            return grp.rename(columns={bp.bbp.Cell.MTYPE: terms.MTYPE}).reset_index(drop=True)
 
         ids = self.cell_ids(params)
         grp = concat_populations(
             self._circuit.nodes.get(
                 bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
-                properties=["mtype"]))
-        return ids[params.columns].assign(**{terms.MTYPE: grp["mtype"].values})
+                properties=[bp.bbp.Cell.MTYPE]))
+        return ids[params.columns].assign(**{terms.MTYPE: grp[bp.bbp.Cell.MTYPE].values})
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
         """Make this model exclusively use the provided simulation campaign."""
@@ -418,7 +418,6 @@ class BBPCircuit:
             for _, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
                 simids = self.simulations(params, analyzer)
                 cellids = self.cells(params)
-                print(simids, cellids, params)
                 cell_features = _index_simulations_and_cells(
                     analyzer.features.by_gid.df, simids, cellids
                 )

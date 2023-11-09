@@ -11,6 +11,7 @@ import warnings
 from lazy import lazy
 import numpy as np
 
+import bluepysnap as bp
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
 from bluebrain_models.snap_utils import concat_populations
@@ -105,7 +106,6 @@ class CellFilter:
                     " please make a pull request to add support for it.")
 
         ids = set(self._circuit.nodes.ids(cell_group))
-        print(cell_group, len(ids))
         self._cell_groups[identifier] = ids
         if len(ids) == 0:
             warnings.warn(f"empty cell group: {identifier}", Warning)
@@ -211,7 +211,7 @@ class CellFilter:
 
     def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
-        return {"mtype": list(resolve(params[terms.MTYPE]))}
+        return {bp.bbp.Cell.MTYPE: list(resolve(params[terms.MTYPE]))}
 
     def _gene_expression_filter(self, params: dict):
         """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
@@ -230,7 +230,7 @@ class CellFilter:
 
         try:
             query = {
-                "mtype": list(
+                bp.bbp.Cell.MTYPE: list(
                     chain.from_iterable(
                         resolve(mtype) for mtype in gene_mtype[params[terms.GENE_EXPRESSION]]
                     )
