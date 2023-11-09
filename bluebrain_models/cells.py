@@ -12,6 +12,7 @@ from lazy import lazy
 import numpy as np
 
 import bluepysnap as bp
+from bluepysnap.bbp import Cell
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
 from bluebrain_models.snap_utils import concat_populations
@@ -211,7 +212,7 @@ class CellFilter:
 
     def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
-        return {bp.bbp.Cell.MTYPE: list(resolve(params[terms.MTYPE]))}
+        return {Cell.MTYPE: list(resolve(params[terms.MTYPE]))}
 
     def _gene_expression_filter(self, params: dict):
         """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
@@ -230,7 +231,7 @@ class CellFilter:
 
         try:
             query = {
-                bp.bbp.Cell.MTYPE: list(
+                Cell.MTYPE: list(
                     chain.from_iterable(
                         resolve(mtype) for mtype in gene_mtype[params[terms.GENE_EXPRESSION]]
                     )

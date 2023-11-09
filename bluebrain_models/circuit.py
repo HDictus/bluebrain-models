@@ -5,6 +5,7 @@ from typing import Iterable, Tuple
 # pylint: disable=unused-import
 import blueetl
 import bluepysnap as bp
+from bluepysnap.bbp import Cell
 import numpy as np
 import pandas as pd
 import tqdm
@@ -138,15 +139,15 @@ class BBPCircuit:
         """Get the mtypes of cells satisfying parameters."""
         if params is None:
             grp = concat_populations(
-                self._circuit.nodes.get(properties=[bp.bbp.Cell.MTYPE]))[[bp.bbp.Cell.MTYPE]]
-            return grp.rename(columns={bp.bbp.Cell.MTYPE: terms.MTYPE}).reset_index(drop=True)
+                self._circuit.nodes.get(properties=[Cell.MTYPE]))[[Cell.MTYPE]]
+            return grp.rename(columns={Cell.MTYPE: terms.MTYPE}).reset_index(drop=True)
 
         ids = self.cell_ids(params)
         grp = concat_populations(
             self._circuit.nodes.get(
                 bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
-                properties=[bp.bbp.Cell.MTYPE]))
-        return ids[params.columns].assign(**{terms.MTYPE: grp[bp.bbp.Cell.MTYPE].values})
+                properties=[Cell.MTYPE]))
+        return ids[params.columns].assign(**{terms.MTYPE: grp[Cell.MTYPE].values})
 
     def _use_campaign(self, path: str, target: str = "Mosaic"):
         """Make this model exclusively use the provided simulation campaign."""
