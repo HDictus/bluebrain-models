@@ -11,7 +11,6 @@ import warnings
 from lazy import lazy
 import numpy as np
 
-import bluepysnap as bp
 from bluepysnap.bbp import Cell
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
