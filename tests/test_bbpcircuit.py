@@ -9,7 +9,8 @@ from voxcell.nexus.voxelbrain import Atlas
 from pathlib import Path
 
 from tempfile import TemporaryDirectory
-import shutil
+from copy import deepcopy
+import json
 from analysis_neuro import terms
 from bluebrain_models import BBPCircuit
 from mock import MagicMock
@@ -411,10 +412,10 @@ class TestOnVISp(TestOnaCircuit):
 
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
-        "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config_bbp.json"
+        "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/OVERSAMPLING1.3/circuit_config.json"
     )
     stand_in_regions = {"VISp": "S1HL"}
-
+    
     def test_S1_as_VISp(self):
         assert self.circuit_model.cells({terms.REGION: "VISp"}) == set(
             self.circuit.nodes.ids({"region": "S1HL"})
@@ -422,38 +423,24 @@ class TestS1Standin(TestOnaCircuit):
 
     def test_S1_firing_rate(self, tmp_path):
 
-        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/" "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
-        circuit_model._use_campaign(
-            campaign_path,
-            "S1HL_Column",
-        )
-        circuit_model.simulations._cache_dir = tmp_path
-
         params = pd.DataFrame(
             {
+                terms.VISUAL_STIMULUS: 'sinusoidal grating',
                 terms.STIM_ORIENTATION: [90, 270],
                 terms.LAYER: "L2",
                 terms.MTYPE: "L23_CHC",
                 terms.REGION: "VISp",
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
             }
         )
-        fr = circuit_model.firing_rate(params)
-        print(fr)
-        one_cell = fr.etl.q({terms.CELL_ID: [3046970]}).reset_index(drop=True)
-        print(one_cell.columns)
+        fr = self.circuit_model.firing_rate(params).etl.q({terms.CELL_ID: [('All', 3046969)]})
         expectation = pd.DataFrame(
             {
+                terms.VISUAL_STIMULUS: 'sinusoidal grating',
                 terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
                 terms.LAYER: "L2",
                 terms.MTYPE: "L23_CHC",
                 terms.REGION: "VISp",
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-                terms.CELL_ID: 3046970,
+                terms.CELL_ID: [('All', 3046969)] * 22,
                 terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
                 terms.FIRING_RATE: [
                     7.333333333333333,
@@ -481,69 +468,38 @@ class TestS1Standin(TestOnaCircuit):
                 ],
             }
         )
-        pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
-
-
-    def test_defaults_to_whole_sim_if_no_window(self, tmp_path):
-        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
-        circuit_model._use_campaign(
-            campaign_path,
-            "S1HL_Column",
-        )
-
-        circuit_model.simulations._cache_dir = tmp_path
-
-        params = pd.DataFrame(
-            {
-                terms.STIM_ORIENTATION: [90],
-                terms.LAYER: "L2",
-                terms.MTYPE: "L23_CHC",
-                terms.REGION: "VISp",
-            }
-        )
-        assert terms.FIRING_RATE in circuit_model.firing_rate(params)
+        pd.testing.assert_frame_equal(fr.reset_index(drop=True), expectation.reset_index(drop=True))
 
 
     def test_S1_orientation_selectivity(self, tmp_path):
-        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
-        circuit_model._use_campaign(
-            campaign_path,
-            "S1HL_Column",
-        )
-
-        circuit_model.simulations._cache_dir = tmp_path
-
+        stim = pd.DataFrame(
+            {terms.STIM_ORIENTATION: [0, 90],
+             terms.VISUAL_STIMULUS: 'sinusoidal grating'})
         params = pd.DataFrame(
             {
-                terms.STIM_ORIENTATION: [(0, 90)],
+                terms.STIMULUS: stim.pointer(),
                 terms.LAYER: ["L2"],
                 terms.MTYPE: ["L23_CHC"],
-                terms.REGION: ["VISp"],
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
+                terms.REGION: ["VISp"]
             }
         )
-        osi = circuit_model.orientation_selectivity(params)
+        osi = self.circuit_model.orientation_selectivity(params)
         
         exp = pd.DataFrame(
             {
-                terms.STIM_ORIENTATION: [(0, 90)] * 6,
+                terms.STIMULUS: stim.pointer(),
                 terms.LAYER: ["L2"] * 6,
                 terms.MTYPE: ["L23_CHC"] * 6,
                 terms.REGION: ["VISp"] * 6,
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-                    terms.CELL_ID: [3046970, 3047292, 3047577, 3047955, 3048443, 3048554],
+                terms.CELL_ID: [
+                    ('All', gid-1) for gid in [3046970, 3047292, 3047577, 3047955, 3048443, 3048554]],
                 terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
             }
-        )
-        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1), atol=0.01)
+        ).set_index(terms.CELL_ID).sort_index(axis=1)
+        assert len(osi) == 18
+        pd.testing.assert_frame_equal(
+            exp, 
+            osi.set_index(terms.CELL_ID).loc[exp.index].sort_index(axis=1), atol=0.01)
 
 
 class TestonThal(TestOnaCircuit):

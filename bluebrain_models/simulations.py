@@ -1,16 +1,11 @@
 """Methods for finding simulations and extracting results from them."""
-import time
-import warnings
-from pathlib import Path
 
 import json
+from lazy import lazy
 import pandas as pd
-import numpy as np
 from analysis_neuro import terms
 from vision_analyses import terms as vissim
-from blueetl.analysis import Analyzer
-from blueetl.cache import CacheError
-from bluebrain_models.parameter_utils import ParameterWarning
+from blueetl.analysis import MultiAnalyzer
 
 
 SIM_PARAMS = {
@@ -30,7 +25,7 @@ class SimFilter:
         """
         def ignore_param(simulations, _):
             """For now we just assume this param matches all sims."""
-            return simulations
+            return simulations.simulation_id
 
         self._filters = {
             terms.VISUAL_STIMULUS: ignore_param,
@@ -40,121 +35,51 @@ class SimFilter:
         }
 
         self._circuit_model = circuit_model
-        self._campaign_path = None
-        self._campaign_target = None
-        self._cache_dir = None
 
-    def __call__(self, parameters, analyzer):
-        """Retrieve ids of simulations matching parameters."""
-        repo = analyzer.repo
-        sims = repo.simulations.df
-        for param, value in parameters.items():
-            if param not in self._circuit_model.SUPPORTED_PARAMS:
-                warnings.warn(
-                    ParameterWarning(
-                        f"unknown parameter {param}. ignoring.\n"
-                        "Assumption: all simulation satisfy"
-                        f" the requirement {param}: {value}"
-                    )
-                )
-                continue
-            if param in self._filters:
-                sims = self._filters[param](sims, parameters)
-        return sims["simulation_id"]
+    @property
+    def sims_path(self):
+        """Default path containing simulations for a model."""
+        return self._circuit_model.config_path.parent / 'simulations'
 
-    def use_campaign(self, path: str, target: str):
-        """Search for simulations in the specified campaign."""
-        self._campaign_path = path
-        self._campaign_target = target
-        self._cache_dir = Path(path).parent
+    @lazy
+    def drifting_gratings(self):
+        """Campaign in which a video of drifting gratings is presented to the subject.
 
-    def _get_duration(self, campaign_path):
-        try:
-            return json.load(open(campaign_path, encoding='UTF-8'))['attrs']['duration']
-        except KeyError:
-            return json.load(open(campaign_path, encoding='UTF-8'))['attrs']['DURATION']
-
-    def _get_time_windows(self, parameters):
-        starts = np.zeros((len(parameters)))
-        ends = np.zeros((len(parameters)))
-
-        if terms.START_TIME in parameters:
-            starts[:] = parameters[terms.START_TIME].values
-        else:
-            starts[:] = 0
-
-        if terms.END_TIME in parameters:
-            ends[:] = parameters[terms.END_TIME].values
-        else:
-            ends[:] = self._get_duration(self._campaign_path)
-        return sorted(list(set(zip(starts, ends))))
-
-    def create_analyzer(self, parameters, campaign_path=None):
-        """Create a BlueETL analyzer for a simulation campaign."""
-        if campaign_path is None and self._campaign_path is None:
-            raise NotImplementedError(
-                "Specify a campaign to use with this circuit model. "
-                " finding campaigns automatically is not yet supported"
-            )
-
-        timewindows = self._get_time_windows(parameters)
-
-        windows = {
-            "win" + "_".join([str(mn), str(mx)]): {"bounds": [int(mn), int(mx)]}
-            for mn, mx in timewindows
-        }
-        winstring = "".join(windows.keys())
-
-        cache_dir = (
-            Path(self._cache_dir) / f"rates_{self._campaign_target}_{winstring}"
+        The loaded config should have one neuron_class per population, with the same name
+        For each population.
+        """
+        config_path = self.sims_path / 'drifting-gratings' / 'etl' / 'config.json'
+        analyzer = MultiAnalyzer.from_config(
+            json.loads(config_path.read_text()), config_path.parent / 'cache'
         )
+        analyzer.spikes.calculate_features()
+        return analyzer
 
-        config = {
-            "simulation_campaign": str(self._campaign_path),
-            "output": str(cache_dir),
-            "extraction": {
-                "neuron_classes": {"All": {}},
-                # As blueetly uses pyyaml, numpy types need to be converted to base python types
-                # below, np.int16 to int
-                "windows": windows,
-                "limit": None,
-                "target": self._campaign_target,
-            },
-            "analysis": {
-                "features": [
-                    {
-                        "type": "multi",
-                        "groupby": [
-                            "simulation_id",
-                            "circuit_id",
-                            "neuron_class",
-                            "window",
-                        ],
-                        "function": (
-                            "blueetl.external.bnac.calculate_features" ".calculate_features_multi"
-                        ),
-                        "params": {"export_all_neurons": True},
-                    }
-                ]
-            },
-        }
-        elapsed = 0
-        interval = 2
-        timeout = 60
+    def _choose_campaign(self, parameters):
+        """Choose the appropriate simulation campaign and window for the provided parameters."""
+        if (
+            terms.VISUAL_STIMULUS in parameters
+            and parameters[terms.VISUAL_STIMULUS] == 'sinusoidal grating'
+        ):
+            return self.drifting_gratings, 'stimulus'
+        raise NotImplementedError(f"No campaign registered for {parameters}.")
 
-        latest_ce = None
-        while elapsed < timeout:
-            try:
-                analyzer = Analyzer(config)
-                analyzer.extract_repo()
-                analyzer.calculate_features()
-                return analyzer
-            except CacheError as cache_error:
-                elapsed += interval
-                time.sleep(interval)
-                latest_ce = cache_error
-        raise IOError("Timeout trying to access cache: " + str(latest_ce))
+    def __call__(self, parameters):
+        """Retrieve a dataframe of features for simulations matching parameters."""
+        analyzer, window = self._choose_campaign(parameters)
+        simulations = analyzer.spikes.repo.simulations.df
+        sim_ids = set(simulations.simulation_id)
+        for param, _ in parameters.items():
+            if param in self._filters:
+                filtered_sim_ids = self._filters[param](simulations, parameters)
+                sim_ids = sim_ids.intersection(set(filtered_sim_ids.values))
+        features = analyzer.spikes.features.by_gid.df.reset_index()\
+            .rename(columns={'neuron_class': 'population'})
+        return features.etl.q({
+            'simulation_id': sim_ids,
+            'window': window})
 
     def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
-        return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]
+        return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]\
+            .simulation_id

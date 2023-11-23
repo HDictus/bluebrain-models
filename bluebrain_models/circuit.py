@@ -9,7 +9,7 @@ from bluepysnap.bbp import Cell
 import numpy as np
 import pandas as pd
 import tqdm
-from analysis_neuro import terms
+from analysis_neuro import terms, measurements
 from lazy import lazy
 from bluebrain_models.features import firing_rates_to_OSI
 from bluebrain_models.atlas import BBPAtlas
@@ -78,18 +78,13 @@ class BBPCircuit:
         self,
         config_path,
         label="model",
-        use_campaign=None,
         stand_in_regions=None,
-        use_target="Mosaic",
     ):
         """Initialize from a path to config.json."""
         self._circuit = bp.Circuit(config_path)
-        self.config_path = config_path
+        self.config_path = Path(config_path)
         self.label = label
         self._stand_in_regions = stand_in_regions
-
-        if use_campaign is not None:
-            self._use_campaign(use_campaign, use_target)
 
     @lazy
     def atlas(self):
@@ -148,10 +143,6 @@ class BBPCircuit:
                 bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
                 properties=[Cell.MTYPE]))
         return ids[params.columns].assign(**{terms.MTYPE: grp[Cell.MTYPE].values})
-
-    def _use_campaign(self, path: str, target: str = "Mosaic"):
-        """Make this model exclusively use the provided simulation campaign."""
-        self.simulations.use_campaign(path, target)
 
     @lazy
     def _appended_hemisphere(self):
@@ -405,31 +396,18 @@ class BBPCircuit:
 
         Returns a DataFrame with the parameters, ids for trials and cells
         """
-
-        def _index_simulations_and_cells(dataframe, sim_ids, cell_ids):
-            return dataframe.etl.q(
-                {
-                    "simulation_id": sim_ids,
-                    "gid": [id_[1] for id_ in cell_ids],
-                }
-            ).reset_index()
-
-        with self.simulations.create_analyzer(parameters) as analyzer:
-            frames = []
-            for _, params in tqdm.tqdm(parameters.iterrows(), total=parameters.shape[0]):
-                simids = self.simulations(params, analyzer)
-                cellids = self.cells(params)
-                cell_features = _index_simulations_and_cells(
-                    analyzer.features.by_gid.df, simids, cellids
-                )
-
-                data = {k: [v for _ in range(cell_features.shape[0])] for k, v in params.items()}
-                data[terms.FIRING_RATE] = cell_features.mean_firing_rates_per_second.values
-                data[terms.CELL_ID] = cell_features["gid"]
-                data[terms.TRIAL_ID] = cell_features["simulation_id"]
-                frames.append(pd.DataFrame(data))
-
-        return pd.concat(frames, axis=0)
+        out = []
+        for _, row in parameters.iterrows():
+            cells = self.cells(row)
+            activity = self.simulations(row).set_index(['population', 'gid'])
+            cells_in = activity.index.intersection(cells)
+            rates = activity.loc[cells_in, ['simulation_id', 'mean_firing_rates_per_second']]
+            out.append(pd.DataFrame(
+                {**row,
+                 terms.CELL_ID: [tuple(c) for c in rates.index],
+                 terms.TRIAL_ID: rates['simulation_id'].values,
+                 terms.FIRING_RATE: rates['mean_firing_rates_per_second'].values}))
+        return pd.concat(out).reset_index(drop=True)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):
         """Measure the orientation selectivity index of cells wrt. a stimulus.
@@ -439,21 +417,8 @@ class BBPCircuit:
         for orientation selectivity, stimulus orientation must be tuples indicating
         the orientations compared to establish selectivity.
         """
-        required_rates = self._unravel_tuple_column(parameters, terms.STIM_ORIENTATION)
-        rates = self.firing_rate(required_rates)
-        osi = firing_rates_to_OSI(
-            rates,
-            terms.FIRING_RATE,
-            terms.STIM_ORIENTATION,
-            terms.ORIENTATION_SELECTIVITY,
-            pool_cols=[terms.TRIAL_ID],
-        )
-        # this step removed the stimulus orientations, so we need to add them back
-        common_columns = [c for c in parameters if c in osi]
-        out = osi.set_index(common_columns)
-        # pylint: disable=E1137
-        out[terms.STIM_ORIENTATION] = parameters.set_index(common_columns)[terms.STIM_ORIENTATION]
-        return out.reset_index()
+        # measure orientation selectivity based on firing rate
+        return measurements.orientation_selectivity(self, parameters)
 
 
 for methname in BBPCircuit.__dict__:
