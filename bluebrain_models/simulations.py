@@ -46,7 +46,7 @@ class SimFilter:
         """Campaign in which a video of drifting gratings is presented to the subject.
 
         The loaded config should have one neuron_class per population, with the same name
-        For each population.
+        as the population.
         """
         config_path = self.sims_path / 'drifting-gratings' / 'etl' / 'config.json'
         analyzer = MultiAnalyzer.from_config(
