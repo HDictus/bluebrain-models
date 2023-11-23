@@ -14,18 +14,26 @@ datapath = Path(__file__).parent / "previous_results"
 def compare_results(validation, model):
     new = validation(model)
     prevpath = datapath / model.label / validation.__name__
-    previous = load_result(prevpath)
+    if not prevpath.exists():
+        previous = {}
+        prevpath.parent.mkdir(exist_ok=True)
+        prevpath.mkdir()
+    else:
+        previous = load_result(prevpath)
     try:
         assert_results_equal(new, previous)
     except AssertionError as ae:
         testpath = prevpath / 'new'
+        testpath.mkdir(exist_ok=True)
         save_result(new, testpath / "new_result")
         save_result(previous, testpath /" prev_result")
-        print(f"compare results in \n{prevpath.resolve()}\n"
-              f"And\n{testpath.resolve()}\n\n."
-              "If the new result is preferred, "
-              f"move the new result to \n{prevpath.resolve()}\n")
-        raise ae.value
+        string = (
+            f"\nCompare results in \n{prevpath.resolve()}\n"
+            f"And\n{testpath.resolve()}\n\n."
+            "If the new result is preferred, "
+            f"move the new result to \n{prevpath.resolve()}\n"
+        )
+        raise AssertionError(str(ae) + string) from ae
 
 
 model_scopes = [
