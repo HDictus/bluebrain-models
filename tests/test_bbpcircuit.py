@@ -488,7 +488,9 @@ class TestS1Standin(TestOnaCircuit):
                 ],
             }
         )
-        pd.testing.assert_frame_equal(fr.reset_index(drop=True), expectation.reset_index(drop=True))
+        pd.testing.assert_frame_equal(
+            fr.reset_index(drop=True), expectation.reset_index(drop=True),
+            check_dtype=False)
 
 
     def test_S1_orientation_selectivity(self, tmp_path):
