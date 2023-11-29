@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from copy import deepcopy
 import json
+import shutil
 from analysis_neuro import terms
 from bluebrain_models import BBPCircuit
 from mock import MagicMock
@@ -25,6 +26,21 @@ class TestOnaCircuit:
     def setup_class(cls):
         cls.circuit_model = BBPCircuit(cls.circuit_path, stand_in_regions=cls.stand_in_regions)
         cls.circuit = cls.circuit_model._circuit
+
+    def temporary_circuit_model(self, tmp_path):
+        """Create a circuit model that has analysis configs cached in tmp_dir
+        
+        This allows us to run multiple tests which use blueetl in parallel.
+        """
+        config_path = Path(tmp_path) / 'drifting-gratings' / 'etl' 
+        shutil.copytree(
+            Path(self.circuit_path).parent / 'simulations' / 'drifting-gratings' / 'etl',
+            config_path)
+        circuit_model = BBPCircuit(
+            self.circuit_path, 
+            stand_in_regions=self.stand_in_regions,
+            simulation_analysis_configs={'drifting-gratings': config_path / 'config.json'})
+        return circuit_model
 
 
 class TestOnOldNCX(TestOnaCircuit):
@@ -410,11 +426,13 @@ class TestOnVISp(TestOnaCircuit):
             self.circuit.nodes.ids({'synapse_class': 'INH'})
 
 
+
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
         "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/OVERSAMPLING1.3/circuit_config.json"
     )
     stand_in_regions = {"VISp": "S1HL"}
+    
     
     def test_S1_as_VISp(self):
         assert self.circuit_model.cells({terms.REGION: "VISp"}) == set(
@@ -432,7 +450,9 @@ class TestS1Standin(TestOnaCircuit):
                 terms.REGION: "VISp",
             }
         )
-        fr = self.circuit_model.firing_rate(params).etl.q({terms.CELL_ID: [('All', 3046969)]})
+
+        circuit_model = self.temporary_circuit_model(tmp_path)
+        fr = circuit_model.firing_rate(params).etl.q({terms.CELL_ID: [('All', 3046969)]})
         expectation = pd.DataFrame(
             {
                 terms.VISUAL_STIMULUS: 'sinusoidal grating',
@@ -483,8 +503,8 @@ class TestS1Standin(TestOnaCircuit):
                 terms.REGION: ["VISp"]
             }
         )
-        osi = self.circuit_model.orientation_selectivity(params)
-        
+        osi = self.temporary_circuit_model(tmp_path).orientation_selectivity(params)
+
         exp = pd.DataFrame(
             {
                 terms.STIMULUS: stim.pointer(),
