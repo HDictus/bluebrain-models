@@ -1,4 +1,5 @@
 """Methods for finding simulations and extracting results from them."""
+from pathlib import Path
 
 import json
 from lazy import lazy
@@ -17,12 +18,22 @@ SIM_PARAMS = {
 class SimFilter:
     """Find simulations according to parameters."""
 
-    def __init__(self, circuit_model):
+    def __init__(self, circuit_model, simulation_analysis_configs=None):
         """Initialize.
 
         Arguments:
             circuit_model: the BBPCircuitModel this belongs to.
+            simulation_analysis_configs (optional): a dict of paths to json config files
+                used for blueetl MultiAnalyzer objects.
+                When no path is provided for a given simulation campaign, the following default is used:
+                <circuit_path>.parent / 'simulations' / <campaign name> / etl / config.json
         """
+        
+        if simulation_analysis_configs is None:
+            self._simulation_analysis_configs = {}
+        else:
+            self._simulation_analysis_configs = {**simulation_analysis_configs}
+        
         def ignore_param(simulations, _):
             """For now we just assume this param matches all sims."""
             return simulations.simulation_id
@@ -47,8 +58,12 @@ class SimFilter:
 
         The loaded config should have one neuron_class per population, with the same name
         as the population.
-        """
-        config_path = self.sims_path / 'drifting-gratings' / 'etl' / 'config.json'
+        """       
+        config_path = Path(
+            self._simulation_analysis_configs.get(
+                'drifting-gratings',
+                self.sims_path / 'drifting-gratings' / 'etl' / 'config.json'))
+
         analyzer = MultiAnalyzer.from_config(
             json.loads(config_path.read_text()), config_path.parent / 'cache'
         )

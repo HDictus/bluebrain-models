@@ -79,8 +79,10 @@ class BBPCircuit:
         config_path,
         label="model",
         stand_in_regions=None,
+        simulation_analysis_configs=None,
     ):
         """Initialize from a path to config.json."""
+        self._simulation_analysis = simulation_analysis_configs
         self._circuit = bp.Circuit(config_path)
         self.config_path = Path(config_path)
         self.label = label
@@ -128,7 +130,7 @@ class BBPCircuit:
     @lazy
     def simulations(self):
         """Get simulations matching parameters."""
-        return SimFilter(self)
+        return SimFilter(self, self._simulation_analysis)
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
