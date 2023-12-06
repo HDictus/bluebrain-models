@@ -245,6 +245,6 @@ class CellFilter:
     def _is_paxinos_watson(self):
         return "S1HL" in (
             concat_populations(
-                self._circuit.nodes.get, 
+                self._circuit.nodes.get,
                 properties=['region']
             )["region"].unique())
