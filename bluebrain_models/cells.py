@@ -144,7 +144,7 @@ class CellFilter:
             neurons = self._region_filter(param)
         positions = concat_populations(
             self._circuit.nodes.get,
-                neurons, properties=["x", "y", "z"])
+            neurons, properties=["x", "y", "z"])
         center = positions.mean(axis=0)
         # pylint: disable=protected-access
         if self._atlas is None:
@@ -243,4 +243,5 @@ class CellFilter:
 
     @lazy
     def _is_paxinos_watson(self):
-        return "S1HL" in concat_populations(self._circuit.nodes.get, properties=['region'])["region"].unique()
+        return "S1HL" in concat_populations(self._circuit.nodes.get, properties=['region'])\
+            ["region"].unique()
