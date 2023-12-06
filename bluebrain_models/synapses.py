@@ -26,6 +26,8 @@ class SynapseFilter:
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
         syns = self._edges(pre_ids, post_ids)\
                    .reset_index().set_index(['@source_node', '@target_node'])
+        if len(syns) == 0:
+            return pd.DataFrame(columns=['@source_node', '@target_node', 'population', 'edge_ids'])
         if len(syns.population.unique()) > 1:
             raise NotImplementedError(
                 "SynapseFilter has not yet been equipped to handle queries "
@@ -51,7 +53,5 @@ class SynapseFilter:
 
         src = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre])
         tgt = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post])
-        edge_ids = self._circuit.edges.pathway_edges(
-            source=src, target=tgt, properties=["@source_node", "@target_node"]
-        )
-        return concat_populations(edge_ids)
+        return concat_populations(self._circuit.edges.pathway_edges, src, tgt, properties=['@source_node', '@target_node'])
+

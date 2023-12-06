@@ -117,7 +117,7 @@ class CellFilter:
         Assumes all FS cells have a NAC etype and all other etypes are RS.
         """
         all_etypes = concat_populations(
-            self._circuit.nodes.get(properties=["etype"]))['etype'].unique()
+            self._circuit.nodes.get, properties=["etype"])['etype'].unique()
         etypes_by_spiking_class = {
             "FS": [et for et in all_etypes if "NAC" in et],
             "RS": [et for et in all_etypes if "NAC" not in et],
@@ -143,8 +143,8 @@ class CellFilter:
                 return self._columns[column_id]
             neurons = self._region_filter(param)
         positions = concat_populations(
-            self._circuit.nodes.get(
-                neurons, properties=["x", "y", "z"]))
+            self._circuit.nodes.get,
+                neurons, properties=["x", "y", "z"])
         center = positions.mean(axis=0)
         # pylint: disable=protected-access
         if self._atlas is None:
@@ -175,7 +175,7 @@ class CellFilter:
     def _int_layers(self):
         return isinstance(
             concat_populations(
-                self._circuit.nodes.get(properties=['layer']))['layer'].iloc[0],
+                self._circuit.nodes.get, properties=['layer'])['layer'].iloc[0],
             (int, np.integer))
 
     def _layer_filter(self, params: dict):
@@ -243,4 +243,4 @@ class CellFilter:
 
     @lazy
     def _is_paxinos_watson(self):
-        return "S1HL" in concat_populations(self._circuit.nodes.get())["region"].unique()
+        return "S1HL" in concat_populations(self._circuit.nodes.get, properties=['region'])["region"].unique()

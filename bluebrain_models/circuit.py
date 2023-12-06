@@ -130,20 +130,27 @@ class BBPCircuit:
     @lazy
     def simulations(self):
         """Get simulations matching parameters."""
+<<<<<<< HEAD
         return SimFilter(self, self._simulation_analysis)
+=======
+        return SimFilter(self, self._simulation_analysis_configs)
+>>>>>>> Change concat-populations to take the method and arguments.
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
         if params is None:
             grp = concat_populations(
-                self._circuit.nodes.get(properties=[Cell.MTYPE]))[[Cell.MTYPE]]
+                self._circuit.nodes.get,
+                properties=[Cell.MTYPE]
+            )
             return grp.rename(columns={Cell.MTYPE: terms.MTYPE}).reset_index(drop=True)
 
         ids = self.cell_ids(params)
         grp = concat_populations(
-            self._circuit.nodes.get(
+            self._circuit.nodes.get,
                 bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
-                properties=[Cell.MTYPE]))
+                properties=[Cell.MTYPE]
+        )
         return ids[params.columns].assign(**{terms.MTYPE: grp[Cell.MTYPE].values})
 
     @lazy
@@ -153,7 +160,10 @@ class BBPCircuit:
 
     @lazy
     def _hemispheres(self):
-        all_hemis = concat_populations(self._circuit.nodes.get(properties=["hemisphere"]))
+        all_hemis = concat_populations(
+            self._circuit.nodes.get,
+            properties=["hemisphere"]
+        )
         return all_hemis["hemisphere"].unique()
 
     def cell_count(self, parameters: pd.DataFrame):
@@ -322,9 +332,10 @@ class BBPCircuit:
         )
 
     def _cell_positions(self, ids):
-        return concat_populations(self._circuit.nodes.get(
+        return concat_populations(self._circuit.nodes.get,
             bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
-            properties=["x", "y", "z"]))
+            properties=["x", "y", "z"]
+        )
 
     def _get_intersomatic_distance(
         self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]]
