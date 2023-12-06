@@ -130,11 +130,7 @@ class BBPCircuit:
     @lazy
     def simulations(self):
         """Get simulations matching parameters."""
-<<<<<<< HEAD
         return SimFilter(self, self._simulation_analysis)
-=======
-        return SimFilter(self, self._simulation_analysis_configs)
->>>>>>> Change concat-populations to take the method and arguments.
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
@@ -148,8 +144,8 @@ class BBPCircuit:
         ids = self.cell_ids(params)
         grp = concat_populations(
             self._circuit.nodes.get,
-                bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
-                properties=[Cell.MTYPE]
+            bp.circuit_ids.CircuitNodeIds.from_tuples(list(ids[terms.CELL_ID])),
+            properties=[Cell.MTYPE]
         )
         return ids[params.columns].assign(**{terms.MTYPE: grp[Cell.MTYPE].values})
 
@@ -332,7 +328,8 @@ class BBPCircuit:
         )
 
     def _cell_positions(self, ids):
-        return concat_populations(self._circuit.nodes.get,
+        return concat_populations(
+            self._circuit.nodes.get,
             bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in ids]),
             properties=["x", "y", "z"]
         )
