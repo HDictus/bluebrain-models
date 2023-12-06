@@ -183,6 +183,17 @@ class TestOnVISp(TestOnaCircuit):
         assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
         assert connprobs[terms.SAMPLE_SIZE].values[0] == exp_npairs
 
+    def test_connection_probability_zero(self):
+        connprob = self.circuit_model.connection_probability(
+            pd.DataFrame({
+                terms.MTYPE: ['SBC'], 
+                terms.PRESYNAPTIC + terms.LAYER: "L2",
+                terms.POSTSYNAPTIC + terms.LAYER: "L6",
+                terms.COLUMN_RADIUS: 300
+            })
+        )
+        assert connprob[terms.CONNECTION_PROBABILITY][0] == 0
+
     def test_central_column(self):
         ids = self.circuit_model.cells(
             {terms.COLUMN_RADIUS: 300, terms.MTYPE: "L4_CHC", terms.REGION: "VISp"}
