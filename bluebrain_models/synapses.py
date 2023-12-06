@@ -53,5 +53,7 @@ class SynapseFilter:
 
         src = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in pre])
         tgt = bp.circuit_ids.CircuitNodeIds.from_tuples([tuple(t) for t in post])
-        return concat_populations(self._circuit.edges.pathway_edges, src, tgt, properties=['@source_node', '@target_node'])
-
+        return concat_populations(
+            self._circuit.edges.pathway_edges,
+            src, tgt,
+            properties=['@source_node', '@target_node'])
