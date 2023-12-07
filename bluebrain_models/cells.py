@@ -207,7 +207,7 @@ class CellFilter:
             subregions = [subregion + "@left" for subregion in subregions] + [
                 subregion + "@right" for subregion in subregions
             ]
-        return {"region": subregions}
+        return {Cell.REGION: subregions}
 
     def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
@@ -246,5 +246,5 @@ class CellFilter:
         return "S1HL" in (
             concat_populations(
                 self._circuit.nodes.get,
-                properties=['region']
-            )["region"].unique())
+                properties=[Cell.REGION]
+            )[Cell.REGION].unique())

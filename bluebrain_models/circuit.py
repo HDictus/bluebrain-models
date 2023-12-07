@@ -151,16 +151,16 @@ class BBPCircuit:
 
     @lazy
     def _appended_hemisphere(self):
-        example = next(self._circuit.nodes.get(1, properties=["region"]))[1].iloc[0, 0]
+        example = next(self._circuit.nodes.get(1, properties=[Cell.REGION]))[1].iloc[0, 0]
         return "@left" in example or "@right" in example
 
     @lazy
     def _hemispheres(self):
         all_hemis = concat_populations(
             self._circuit.nodes.get,
-            properties=["hemisphere"]
+            properties=[Cell.HEMISPHERE]
         )
-        return all_hemis["hemisphere"].unique()
+        return all_hemis[Cell.HEMISPHERE].unique()
 
     def cell_count(self, parameters: pd.DataFrame):
         """Measure the total number of cells satisfying the parameters.
