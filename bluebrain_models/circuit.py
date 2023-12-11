@@ -158,9 +158,9 @@ class BBPCircuit:
     def _hemispheres(self):
         all_hemis = concat_populations(
             self._circuit.nodes.get,
-            properties=[Cell.HEMISPHERE]
+            properties=['hemisphere']
         )
-        return all_hemis[Cell.HEMISPHERE].unique()
+        return all_hemis['hemisphere'].unique()
 
     def cell_count(self, parameters: pd.DataFrame):
         """Measure the total number of cells satisfying the parameters.
