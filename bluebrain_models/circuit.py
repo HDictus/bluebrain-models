@@ -261,6 +261,24 @@ class BBPCircuit:
     def _num_conns(self, params: pd.Series):
         conns = self._connections(params)
         return len(conns)
+    
+    def response_correlation(self, parameters: pd.DataFrame):
+        """Return the pearson correlation of pairs of neurons.
+        
+        The parameters describe the neuron types to measure and the simulation conditions.
+        Cell and connectivity parameters:
+        {CONN_PARAMETER_DOCSTRING}
+        Additionally, simulation parameters:
+        {SIM_PARAMS_DESCRIPTION}
+        """
+        out = []
+        for i, row in parameters.iterrows():
+            correlation_matrix = self.simulations.response_correlation_matrix(row).melt()
+            pairs = self.pairs(row)
+            out.append(pd.DataFrame({
+                **row,
+                terms.RESPONSE_CORRELATION: correlation_matrix.loc[pairs]}))
+        return pd.concat(out)
 
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
@@ -436,14 +454,16 @@ for methname in BBPCircuit.__dict__:
     if hasattr(meth, "__doc__") and meth.__doc__ is not None:
         docstr = meth.__doc__
         MODIFIED = False
-        if "{PARAMETER_DOCSTRING}" in docstr:
-            docstr = docstr.format(PARAMETER_DOCSTRING=PARAMETER_DOCSTRING)
-            MODIFIED = True
-        if "{CONN_PARAMETER_DOCSTRING}" in docstr:
-            docstr = docstr.format(CONN_PARAMETER_DOCSTRING=CONN_PARAMETER_DOCSTRING)
-            MODIFIED = True
-        if "{SIM_PARAMS_DOCSTRING}" in docstr:
-            docstr = docstr.format(SIM_PARAMS_DOCSTRING=SIM_PARAMS_DOCSTRING)
-            MODIFIED = True
+        for documentation_constant in [
+            PARAMETER_DOCSTRING,
+            CONN_PARAMETER_DOCSTRING,
+            SIM_PARAMS_DESCRIPTION,
+            SIM_PARAMS_DOCSTRING
+        ]:
+            constant_id = '{' + f'documentation_constant.__name__' + '}'
+            if constant_id in docstr:
+                docstr = docstr.replace(constant_id, documentation_constant)
+                MODIFIED = True
+
         if MODIFIED:
             meth.__doc__ = docstr
