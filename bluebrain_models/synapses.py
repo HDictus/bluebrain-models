@@ -20,11 +20,11 @@ class SynapseFilter:
         # pylint: disable=protected-access
         self._circuit = self._circuit_model._circuit
 
-    def __call__(self, parameters):
+    def __call__(self, parameters, properties=None):
         """Retrieve synapses corresponding to parameters."""
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
-        syns = self._edges(pre_ids, post_ids)\
+        syns = self._edges(pre_ids, post_ids, properties)\
                    .reset_index().set_index(['@source_node', '@target_node'])
         if len(syns) == 0:
             return pd.DataFrame(columns=['@source_node', '@target_node', 'population', 'edge_ids'])
@@ -43,7 +43,8 @@ class SynapseFilter:
     def _edges(
             self,
             pre: Iterable[Tuple[str, int]],
-            post: Iterable[Tuple[str, int]]
+            post: Iterable[Tuple[str, int]],
+            properties=[]
     ):
         """Get the edges for given pre and post cells."""
         if len(pre) == 0 or len(post) == 0:
@@ -56,4 +57,5 @@ class SynapseFilter:
         return concat_populations(
             self._circuit.edges.pathway_edges,
             src, tgt,
-            properties=['@source_node', '@target_node'])
+            properties=properties + ['@source_node', '@target_node'])
+

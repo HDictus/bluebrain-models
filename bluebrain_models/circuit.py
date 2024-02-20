@@ -11,6 +11,7 @@ import pandas as pd
 import tqdm
 from analysis_neuro import terms, measurements
 from lazy import lazy
+import pingouin
 from bluebrain_models.features import firing_rates_to_OSI
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
@@ -258,10 +259,19 @@ class BBPCircuit:
         return synapses.reset_index().groupby(
             ['@source_node', '@target_node'])['edge_ids'].count()
 
+    # TODO: public method?
     def _num_conns(self, params: pd.Series):
         conns = self._connections(params)
         return len(conns)
     
+    # TODO: this should be moved to analysis_neuro as a standalone function
+    #  we will need to ensure that the interface for FIRING_RATE
+    #  is sufficiently well specified.
+    #  we will probably need a term like terms.STIMULUS_ID for use with rcorr or sth
+    #  In any case, to design it well we will need to create a meaningful experiment representation
+    #  I wonder how this will go wrt implementing a DSL?
+    #  we can use a method with a set of procedural invocations (that can be overwritten by the modeler)
+    #  to provide more context to the experimental parameterization
     def response_correlation(self, parameters: pd.DataFrame):
         """Return the pearson correlation of pairs of neurons.
         
@@ -273,11 +283,27 @@ class BBPCircuit:
         """
         out = []
         for i, row in parameters.iterrows():
-            correlation_matrix = self.simulations.response_correlation_matrix(row).melt()
-            pairs = self.pairs(row)
-            out.append(pd.DataFrame({
-                **row,
-                terms.RESPONSE_CORRELATION: correlation_matrix.loc[pairs]}))
+            # TODO: should we use pairs or not?
+            activity = self.firing_rate(pd.DataFrame({**row}, index=[0]))
+            # pairwise_corr doesn't like tuple column names
+            activity[terms.CELL_ID] = [_id[1] for _id in activity[terms.CELL_ID]]
+            response_correlation = pingouin.pairwise_corr(activity.pivot_table(
+                columns=terms.CELL_ID,
+                index='stim_id',
+                values=terms.FIRING_RATE))[['X', 'Y', 'r']]
+
+            # TODO: probably not the best way to represent pairs
+            response_correlation[terms.CELL_ID] = [
+                (src, tgt) for src, tgt in response_correlation[['X', 'Y']].values
+            ]
+            response_correlation.rename(columns={'r': terms.RESPONSE_CORRELATION}, inplace=True)
+            response_correlation.drop(columns=['X', 'Y'], inplace=True)
+            response_correlation = response_correlation.assign(**row)
+            out.append(response_correlation)
+            response_correlation[terms.CELL_ID] = [
+                (tgt, src) for (src, tgt) in response_correlation[terms.CELL_ID]
+            ]
+            out.append(response_correlation)
         return pd.concat(out)
 
     def connection_probability(self, parameters: pd.DataFrame):
@@ -292,6 +318,7 @@ class BBPCircuit:
           CONNECTION_PROBABILITY, one value between 0 and 1 for each row
         """
         connprob = []
+        sample_sizes = []
         for _, row in parameters.iterrows():
             num_pairs = self._num_pairs(row)
             connections = self._connections(row)
@@ -299,9 +326,10 @@ class BBPCircuit:
                 connprob.append(np.nan)
             else:
                 connprob.append(len(connections) / num_pairs)
+            sample_sizes.append(num_pairs)
 
         return parameters.assign(
-            **{terms.CONNECTION_PROBABILITY: connprob, terms.SAMPLE_SIZE: num_pairs}
+            **{terms.CONNECTION_PROBABILITY: connprob, terms.SAMPLE_SIZE: sample_sizes}
         )
 
     def synapses_per_connection(self, parameters: pd.DataFrame):
@@ -429,12 +457,14 @@ class BBPCircuit:
             cells = self.cells(row)
             activity = self.simulations(row).set_index(['population', 'gid'])
             cells_in = activity.index.intersection(cells)
-            rates = activity.loc[cells_in, ['simulation_id', 'mean_firing_rates_per_second']]
+            rates = activity.loc[cells_in, ['simulation_id', 'mean_firing_rates_per_second', 'window']]
             out.append(pd.DataFrame(
                 {**row,
                  terms.CELL_ID: [tuple(c) for c in rates.index],
                  terms.TRIAL_ID: rates['simulation_id'].values,
-                 terms.FIRING_RATE: rates['mean_firing_rates_per_second'].values}))
+                 terms.FIRING_RATE: rates['mean_firing_rates_per_second'].values,
+                 # TODO: lmao stupid
+                 'stim_id': [(sid, stid) for sid, stid in zip(rates.simulation_id, rates.window)]}))
         return pd.concat(out).reset_index(drop=True)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):

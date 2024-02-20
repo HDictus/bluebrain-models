@@ -438,6 +438,7 @@ class TestOnVISp(TestOnaCircuit):
 
 
 
+
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
         "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/OVERSAMPLING1.3/circuit_config.json"
@@ -584,6 +585,18 @@ class TestOnProjVisp(TestOnaCircuit):
     def test_projection_nodes_filtered_out_when_invalid(self):
         should_be_cortical = self.circuit_model.cells({terms.SPIKING_CLASS: "FS"})
         assert all([node[0] == "V1_neurons" for node in should_be_cortical])
+        
+    def test_response_correlation(self):
+        parameters = pd.DataFrame({
+            terms.VISUAL_STIMULUS: 'natural-images',
+            terms.LAYER: 'L1',
+            terms.COLUMN_RADIUS: [50],
+            terms.INCLUDE_UNCONNECTED: True
+        })
+        rcorr = self.circuit_model.response_correlation(parameters)
+        # TODO: this test is really shit
+        assert rcorr[terms.CELL_ID] == self.circuit_model.pairs(parameters.loc[0])
+        assert terms.RESPONSE_CORRELATION in rcorr
 
 
 def test_finds_atlas_without_CircuitConfig():

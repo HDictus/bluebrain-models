@@ -99,31 +99,15 @@ class SimFilter:
         analyzer.config_path = config_path
         return analyzer
     
-
-    def response_correlation_matrix(self, params: dict):
-        """Create a table of pairwise response correlations for simulations satisfying params.
-        
-        The result is cached alongside the analysis config of the simulation campaign in question.
-        """
-        # TODO: it really would be best to have a definition (and fast implementation) 
-        #  of response correlation in analysis-neuro
-        #  we could make a method that computes rcorr very quickly from a firing rate df
-        #  and then use it here.
-        campaign, windows = self._choose_campaign(params)
-        response_correlation_path = Path(campaign.cache_path, 'response_correlation.h5')
-        if not response_correlation_path.exists():
-            raise FileNotFoundError(
-                f"The file {response_correlation_path} does not exist. It needs to be generated first.
-                see circuits.simulation_analysis.CalculateResponseCorrelation from the circuits-team-workflow package")
-        return pd.read_hdf(response_correlation_path)  
-
     def _choose_campaign(self, parameters):
         """Choose the appropriate simulation campaign and window for the provided parameters."""
+        # TODO: should only have to deal with visual stimulus - fix in analysis-neuro
         if terms.VISUAL_STIMULUS in parameters:
             if parameters[terms.VISUAL_STIMULUS] == 'sinusoidal grating':
                 return self.drifting_gratings, 'stimulus'
-            if parameters[terms.VISUAL_STIMULUS] == 'natural-images':
-                return self.natural_images, None
+        if terms.STIMULUS in parameters:
+            if parameters[terms.STIMULUS] == 'natural-images':
+                return self.natural_images, self.natural_images.spikes.repo.windows.df['window']
         raise NotImplementedError(f"No campaign registered for {parameters}.")
 
     def __call__(self, parameters: dict):
