@@ -52,6 +52,7 @@ class SimFilter:
             terms.START_TIME: ignore_param,
             terms.END_TIME: ignore_param,
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
+            terms.TEMPORAL_FREQUENCY: self._stim_tf_filter
         }
 
         self._circuit_model = circuit_model
@@ -114,6 +115,7 @@ class SimFilter:
         """Retrieve a dataframe of features for simulations matching parameters."""
         analyzer, window = self._choose_campaign(parameters)
         simulations = analyzer.spikes.repo.simulations.df
+        self._add_attrs_to_df(analyzer, simulations)
         sim_ids = set(simulations.simulation_id)
         for param, _ in parameters.items():
             if param in self._filters:
@@ -121,11 +123,28 @@ class SimFilter:
                 sim_ids = sim_ids.intersection(set(filtered_sim_ids.values))
         features = analyzer.spikes.features.by_gid.df.reset_index()\
             .rename(columns={'neuron_class': 'population'})
-        return features.etl.q({
+        selected = features.etl.q({
             'simulation_id': sim_ids,
             'window': window})
+        if vissim.DRIFT_SPEED in selected:
+            selected[terms.TEMPORAL_FREQUENCY] =\
+                selected[vissim.DRIFT_SPEED]\
+                * selected[vissim.SPATIAL_FREQUENCY] * 1000
+        return selected.rename({vissim.ORIENTATION: terms.STIM_ORIENTATION})
+
+    def _add_attrs_to_df(self, analyzer, simulations_df):
+        ana_config = json.loads(analyzer.config_path.read_text())
+        campaign_config = json.loads(Path(ana_config['simulation_campaign']).read_text())
+        for attr, value in campaign_config['attrs'].items():
+            simulations_df[attr] = value
 
     def _stim_orientation_filter(self, simulations, params) -> pd.DataFrame:
         """Return those simulations with the stim orientation in params."""
         return simulations[simulations[vissim.ORIENTATION] == params[terms.STIM_ORIENTATION]]\
+            .simulation_id
+
+    def _stim_tf_filter(self, simulations, params) -> pd.DataFrame:
+        """Return those simulations with the stim orientation in params."""
+        drift_speed = params[terms.TEMPORAL_FREQUENCY] / simulations[vissim.SPATIAL_FREQUENCY]
+        return simulations[simulations[vissim.DRIFT_SPEED] * 1000 == drift_speed]\
             .simulation_id

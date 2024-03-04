@@ -4,6 +4,7 @@ import bluepysnap as bp
 import numpy as np
 import pandas as pd
 import pytest as pyt
+from blueetl.analysis import MultiAnalyzer
 from mock import MagicMock
 from voxcell.nexus.voxelbrain import Atlas
 from pathlib import Path
@@ -575,7 +576,7 @@ class TestinO1NoAtlas(TestOnaCircuit):
 
 class TestOnProjVisp(TestOnaCircuit):
     
-    circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/lgn/20230917/circuit_config.json"
 
     def test_gets_projection_nodes(self):
         # note that this only works because I set the "region" value in the projection nodes
@@ -597,6 +598,27 @@ class TestOnProjVisp(TestOnaCircuit):
         # TODO: this test is really shit
         assert rcorr[terms.CELL_ID] == self.circuit_model.pairs(parameters.loc[0])
         assert terms.RESPONSE_CORRELATION in rcorr
+
+    def test_fr_with_tf(self):
+        parameters = pd.DataFrame({
+            terms.VISUAL_STIMULUS: 'sinusoidal grating',
+            terms.LAYER: "L1",
+            terms.STIM_ORIENTATION: [0],
+            terms.TEMPORAL_FREQUENCY: 2
+        })
+        rates = self.circuit_model.firing_rate(parameters)
+        cells = self.circuit.nodes['V1_neurons'].ids({'layer': 1})
+        with MultiAnalyzer.from_config(json.loads(
+                Path("/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/lgn/20230917/simulations/drifting-gratings/etl/config.json").read_text()),
+                "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/lgn/20230917/simulations/drifting-gratings/etl/cache") as ana:
+            exp_rates = ana.spikes.feaures.by_gid.df.etl.q(
+                {'gid': cells,
+                 'window': 'stimulus',
+                 vissim.DRIFT_SPEED: 0.04,
+                 vissim.ORIENTATION: 0})['mean_firing_rates_per_second']
+        pd.testing.assert_series_equal(
+            rates[terms.FIRING_RATE].sort_values(),
+            exp_rates.sort_values())
 
 
 def test_finds_atlas_without_CircuitConfig():

@@ -9,6 +9,15 @@ from analysis_neuro import terms
 
 from bluebrain_models.parameter_utils import pre_post_params
 
+PAIR_PARAMS = {
+    term: term.description for term in
+    [terms.MAX + terms.INTERSOMATIC_DISTANCE,
+     terms.MIN + terms.INTERSOMATIC_DISTANCE,
+     terms.MAX + terms.RESPONSE_CORRELATION,
+     terms.MIN + terms.RESPONSE_CORRELATION,
+     terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE,
+     terms.MAX + terms.ORIENTATION_PREFERENCE_DIFFERENCE]
+}
 
 class CellPairFilter:
     """Filters pairs of cells according to measurement parameters."""
@@ -22,6 +31,10 @@ class CellPairFilter:
         self._filters = {
             terms.MAX + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
             terms.MIN + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
+            terms.MAX + terms.RESPONSE_CORRELATION: self._rcorr_filter,
+            terms.MIN + terms.RESPONSE_CORRELATION: self._rcorr_filter,
+            terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE: self._oripref_filter,
+            terms.MAX + terms.ORIENTATION_PREFERENCE_DIFFERENCE: self._oripref_filter
         }
         self._circuit_model = circuit_model
 
@@ -45,6 +58,7 @@ class CellPairFilter:
             pairs = edge_filter(pairs, parameters)
         return list(pairs)
 
+    
     def _intersomatic_distance_filter(
         self,
         cell_id_pairs: List[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]],
@@ -81,3 +95,85 @@ class CellPairFilter:
 
         within_range = comparator(distances)
         return [pair for pair, is_in_range in zip(cell_id_pairs, within_range) if is_in_range]
+
+    def _rcorr_filter(
+        self,
+        cell_id_pairs: List[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]],
+        parameters: pd.Series
+    ):
+        cell_id_pairs = list(cell_id_pairs)
+        rcorr = self._circuit_model._rcorr_for_pairs(cell_id_pairs)
+        
+
+        if (
+            terms.MIN + terms.RESPONSE_CORRELATION in parameters
+            and terms.MAX + terms.RESPONSE_CORRELATION in parameters
+        ):
+
+            def comparator(distance: float):
+                return np.logical_and(
+                    parameters[terms.MIN + terms.RESPONSE_CORRELATION]
+                    <= distance,
+                    distance
+                    <= parameters[terms.MAX + terms.RESPONSE_CORRELATION]
+                )
+
+        elif terms.MIN + terms.RESPONSE_CORRELATION in parameters:
+
+            def comparator(distance: float):
+                return distance >= parameters[terms.MIN + terms.RESPONSE_CORRELATION]
+
+        elif terms.MAX + terms.RESPONSE_CORRELATION in parameters:
+
+            def comparator(distance: float):
+                return distance <= parameters[terms.MAX + terms.RESPONSE_CORRELATION]
+
+        within_range = comparator(rcorr)
+        return [pair for pair, is_in_range in zip(cell_id_pairs, within_range) if is_in_range]
+
+
+    def _oripref_filter(
+        self,
+        cell_id_pairs: List[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]],
+        parameters: pd.Series
+    ):
+        cell_id_pairs = list(cell_id_pairs)
+        pre_prefs = self._circuit_model._pref_orientation_for_cells(
+            [pre for pre, post in cell_id_pairs])
+        post_prefs = self._circuit_model._pref_orientation_for_cells(
+            [post for pre, post in cell_id_pairs])
+        diff = _angle_diffs(pre_prefs.values, post_prefs.values)
+        
+
+        if (
+            terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE in parameters
+            and terms.MAX + terms.ORIENTATION_PREFERENCE_DIFFERENCE in parameters
+        ):
+
+            def comparator(distance: float):
+                return np.logical_and(
+                    parameters[terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE]
+                    <= distance,
+                    distance
+                    <= parameters[terms.MAX + terms.ORIENTATION_PREFERENCE_DIFFERENCE]
+                )
+
+        elif terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE in parameters:
+
+            def comparator(distance: float):
+                return distance >= parameters[terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE]
+
+        elif terms.MAX + terms.ORIENTATION_PREFERENCE_DIFFERENCE in parameters:
+
+            def comparator(distance: float):
+                return distance <= parameters[terms.MAX + terms.ORIENTATION_PREFERENCE_DIFFERENCE]
+
+        within_range = comparator(diff)
+        return [pair for pair, is_in_range in zip(cell_id_pairs, within_range) if is_in_range]
+
+
+# TODO: actually need to test this too
+def _angle_diffs(angles1, angles2):
+    return np.abs(np.mod(angles1 - angles2, 90))
+    
+    

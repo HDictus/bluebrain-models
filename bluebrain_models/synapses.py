@@ -20,7 +20,7 @@ class SynapseFilter:
         # pylint: disable=protected-access
         self._circuit = self._circuit_model._circuit
 
-    def __call__(self, parameters, properties=None):
+    def __call__(self, parameters, properties=[]):
         """Retrieve synapses corresponding to parameters."""
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
