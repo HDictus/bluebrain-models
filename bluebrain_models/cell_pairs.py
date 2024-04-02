@@ -174,6 +174,7 @@ class CellPairFilter:
 
 # TODO: actually need to test this too
 def _angle_diffs(angles1, angles2):
-    return np.abs(np.mod(angles1 - angles2, 90))
+    diff = np.abs(np.abs(np.abs(180.0 - np.abs(angles1 - angles2) % 360.0) - 90.0) - 90.0)
+    return diff
     
     
