@@ -2,6 +2,7 @@
 import warnings
 from pathlib import Path
 from typing import Iterable, Tuple
+from multiprocessing import Pool
 # pylint: disable=unused-import
 import blueetl
 import bluepysnap as bp
@@ -12,6 +13,7 @@ import tqdm
 import json
 from analysis_neuro import terms, measurements
 from lazy import lazy
+from tqdm import tqdm
 import pingouin
 from vision_analyses import terms as vissim
 from bluebrain_models.features import firing_rates_to_OSI
@@ -70,6 +72,10 @@ SIM_PARAMS_DOCSTRING = f"""
 
 _PSP_CONDUCTANCE_RATIO = 1 # ratio used to estimate psp amplitude from conductance
 
+def _corr_tuple(tuple_args):
+    activity_df, pre, post = tuple_args
+    arr1, arr2 = activity_df.loc[pre], activity_df.loc[post]
+    return np.corrcoef(arr1, arr2)[0, 1]
 
 # i know, we gotta split it up
 # pylint: disable=too-many-instance-attributes
@@ -297,10 +303,14 @@ class BBPCircuit:
             #sample = [pairs[i] for i in sampled_idx]
             sample = pairs
             rcorr = self._rcorr_for_pairs(sample)
-            out.append(pd.DataFrame(
+            gidsonly = [(pre[1], post[1]) for pre, post in sample]
+            ind = pd.MultiIndex.from_tuples(gidsonly, names=[
+                terms.PRESYNAPTIC + terms.CELL_ID,
+                terms.POSTSYNAPTIC + terms.CELL_ID])
+            df = pd.DataFrame(
                 {terms.RESPONSE_CORRELATION: rcorr,
-                 terms.CELL_ID: sample,
-                 **row}))
+                 **row}, index=ind)
+            out.append(df)
 
         return pd.concat(out)
 
@@ -310,13 +320,12 @@ class BBPCircuit:
         # TODO: should be tested in isolation
         rates = self.simulations.natural_images.spikes.features.by_gid.df.reset_index()
         rates = rates.set_index(['neuron_class', 'gid', 'simulation_id', 'window'])['mean_firing_rates_per_second'].sort_index()
-        from tqdm import tqdm
-        # TODO: batchify
-        rcorr = []
-        for pre, post in tqdm(sample):
-            rcorr.append(np.corrcoef(
-                rates.loc[pre].values,
-                rates.loc[post].values)[0, 1])
+
+        pair_activities = (
+            (rates, pre, post) for pre, post in sample)
+        # TODO: use a manager to cache values OR change the way cell pairs works
+        rcorr = [r for r in tqdm(Pool().map(_corr_tuple, pair_activities))]
+        
         return np.array(rcorr)
 
                        
@@ -402,9 +411,21 @@ class BBPCircuit:
             synapses = self.synapses(row, properties=['conductance'])
             conductances = synapses.reset_index().groupby(
                 ['@source_node', '@target_node'])['conductance'].sum()
+            if row[terms.INCLUDE_UNCONNECTED]:
+                pairs = self.pairs(row)
+                pair_gids = pd.MultiIndex.from_tuples(
+                    [(pre[1], post[1]) for pre, post in pairs],
+                    names=['@source_node', '@target_node'])
+                conductances[pair_gids.difference(conductances.index)] = 0
+
+            pre = conductances.index.get_level_values(0)
+            post = conductances.index.get_level_values(1)
             out.append(pd.DataFrame({
-                terms.PSP_AMPLITUDE: conductances.values * _PSP_CONDUCTANCE_RATIO
-                **row}))
+                terms.PSP_AMPLITUDE: conductances.values * _PSP_CONDUCTANCE_RATIO,
+                terms.PRESYNAPTIC + terms.CELL_ID: pre,
+                terms.POSTSYNAPTIC + terms.CELL_ID: post,
+                **row}).set_index(
+                    [terms.PRESYNAPTIC + terms.CELL_ID, terms.POSTSYNAPTIC + terms.CELL_ID]))
         return pd.concat(out)
 
     def _cell_positions(self, ids):
@@ -417,6 +438,7 @@ class BBPCircuit:
     def _get_intersomatic_distance(
         self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]]
     ):
+        # TODO: cache values somehow
         precells = list(set(cell_id for cell_id, _ in cell_id_pairs))
         postcells = list(set(cell_id for _, cell_id in cell_id_pairs))
 
