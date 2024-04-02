@@ -91,6 +91,7 @@ class BBPCircuit:
         label="model",
         stand_in_regions=None,
         simulation_analysis_configs=None,
+        use_target=None,
     ):
         """Initialize from a path to config.json."""
         self._simulation_analysis = simulation_analysis_configs
@@ -98,6 +99,7 @@ class BBPCircuit:
         self.config_path = Path(config_path)
         self.label = label
         self._stand_in_regions = stand_in_regions
+        self._use_target = use_target
 
     @lazy
     def atlas(self):
@@ -129,7 +131,7 @@ class BBPCircuit:
     @lazy
     def cells(self):
         """Get cell ids based on parameters."""
-        return CellFilter(self)
+        return CellFilter(self, self._use_target)
 
     @lazy
     def pairs(self):
@@ -276,6 +278,7 @@ class BBPCircuit:
     def _num_conns(self, params: pd.Series):
         conns = self._connections(params)
         return len(conns)
+
     
     # TODO: this should be moved to analysis_neuro as a standalone function
     #  we will need to ensure that the interface for FIRING_RATE
@@ -314,7 +317,6 @@ class BBPCircuit:
 
         return pd.concat(out)
 
-    
     def _rcorr_for_pairs(self, sample):
         # TODO: should go through firing rate for gids or something
         # TODO: should be tested in isolation
@@ -326,9 +328,33 @@ class BBPCircuit:
         # TODO: use a manager to cache values OR change the way cell pairs works
         rcorr = [r for r in tqdm(Pool().map(_corr_tuple, pair_activities))]
         
-        return np.array(rcorr)
+        return np.array(rcorr)                       
 
-                       
+    def fraction_innervated(self, parameters: pd.DataFrame):
+        """Return the fraction of the post cells innervated by pre.
+
+        parameters describe the pre and post synaptic cell populations to measure
+        the fraction innervated for.
+        {CONN_PARAMETER_DOCSTRING}
+        """
+        out = []
+        for _, row in tqdm.tqdm(parameters.iterrows(), total=len(parameters)):
+            __, post_params = pre_post_params(row)
+            post_cells = self.cells(post_params)
+            connections = self._connections(row)
+            if len({post[0] for post in post_cells}) > 1:
+                raise NotImplementedError(
+                    "For the time being we assume that a given connectivity measurement"
+                    " involves only one pre and one post population. Looks like this assumption"
+                    " is not true for your usecase. Please make a pull request"
+                )
+            innervated_cells = connections.reset_index()['@target_node'].unique()
+            out.append(len(innervated_cells) / len(post_cells))
+        return parameters.assign(**{
+            terms.FRACTION_INNERVATED: out
+        })
+
+
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
 
@@ -593,7 +619,6 @@ class BBPCircuit:
         activity[terms.STIM_ORIENTATION] = self.simulations.drifting_gratings.spikes.repo.simulations.df.set_index('simulation_id').loc[activity['simulation_id'], vissim.ORIENTATION].values
         prefs = activity.set_index(terms.STIM_ORIENTATION).groupby(['neuron_class', 'gid'])['mean_firing_rates_per_second'].idxmax()
         return prefs.loc[cell_ids]
-
 
 
 for methname in BBPCircuit.__dict__:
