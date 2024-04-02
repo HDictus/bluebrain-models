@@ -9,7 +9,6 @@ import bluepysnap as bp
 from bluepysnap.bbp import Cell
 import numpy as np
 import pandas as pd
-import tqdm
 import json
 from analysis_neuro import terms, measurements
 from lazy import lazy
@@ -338,7 +337,7 @@ class BBPCircuit:
         {CONN_PARAMETER_DOCSTRING}
         """
         out = []
-        for _, row in tqdm.tqdm(parameters.iterrows(), total=len(parameters)):
+        for _, row in tqdm(parameters.iterrows(), total=len(parameters)):
             __, post_params = pre_post_params(row)
             post_cells = self.cells(post_params)
             connections = self._connections(row)
