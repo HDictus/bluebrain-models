@@ -10,6 +10,7 @@ from itertools import chain
 import warnings
 from lazy import lazy
 import numpy as np
+import pandas as pd
 
 from bluepysnap.bbp import Cell
 from analysis_neuro import terminology as terms
@@ -40,7 +41,7 @@ CELL_PARAMETERS = {
 class CellFilter:
     """Class for identifying cells which match a set of parameters."""
 
-    def __init__(self, circuit_model):
+    def __init__(self, circuit_model, node_set=None):
         """Initialize.
 
         Arguments:
@@ -58,6 +59,7 @@ class CellFilter:
             terms.GENE_EXPRESSION: self._gene_expression_filter,
             terms.SYNAPSE_CLASS: self._synapse_class_filter,
         }
+        self._node_set = node_set
         for k in self._filters:
             assert (
                 k in CELL_PARAMETERS
@@ -88,9 +90,17 @@ class CellFilter:
                     )
                 )
                 continue
-            if param in self._filters:
+            if param in self._filters and not pd.isna(parameters[param]):
                 translated = self._filters[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated)
+
+        if self._node_set:
+            nodeset = pd.DataFrame(self._circuit.nodes.ids(self._node_set),
+                                   columns=['population', 'node_id'])
+            cell_group = update_intersect_existing(
+                cell_group,
+                {'population': list(nodeset.population.unique()),
+                 'node_id': list(nodeset['node_id'])})
 
         if 'node_id' in cell_group:
             if 'population' not in cell_group:
@@ -207,7 +217,7 @@ class CellFilter:
             subregions = [subregion + "@left" for subregion in subregions] + [
                 subregion + "@right" for subregion in subregions
             ]
-        return {Cell.REGION: subregions}
+        return {Cell.REGION: subregions + [region]}
 
     def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
@@ -222,10 +232,10 @@ class CellFilter:
         Assumes all Sst expressing cells are martinotti cells (MC) or double-bouquet cells (DBCs).
         """
         logger.info("Using incomplete implementation of the gene expression filter.")
-
         gene_mtype = {
             "PV": ["LBC", "SBC", "NBC", "CHC"],
             "Sst": ["MC", "DBC"],
+            "Vip": ["BP", "BTC"]
         }
 
         try:

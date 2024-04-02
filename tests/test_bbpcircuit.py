@@ -284,12 +284,18 @@ class TestOnVISp(TestOnaCircuit):
                 ],
             ],
             ["Sst", ["L23_MC", "L6_MC", "L5_MC", "L4_MC", "L5_DBC", "L6_DBC", "L23_DBC", "L4_DBC"]],
+            ["Vip", ["L23_BP", "L23_BTC", "L4_BP", "L4_BTC", "L5_BP", "L5_BTC", "L6_BP", "L6_BTC"]]
         ),
     )
     def test_gene_expression_filter(self, gene_expression, mtypes):
         assert self.circuit_model.cells(
             {terms.GENE_EXPRESSION: gene_expression}
         ) == set(self.circuit.nodes.ids({"mtype": mtypes}))
+
+    def test_gene_expression_nan(self):
+        assert self.circuit_model.cells(
+            {terms.GENE_EXPRESSION: np.nan}
+        ) == set(self.circuit.nodes.ids())
 
     def test_num_conns(self):
         parameters = {
@@ -434,8 +440,12 @@ class TestOnVISp(TestOnaCircuit):
             [20, 122])
 
     def test_synapse_class_filter(self):
-        self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
-            self.circuit.nodes.ids({'synapse_class': 'INH'})
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
+            set(self.circuit.nodes.ids({'synapse_class': 'INH'}))
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: None}) ==\
+            set(self.circuit.nodes.ids())
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: np.nan}) ==\
+            set(self.circuit.nodes.ids())
 
 
 
@@ -620,6 +630,33 @@ class TestOnProjVisp(TestOnaCircuit):
             rates[terms.FIRING_RATE].sort_values(),
             exp_rates.sort_values())
 
+    def test_fraction_innervated_prob_1(self):
+        parameters = pd.DataFrame({
+            terms.POSTSYNAPTIC + terms.MTYPE: ["PC"],
+            terms.POSTSYNAPTIC + terms.LAYER: ["L2"],
+            terms.REGION: "VISp",
+            terms.PRESYNAPTIC + terms.SYNAPSE_CLASS: "INH",
+            terms.PRESYNAPTIC + terms.LAYER: "L2",
+            #terms.COLUMN_RADIUS: 150
+        })
+        out = self.circuit_model.fraction_innervated(parameters)
+        expected = parameters.copy()
+        expected[terms.FRACTION_INNERVATED] = 0.9833
+        pd.testing.assert_frame_equal(out, expected, atol=1e-3)
+
+    def test_fraction_innervated_projection(self):
+        parameters = pd.DataFrame({
+            terms.PRESYNAPTIC + terms.REGION: "LGd",
+            terms.POSTSYNAPTIC + terms.REGION: "VISp",
+            terms.POSTSYNAPTIC + terms.LAYER: ["L1"],
+            terms.POSTSYNAPTIC + terms.COLUMN_RADIUS: 100
+        })
+        out = self.circuit_model.fraction_innervated(parameters)
+        expected = parameters.copy()
+        ## cells in question are [5262, 185, 3544, 2830, 4743, 728, 3196, 1695, 3095, 2314, 1359, 2143, 1542, 4663, 2991, 3824, 3049, 2808, 5569, 419, 239, 2341, 1807, 3366, 2045, 2884, 1752, 3857, 4171, 4662, 2636, 5516, 964, 3237, 787, 5107, 3432, 5180, 5479, 85, 2489, 2196, 1778, 1482, 4978]
+
+        expected[terms.FRACTION_INNERVATED] = 1.
+        pd.testing.assert_frame_equal(out, expected, atol=1e-3)
 
 def test_finds_atlas_without_CircuitConfig():
     assert BBPCircuit(
