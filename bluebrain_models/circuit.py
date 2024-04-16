@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import json
 from analysis_neuro import terms, measurements
+from analysis_neuro.exceptions import Assumption
 from lazy import lazy
 from tqdm import tqdm
 import pingouin
@@ -277,7 +278,6 @@ class BBPCircuit:
     def _num_conns(self, params: pd.Series):
         conns = self._connections(params)
         return len(conns)
-
     
     # TODO: this should be moved to analysis_neuro as a standalone function
     #  we will need to ensure that the interface for FIRING_RATE
@@ -337,23 +337,71 @@ class BBPCircuit:
         {CONN_PARAMETER_DOCSTRING}
         """
         out = []
+        assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
+            "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
+        # TODO: general method for getting synpop
+        # This is in part faster because we know that the pre cells
+        #   will always be the same.
+        #   need to come up with better approach
+        # e.g. get pre groups, get post groups, get all syns in relevant pops
+        #   then per pre group index syns and groupby post group
+        edges = self._circuit.edges['LGd_neurons__VISp_neurons__chemical_synapse']
+        syns = edges.get(edges.ids(), properties=['@source_node', '@target_node'])
+        tgids = syns['@target_node'].unique()
         for _, row in tqdm(parameters.iterrows(), total=len(parameters)):
             __, post_params = pre_post_params(row)
-            post_cells = self.cells(post_params)
-            connections = self._connections(row)
+            # TODO: this 'edge effect avoidance' should be more central
+            post_cells = self.cells({**post_params, terms.COLUMN_RADIUS: 150})
+            #connections = self._connections(row)
             if len({post[0] for post in post_cells}) > 1:
                 raise NotImplementedError(
                     "For the time being we assume that a given connectivity measurement"
                     " involves only one pre and one post population. Looks like this assumption"
                     " is not true for your usecase. Please make a pull request"
                 )
-            innervated_cells = connections.reset_index()['@target_node'].unique()
-            out.append(len(innervated_cells) / len(post_cells))
+            #innervated_cells = connections.reset_index()['@target_node'].unique()
+            ninnervated = np.isin([p[1] for p in post_cells], tgids).sum()
+            out.append(ninnervated / len(post_cells))
         return parameters.assign(**{
             terms.FRACTION_INNERVATED: out
         })
 
 
+    def _connection_strengths(self, row):
+        warnings.warn(
+            "Assuming the contribution of each connection to total post-synaptic current is proportional to"
+            " the synaptic conductance",
+        Assumption)
+        return self.synapses(row, properties=['conductance']).reset_index().groupby(
+            ['@target_node', '@source_node'])['conductance'].sum()
+
+    def total_excitation(self, parameters):
+        """Total excitatory connection strength from pre population to post cells."""
+        out = []
+        for i, row in tqdm(parameters.iterrows(), total=len(parameters)):
+            tots = self._connection_strengths(row).reset_index().groupby(
+                '@target_node')['conductance'].sum()
+            out.append(pd.DataFrame({
+                **row,
+                terms.TOTAL_EXCITATION: tots.values}))
+        return pd.concat(out)
+    
+    def fraction_excitation_per_connection(self, parameters):
+        out = []
+        for _, row in parameters.iterrows():
+            conns = self._connection_strengths(row)
+            # TODO: some duplication with total_excitation
+            #   any easy way to resolve that? for instance, caching _connection_strengths results?
+            fraction = conns / conns.reset_index().groupby('@target_node')['conductance'].sum()
+            out.append(
+                pd.DataFrame(
+                    {**row,
+                     terms.FRACTION_EXCITATION_PER_CONNECTION: fraction.values}
+                )
+            )
+        (print(out))
+        return pd.concat(out)
+        
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
 

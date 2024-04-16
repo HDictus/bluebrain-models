@@ -448,8 +448,6 @@ class TestOnVISp(TestOnaCircuit):
             set(self.circuit.nodes.ids())
 
 
-
-
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
         "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/OVERSAMPLING1.3/circuit_config.json"
@@ -588,6 +586,7 @@ class TestOnProjVisp(TestOnaCircuit):
     
     circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/lgn/20230917/circuit_config.json"
 
+
     def test_gets_projection_nodes(self):
         # note that this only works because I set the "region" value in the projection nodes
         nodes = self.circuit_model.cells({terms.REGION: "LGd"})
@@ -629,6 +628,12 @@ class TestOnProjVisp(TestOnaCircuit):
         pd.testing.assert_series_equal(
             rates[terms.FIRING_RATE].sort_values(),
             exp_rates.sort_values())
+
+
+class TestOnProjVisp(TestOnaCircuit):
+    
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
+    
 
     def test_fraction_innervated_prob_1(self):
         parameters = pd.DataFrame({

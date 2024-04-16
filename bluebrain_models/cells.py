@@ -217,6 +217,7 @@ class CellFilter:
             subregions = [subregion + "@left" for subregion in subregions] + [
                 subregion + "@right" for subregion in subregions
             ]
+
         return {Cell.REGION: subregions + [region]}
 
     def _mtype_filter(self, params: dict):
