@@ -319,7 +319,8 @@ class BBPCircuit:
     def _rcorr_for_pairs(self, sample):
         # TODO: should go through firing rate for gids or something
         # TODO: should be tested in isolation
-        rates = self.simulations.natural_images.spikes.features.by_gid.df.reset_index()
+        with self.simulations.natural_images as ana:
+            rates = ana.spikes.features.by_gid.df.reset_index()
         rates = rates.set_index(['neuron_class', 'gid', 'simulation_id', 'window'])['mean_firing_rates_per_second'].sort_index()
 
         pair_activities = (
@@ -337,6 +338,7 @@ class BBPCircuit:
         {CONN_PARAMETER_DOCSTRING}
         """
         out = []
+        nsamples = []
         assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
             "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
         # TODO: general method for getting synpop
@@ -362,8 +364,10 @@ class BBPCircuit:
             #innervated_cells = connections.reset_index()['@target_node'].unique()
             ninnervated = np.isin([p[1] for p in post_cells], tgids).sum()
             out.append(ninnervated / len(post_cells))
+            nsamples.append(len(post_cells))
         return parameters.assign(**{
-            terms.FRACTION_INNERVATED: out
+            terms.FRACTION_INNERVATED: out,
+            terms.SAMPLE_SIZE: nsamples
         })
 
 
@@ -377,19 +381,47 @@ class BBPCircuit:
 
     def total_excitation(self, parameters):
         """Total excitatory connection strength from pre population to post cells."""
+        # TODO: reuse code between this and innervation probability
+        assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
+            "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
+        # TODO: general method for getting synpop
+        # This is in part faster because we know that the pre cells
+        #   will always be the same.
+        #   need to come up with better approach
+        # e.g. get pre groups, get post groups, get all syns in relevant pops
+        #   then per pre group index syns and groupby post group
+        edges = self._circuit.edges['LGd_neurons__VISp_neurons__chemical_synapse']
+        syns = edges.get(edges.ids(), properties=['@source_node', '@target_node', 'conductance'])
+        strs = syns.groupby('@target_node')['conductance'].sum()
         out = []
         for i, row in tqdm(parameters.iterrows(), total=len(parameters)):
-            tots = self._connection_strengths(row).reset_index().groupby(
-                '@target_node')['conductance'].sum()
+            __, post_params = pre_post_params(row)
+            # TODO: this 'edge effect avoidance' should be more central
+            post_cells = self.cells({**post_params, terms.COLUMN_RADIUS: 150})
+            tots = strs[[p[1] for p in post_cells if p[1] in strs.index]]
             out.append(pd.DataFrame({
                 **row,
+                terms.CELL_ID: tots.index,
                 terms.TOTAL_EXCITATION: tots.values}))
         return pd.concat(out)
+
+    def relative_excitation(self, parameters):
+        total = self.total_excitation(parameters)
+        relative = total.drop(columns=[terms.TOTAL_EXCITATION])
+        relative[terms.RELATIVE_EXCITATION] = total[terms.TOTAL_EXCITATION] / total[terms.TOTAL_EXCITATION].mean()
+        return relative    
     
     def fraction_excitation_per_connection(self, parameters):
         out = []
-        for _, row in parameters.iterrows():
-            conns = self._connection_strengths(row)
+        assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
+            "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
+        edges = self._circuit.edges['LGd_neurons__VISp_neurons__chemical_synapse']
+        syns = edges.get(edges.ids(), properties=['@source_node', '@target_node', 'conductance'])
+        for _, row in tqdm(parameters.iterrows()):
+            __, post_params = pre_post_params(row)
+            post_cells = self.cells({terms.COLUMN_RADIUS: 100, **post_params})
+            conns = syns[np.isin(syns['@target_node'], [p[1] for p in post_cells])]\
+                .groupby(['@source_node', '@target_node'])['conductance'].sum()
             # TODO: some duplication with total_excitation
             #   any easy way to resolve that? for instance, caching _connection_strengths results?
             fraction = conns / conns.reset_index().groupby('@target_node')['conductance'].sum()
@@ -399,7 +431,6 @@ class BBPCircuit:
                      terms.FRACTION_EXCITATION_PER_CONNECTION: fraction.values}
                 )
             )
-        (print(out))
         return pd.concat(out)
         
     def connection_probability(self, parameters: pd.DataFrame):
@@ -480,6 +511,7 @@ class BBPCircuit:
            psp amplitude
         """
         out = []
+        # TODO: alongside all the others, get whole connectome then index
         for i, row in parameters.iterrows():
             synapses = self.synapses(row, properties=['conductance'])
             conductances = synapses.reset_index().groupby(
@@ -489,7 +521,9 @@ class BBPCircuit:
                 pair_gids = pd.MultiIndex.from_tuples(
                     [(pre[1], post[1]) for pre, post in pairs],
                     names=['@source_node', '@target_node'])
-                conductances[pair_gids.difference(conductances.index)] = 0
+                conductances = pd.concat([
+                    conductances,
+                    pd.Series(0, index=pair_gids.difference(conductances.index))])
 
             pre = conductances.index.get_level_values(0)
             post = conductances.index.get_level_values(1)
@@ -618,11 +652,12 @@ class BBPCircuit:
             orientations = dataframe[terms.STIM_ORIENTATION]
             return np.abs(np.sum(rates * np.exp(2 * 1j * np.deg2rad(orientations))) / np.sum(rates))
         # TODO: we can make firing rate more efficient like this too
-        activity = self.simulations.drifting_gratings.spikes.features.by_gid.df.reset_index()
-        activity = activity.etl.q({"window": "stimulus"})
+        with self.simulations.drifting_gratings as analyzer:
+            activity = analyzer.spikes.features.by_gid.df.reset_index()
+            activity = activity.etl.q({"window": "stimulus"})
+            sims = analyzer.spikes.repo.simulations.df
+            self.simulations._add_attrs_to_df(analyzer, sims)
 
-        sims = self.simulations.drifting_gratings.spikes.repo.simulations.df
-        self.simulations._add_attrs_to_df(self.simulations.drifting_gratings, sims)
         parameterized_simulations = pd.DataFrame({
             'simulation_id': sims.simulation_id,
             terms.STIM_ORIENTATION: sims[vissim.ORIENTATION],
@@ -631,34 +666,28 @@ class BBPCircuit:
         }).set_index('simulation_id')
         activity[parameterized_simulations.columns] = parameterized_simulations.loc[activity.simulation_id].values
         activity[terms.FIRING_RATE] = activity['mean_firing_rates_per_second']
+        tf = activity.set_index(terms.TEMPORAL_FREQUENCY).groupby('gid')[terms.FIRING_RATE].idxmax()
+        activity = activity.set_index([terms.CELL_ID, terms.TEMPORAL_FREQUENCY]).loc[list(tf.items())].reset_index()
+        activity = activity.groupby(['neuron_class', 'gid', terms.STIM_ORIENTATION])[terms.FIRING_RATE].mean().reset_index()
+        
+        activity['scaled'] = activity[terms.FIRING_RATE] * np.exp(
+            2 * 1j * np.deg2rad(activity[terms.STIM_ORIENTATION]))
+        grp_by_gid = activity.groupby(['neuron_class', 'gid'])
+        # TODO: this should be cached somewhere.
+        #   can we build that caching into orientation_selectivity in analysis-neuro?
+        #   maybe some sort of aspect-oriented solution?
+        osi = (grp_by_gid['scaled'].sum() / grp_by_gid[terms.FIRING_RATE].sum()).abs()
         # TODO: handle case with overlapping population queries
-        cell_ids = self.cell_ids(parameters)
-        cell_ids['cellid'] = [gid[1] for gid in cell_ids[terms.CELL_ID]]
-        cell_ids['pop'] = [gid[0] for gid in cell_ids[terms.CELL_ID]]
-        cell_ids = cell_ids.set_index(['pop', 'cellid'])
-
-
-        # TODO: no repetitions now, but we will need to test this case
-        print("indexing cells")
-        cell_columns = [c for c in cell_ids.columns if c not in activity]
-        # TODO: will break with non-uniques
-
-        simids = [(pop, id_) for pop, id_ in activity[['neuron_class', 'gid']].values]
-        try:
-            activity[cell_columns] = cell_ids.loc[simids, cell_columns].values
-        except ValueError:
-            import pdb; pdb.set_trace()
-        #cell_ids = cell_ids.set_index(parameters.columns)
-        print("grouping")
-        max_tf = activity.set_index(terms.TEMPORAL_FREQUENCY).groupby([terms.CELL_ID])[terms.FIRING_RATE].idxmax()
-
-        activity = activity.set_index([terms.CELL_ID, terms.TEMPORAL_FREQUENCY]).loc[
-            list(max_tf.items())].reset_index()
-
-        osi = activity.groupby(list(parameters.columns) + [terms.CELL_ID]).apply(_calculate_osi)
-        data = pd.DataFrame({
-            terms.ORIENTATION_SELECTIVITY: osi}).reset_index()
-        return data
+        print(osi)
+        out = []
+        for i, params in parameters.iterrows():
+            cell_ids = pd.MultiIndex.from_tuples(self.cells(params), names=['neuron_class', 'gid'])
+            cells_osi = osi.loc[cell_ids.intersection(osi.index)]
+            out.append(pd.DataFrame({
+                terms.CELL_ID: [tuple(i) for i in cells_osi.index],
+                terms.ORIENTATION_SELECTIVITY: cells_osi.values,
+                **params}))
+        return pd.concat(out)
 
     def _pref_orientation_for_cells(self, cell_ids):
         activity = self.simulations.drifting_gratings.spikes.features.by_gid.df.reset_index()
