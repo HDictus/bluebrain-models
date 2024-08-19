@@ -12,6 +12,7 @@ from lazy import lazy
 import numpy as np
 import pandas as pd
 
+from bluepysnap import exceptions
 from bluepysnap.bbp import Cell
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
@@ -224,6 +225,15 @@ class CellFilter:
         """Return cells corresponding to the mtype parameter in params."""
         return {Cell.MTYPE: list(resolve(params[terms.MTYPE]))}
 
+    @property
+    def mclasses(self):
+        try:
+            return concat_populations(
+                self._circuit.nodes.get,
+                properties=['mclass'])['mclass'].unique()
+        except exceptions.BluePySnapError:
+            return None
+    
     def _gene_expression_filter(self, params: dict):
         """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
 
@@ -232,6 +242,14 @@ class CellFilter:
         Assumes all PV expressing cells are either basket (LBC, SBC, NBC) or chandelier (ChC) cells.
         Assumes all Sst expressing cells are martinotti cells (MC) or double-bouquet cells (DBCs).
         """
+
+        mclasses = self.mclasses
+        # TODO: add unit test
+        if mclasses is not None:
+            ge = params[terms.GENE_EXPRESSION]
+            if ge == 'PV':
+                ge = 'Pvalb'
+            return {'mclass': [mc for mc in mclasses if ge in mc]}
         logger.info("Using incomplete implementation of the gene expression filter.")
         gene_mtype = {
             "PV": ["LBC", "SBC", "NBC", "CHC"],

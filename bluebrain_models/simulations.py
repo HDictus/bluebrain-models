@@ -1,4 +1,7 @@
 """Methods for finding simulations and extracting results from them."""
+
+# TODO: completely revamp this. Use blueetl only for getting spikes.
+#  for all else, calculate yoursefl.
 from pathlib import Path
 
 import json
@@ -99,6 +102,21 @@ class SimFilter:
         # TODO: actually, better to just use cache path
         analyzer.config_path = config_path
         return analyzer
+
+    @lazy
+    def circular_gratings(self):
+        # TODO: code duplication - can go in a method
+        config_path = self._analysis_config_path('circular-gratings')
+        analyzer = MultiAnalyzer.from_config(
+            json.loads(config_path.read_text('utf-8')),
+            config_path.parent / 'cache'
+        )
+        analyzer.spikes.calculate_features()
+        # TODO: this also ought to be put in one place to ensure that all generated
+        #  campaigns have a config path
+        # TODO: actually, better to just use cache path
+        analyzer.config_path = config_path
+        return analyzer
     
     def _choose_campaign(self, parameters):
         """Choose the appropriate simulation campaign and window for the provided parameters."""
@@ -106,11 +124,14 @@ class SimFilter:
         if terms.VISUAL_STIMULUS in parameters:
             if parameters[terms.VISUAL_STIMULUS] == 'sinusoidal grating':
                 return self.drifting_gratings, 'stimulus'
+            if parameters[terms.VISUAL_STIMULUS] == 'circular-grating':
+                return self.circular_gratings, 'stimulus'
         if terms.STIMULUS in parameters:
             if parameters[terms.STIMULUS] == 'natural-images':
                 return self.natural_images, self.natural_images.spikes.repo.windows.df['window']
         raise NotImplementedError(f"No campaign registered for {parameters}.")
-
+        
+    
     def __call__(self, parameters: dict):
         """Retrieve a dataframe of features for simulations matching parameters."""
         analyzer, window = self._choose_campaign(parameters)

@@ -301,9 +301,9 @@ class BBPCircuit:
             # TODO: should we use pairs or not?
             pairs = self.pairs(row)
             # TODO: parameterize ssize
-            #sampled_idx = np.random.choice(np.arange(len(pairs)), size=1500, replace=False)
-            #sample = [pairs[i] for i in sampled_idx]
-            sample = pairs
+            sampled_idx = np.random.choice(np.arange(len(pairs)), size=1500, replace=False)
+            sample = [pairs[i] for i in sampled_idx]
+            #sample = pairs
             rcorr = self._rcorr_for_pairs(sample)
             gidsonly = [(pre[1], post[1]) for pre, post in sample]
             ind = pd.MultiIndex.from_tuples(gidsonly, names=[
@@ -326,7 +326,8 @@ class BBPCircuit:
         pair_activities = (
             (rates, pre, post) for pre, post in sample)
         # TODO: use a manager to cache values OR change the way cell pairs works
-        rcorr = [r for r in tqdm(Pool().map(_corr_tuple, pair_activities))]
+        npairs = len(sample)
+        rcorr = [r for r in tqdm(Pool().imap(_corr_tuple, pair_activities, chunksize=npairs//100), total=npairs)]
         
         return np.array(rcorr)                       
 
@@ -511,6 +512,8 @@ class BBPCircuit:
            psp amplitude
         """
         out = []
+        # TODO: we can have psp calibration output a dataframe of PSP_CONDUCTANCE_RATIO for each pathway
+        #   we could use that here to have some accuracy
         # TODO: alongside all the others, get whole connectome then index
         for i, row in parameters.iterrows():
             synapses = self.synapses(row, properties=['conductance'])
@@ -646,6 +649,7 @@ class BBPCircuit:
         the orientations compared to establish selectivity.
         """
         # TODO: setup more isolated tests and benchmarks
+        # TODO: use the method in analysis-neuro instead, wtf.
         # measure orientation selectivity based on firing rate
         def _calculate_osi(dataframe):
             rates = dataframe[terms.FIRING_RATE]
