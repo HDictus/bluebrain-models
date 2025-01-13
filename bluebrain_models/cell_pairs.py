@@ -102,7 +102,8 @@ class CellPairFilter:
         parameters: pd.Series
     ):
         cell_id_pairs = list(cell_id_pairs)
-        rcorr = self._circuit_model._rcorr_for_pairs(cell_id_pairs)
+        cell_pairs_idx = pd.MultiIndex.from_tuples([(s[1], t[1]) for s, t in cell_id_pairs])
+        rcorr = self._circuit_model._rcorr_for_pairs(cell_pairs_idx)
         
 
         if (
@@ -139,9 +140,9 @@ class CellPairFilter:
     ):
         cell_id_pairs = list(cell_id_pairs)
         pre_prefs = self._circuit_model._pref_orientation_for_cells(
-            [pre for pre, post in cell_id_pairs])
+            [pre[1] for pre, post in cell_id_pairs])
         post_prefs = self._circuit_model._pref_orientation_for_cells(
-            [post for pre, post in cell_id_pairs])
+            [post[1] for pre, post in cell_id_pairs])
         diff = _angle_diffs(pre_prefs.values, post_prefs.values)
         
 

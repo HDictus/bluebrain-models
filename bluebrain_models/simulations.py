@@ -10,6 +10,7 @@ import pandas as pd
 import numpy as np
 from analysis_neuro import terms
 from vision_analyses import terms as vissim
+from vision_analyses import stimulus_io
 from blueetl.analysis import MultiAnalyzer
 import multiprocessing
 # try https://github.com/bukson/nancorrmp
@@ -25,7 +26,6 @@ def _corr_column(input_tuple):
     dataframe, column = input_tuple
     corr = np.corrcoef(dataframe.values, dataframe[column].values)
     return corr
-
 
 class SimFilter:
     """Find simulations according to parameters."""
@@ -55,7 +55,7 @@ class SimFilter:
             terms.START_TIME: ignore_param,
             terms.END_TIME: ignore_param,
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
-            terms.TEMPORAL_FREQUENCY: self._stim_tf_filter
+            terms.TEMPORAL_FREQUENCY: self._stim_tf_filter,
         }
 
         self._circuit_model = circuit_model
@@ -71,6 +71,54 @@ class SimFilter:
                 name,
                 self.sims_path / name / 'etl' / 'config.json'))
 
+    def _choose_analyzer(self, name):
+        config_path = self._analysis_config_path(name)
+        analyzer = MultiAnalyzer.from_config(
+            json.loads(config_path.read_text('utf-8')),
+            config_path.parent / 'cache'
+        )
+        analyzer.config_path = config_path
+        return analyzer
+
+
+    def spikes(self, campaign_name, include_sim_data=True):
+        simulations = self.sims(campaign_name).set_index('simulation_id')
+        with self._choose_analyzer(campaign_name) as analyzer:
+            spikes = analyzer.spikes.repo.spikes.df.copy()
+            if not include_sim_data:
+                return spikes
+            spikes[simulations.columns] = simulations.loc[spikes['simulation_id']].values
+            windows = analyzer.spikes.repo.windows.df
+            # TODO: wtf
+            spikes['duration'] = windows.groupby('window')['duration'].mean().loc[spikes['window']].values
+            return spikes
+
+    def sims(self, campaign_name):
+        with self._choose_analyzer(campaign_name) as analyzer:
+            simulations = analyzer.spikes.repo.simulations.df
+            self._add_attrs_to_df(analyzer, simulations)
+            stimuli = []
+            for sim, properties in simulations.iterrows():
+                stimulus = properties[vissim.VISUAL_STIMULUS]
+                if stimulus.endswith('.npy'):
+                    stim_properties = stimulus_io.load_stimulus(Path(stimulus).parent)
+                    stimuli.append(stim_properties)
+            if len(stimuli) > 0:
+                stimuli = pd.DataFrame(stimuli)
+                simulations[stimuli.columns] = stimuli
+            return simulations #_translate_sim_params(simulations)
+
+    def firing_rate(self, campaign_name):
+        spikes = self.spikes(campaign_name)
+        nspikes = spikes.groupby(['window', 'neuron_class', 'gid', 'simulation_id'])['time'].count()
+        dur = spikes.groupby(['window'])['duration'].mean()
+        nspikes /= dur / 1000 # ms to s
+        nspikes.name = terms.FIRING_RATE
+        rate_df = nspikes.reset_index()
+        sims = self.sims(campaign_name).set_index('simulation_id')
+        rate_df[sims.columns] = sims.loc[rate_df['simulation_id']].values
+        return rate_df
+        
     @lazy
     def drifting_gratings(self):
         """Campaign in which a video of drifting gratings is presented to the subject.
@@ -84,7 +132,7 @@ class SimFilter:
             json.loads(config_path.read_text('utf-8')),
             config_path.parent / 'cache'
         )
-        analyzer.spikes.calculate_features()
+        # analyzer.spikes.calculate_features()
         analyzer.config_path = config_path
         return analyzer
     
@@ -96,7 +144,7 @@ class SimFilter:
             json.loads(config_path.read_text('utf-8')),
             config_path.parent / 'cache'
         )
-        analyzer.spikes.calculate_features()
+        #analyzer.spikes.calculate_features()
         # TODO: this also ought to be put in one place to ensure that all generated
         #  campaigns have a config path
         # TODO: actually, better to just use cache path
@@ -134,24 +182,13 @@ class SimFilter:
     
     def __call__(self, parameters: dict):
         """Retrieve a dataframe of features for simulations matching parameters."""
-        analyzer, window = self._choose_campaign(parameters)
-        simulations = analyzer.spikes.repo.simulations.df
-        self._add_attrs_to_df(analyzer, simulations)
-        sim_ids = set(simulations.simulation_id)
-        for param, _ in parameters.items():
+        sims = self.sims(parameters[terms.VISUAL_STIMULUS])
+        simids = sims['simulation_id'].unique()
+        for param in parameters.keys():
             if param in self._filters:
-                filtered_sim_ids = self._filters[param](simulations, parameters)
-                sim_ids = sim_ids.intersection(set(filtered_sim_ids.values))
-        features = analyzer.spikes.features.by_gid.df.reset_index()\
-            .rename(columns={'neuron_class': 'population'})
-        selected = features.etl.q({
-            'simulation_id': sim_ids,
-            'window': window})
-        if vissim.DRIFT_SPEED in selected:
-            selected[terms.TEMPORAL_FREQUENCY] =\
-                selected[vissim.DRIFT_SPEED]\
-                * selected[vissim.SPATIAL_FREQUENCY] * 1000
-        return selected.rename({vissim.ORIENTATION: terms.STIM_ORIENTATION})
+                newsimids = self._filters[param](sims, parameters)
+                simids = np.intersect1d(simids, newsimids)
+        return simids
 
     def _add_attrs_to_df(self, analyzer, simulations_df):
         ana_config = json.loads(analyzer.config_path.read_text())
@@ -169,3 +206,26 @@ class SimFilter:
         drift_speed = params[terms.TEMPORAL_FREQUENCY] / simulations[vissim.SPATIAL_FREQUENCY]
         return simulations[simulations[vissim.DRIFT_SPEED] * 1000 == drift_speed]\
             .simulation_id
+
+    def _stim_radius_filter(self, simulations, params):
+        stim = simulations[[vissim.VISUAL_STIMULUS, 'simulation_id']]
+        sim_ids = []
+        for stimulus, simid in stim.values:
+            assert stimulus.endswith('npy')
+            path = Path(stimulus)
+            metadata = json.loads((path.parent / 'metadata.json').read_text())
+            print(metadata["radius of stimulus center (degrees)"])
+            if metadata["radius of stimulus center (degrees)"] == params[terms.STIMULUS_RADIUS]:
+                sim_ids.append(simid)
+        return pd.Series(sim_ids)
+                
+
+
+#def _translate_sim_params(simulations):
+#    new_sims = simulations.copy()
+#    for param, getter in {
+#            terms.TEMPORAL_FREQUENCY: lambda df: df[vissim.DRIFT_SPEED] * df[vissim.SPATIAL_FREQUENCY] * 1000,
+#            terms.STIM_ORIENTATION: lambda df: df[vissim.ORIENTATION]
+#    }:
+#        new_sims[param] = getter(new_sims)
+#    return new_sims
