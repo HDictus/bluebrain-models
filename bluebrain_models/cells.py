@@ -75,10 +75,10 @@ class CellFilter:
     def _atlas(self):
         return self._circuit_model.atlas
 
-    def __call__(self, parameters: dict):
+    def __call__(self, parameters: dict, use_cache=True):
         """Retrieve the cell ids corresponding to parameters."""
         identifier = tuple((k, v) for k, v in parameters.items() if k in CELL_PARAMETERS)
-        if identifier in self._cell_groups:
+        if use_cache and identifier in self._cell_groups:
             return self._cell_groups[identifier]
         cell_group = {}
         for param in parameters.keys():
@@ -156,7 +156,15 @@ class CellFilter:
         positions = concat_populations(
             self._circuit.nodes.get,
             neurons, properties=["x", "y", "z"])
-        center = positions.mean(axis=0)
+        if 'center_x' in param:
+            center = pd.Series(
+                [param['center_x'],
+                 param['center_y'],
+                 param['center_z']],
+                index=['x', 'y', 'z']
+            )
+        else:
+            center = positions.mean(axis=0)
         # pylint: disable=protected-access
         if self._atlas is None:
             direction_vector = np.array([0, 1, 0])
@@ -177,7 +185,7 @@ class CellFilter:
             raise NotImplementedError(
                 "column spans multiple node populations. We don't know how to handle this."
                 "Please make a pull request to handle this")
-        query = {'node_id': ids.get_level_values(1),
+        query = {'node_id': list(ids.get_level_values(1)),
                  'population': populations[0]}
         self._columns[column_id] = query
         return query

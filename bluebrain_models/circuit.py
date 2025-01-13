@@ -74,7 +74,10 @@ _PSP_CONDUCTANCE_RATIO = 1 # ratio used to estimate psp amplitude from conductan
 
 def _corr_tuple(tuple_args):
     activity_df, pre, post = tuple_args
-    arr1, arr2 = activity_df.loc[pre], activity_df.loc[post]
+    try:
+        arr1, arr2 = activity_df.loc[pre], activity_df.loc[post]
+    except KeyError:
+        return np.nan
     return np.corrcoef(arr1, arr2)[0, 1]
 
 # i know, we gotta split it up
@@ -300,36 +303,48 @@ class BBPCircuit:
         for i, row in parameters.iterrows():
             # TODO: should we use pairs or not?
             pairs = self.pairs(row)
-            # TODO: parameterize ssize
-            sampled_idx = np.random.choice(np.arange(len(pairs)), size=1500, replace=False)
-            sample = [pairs[i] for i in sampled_idx]
-            #sample = pairs
-            rcorr = self._rcorr_for_pairs(sample)
+            # TODO: allow sampling to work across multiple measurement types
+            #sampled_idx = np.random.choice(np.arange(len(pairs)), size=1500, replace=False)
+            #sample = [pairs[i] for i in sampled_idx]
+            sample = pairs
+
             gidsonly = [(pre[1], post[1]) for pre, post in sample]
             ind = pd.MultiIndex.from_tuples(gidsonly, names=[
                 terms.PRESYNAPTIC + terms.CELL_ID,
                 terms.POSTSYNAPTIC + terms.CELL_ID])
+            rcorr = self._rcorr_for_pairs(ind)
             df = pd.DataFrame(
                 {terms.RESPONSE_CORRELATION: rcorr,
-                 **row}, index=ind)
+                 **row}, index=rcorr.index)
             out.append(df)
 
         return pd.concat(out)
 
-    def _rcorr_for_pairs(self, sample):
+    def _rcorr_for_pairs(self, sample_idx):
         # TODO: should go through firing rate for gids or something
         # TODO: should be tested in isolation
-        with self.simulations.natural_images as ana:
-            rates = ana.spikes.features.by_gid.df.reset_index()
-        rates = rates.set_index(['neuron_class', 'gid', 'simulation_id', 'window'])['mean_firing_rates_per_second'].sort_index()
+        if not hasattr(self, "_rcorr_cache"):
+            self._rcorr_cache = pd.Series(
+                [], dtype=np.float32,
+                index=pd.MultiIndex.from_tuples([], names=['sgid', 'tgid']))
+        cached = self._rcorr_cache[self._rcorr_cache.index.intersection(sample_idx)]
+        uncached_idx = sample_idx.difference(cached.index)
+        if len(uncached_idx) == 0:
+            return cached
 
+        spikes = self.simulations.spikes('natural-images', include_sim_data=False)
+        spikes = spikes.etl.q({'gid': [g for s, t in uncached_idx.values for g in (s, t)]})
+        # TODO: with pop
+        rates = spikes.groupby(['gid', 'simulation_id', 'window'])['time'].count().sort_index()
+        #rates = rates.set_index(['neuron_class', 'gid', 'simulation_id', 'window'])['mean_firing_rates_per_second'].sort_index()
         pair_activities = (
-            (rates, pre, post) for pre, post in sample)
+            (rates, pre, post) for pre, post in uncached_idx.values)
         # TODO: use a manager to cache values OR change the way cell pairs works
-        npairs = len(sample)
+        npairs = len(uncached_idx)
+
         rcorr = [r for r in tqdm(Pool().imap(_corr_tuple, pair_activities, chunksize=npairs//100), total=npairs)]
-        
-        return np.array(rcorr)                       
+        self._rcorr_cache = pd.concat([self._rcorr_cache, pd.Series(rcorr, index=uncached_idx)])
+        return self._rcorr_cache[sample_idx]
 
     def fraction_innervated(self, parameters: pd.DataFrame):
         """Return the fraction of the post cells innervated by pre.
@@ -515,11 +530,14 @@ class BBPCircuit:
         # TODO: we can have psp calibration output a dataframe of PSP_CONDUCTANCE_RATIO for each pathway
         #   we could use that here to have some accuracy
         # TODO: alongside all the others, get whole connectome then index
-        for i, row in parameters.iterrows():
+        for i, row in tqdm(parameters.iterrows(), total=len(parameters)):
+            print("retrieving synapses")
             synapses = self.synapses(row, properties=['conductance'])
+            print("combining conductances")
             conductances = synapses.reset_index().groupby(
                 ['@source_node', '@target_node'])['conductance'].sum()
             if row[terms.INCLUDE_UNCONNECTED]:
+                print("inserting unconnected")
                 pairs = self.pairs(row)
                 pair_gids = pd.MultiIndex.from_tuples(
                     [(pre[1], post[1]) for pre, post in pairs],
@@ -619,26 +637,25 @@ class BBPCircuit:
         Returns a DataFrame with the parameters, ids for trials and cells
         """
         out = []
-        for _, row in parameters.iterrows():
-            cells = self.cells(row)
-            activity = self.simulations(row).set_index(['population', 'gid'])
-            cells_in = activity.index.intersection(cells)
-            if len(cells_in) == 0:
-                continue
-            rates = activity.loc[cells_in, ['simulation_id', 'mean_firing_rates_per_second', 'window']]
-            # TODO: tuples break stuff. We should use custom dtypes or intervals instead
-            data_dict = {
-                **row,
-                terms.CELL_ID: [tuple(c) for c in rates.index],
-                terms.TRIAL_ID: rates['simulation_id'].values,
-                terms.FIRING_RATE: rates['mean_firing_rates_per_second'].values,
-                # TODO: lmao stupid
-                'stim_id': [(sid, stid) for sid, stid in zip(rates.simulation_id, rates.window)]}
-            for k, v in data_dict.items():
-                if isinstance(v, tuple):
-                    data_dict[k] = [v for _ in data_dict[terms.FIRING_RATE]]
-            out.append(pd.DataFrame(data_dict))
-        return pd.concat(out).reset_index(drop=True)
+        for i, params in parameters.iterrows():
+            spikes = self.simulations.spikes(params)
+            cells = self.cells(params)
+            alltrials = spikes[terms.TRIAL_ID].unique()
+            rates = pd.Series(
+                0,
+                index=pd.MultiIndex.from_product(
+                    [cells, alltrials],
+                    names=(terms.CELL_ID, terms.TRIAL_ID))
+            )
+            rates.name = terms.FIRING_RATE
+            spikes = spikes.etl.q({terms.CELL_ID: cells})
+            grouped_by_cell = spikes.groupby([terms.CELL_ID, terms.TRIAL_ID])
+            nspikes = grouped_by_cell['time'].count()
+            spike_rates = (nspikes / grouped_by_cell['duration'].mean())
+            rates[spike_rates.index] = spike_rates
+            params = {k: [v] * len(rates) for k, v in params.items()}
+            out.append(rates.reset_index().assign(**params))
+        return pd.concat(out)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):
         """Measure the orientation selectivity index of cells wrt. a stimulus.
@@ -648,57 +665,18 @@ class BBPCircuit:
         for orientation selectivity, stimulus orientation must be tuples indicating
         the orientations compared to establish selectivity.
         """
-        # TODO: setup more isolated tests and benchmarks
-        # TODO: use the method in analysis-neuro instead, wtf.
-        # measure orientation selectivity based on firing rate
-        def _calculate_osi(dataframe):
-            rates = dataframe[terms.FIRING_RATE]
-            orientations = dataframe[terms.STIM_ORIENTATION]
-            return np.abs(np.sum(rates * np.exp(2 * 1j * np.deg2rad(orientations))) / np.sum(rates))
-        # TODO: we can make firing rate more efficient like this too
-        with self.simulations.drifting_gratings as analyzer:
-            activity = analyzer.spikes.features.by_gid.df.reset_index()
-            activity = activity.etl.q({"window": "stimulus"})
-            sims = analyzer.spikes.repo.simulations.df
-            self.simulations._add_attrs_to_df(analyzer, sims)
+        return measurements.orientation_selectivity(self, parameters, terms.FIRING_RATE)
 
-        parameterized_simulations = pd.DataFrame({
-            'simulation_id': sims.simulation_id,
-            terms.STIM_ORIENTATION: sims[vissim.ORIENTATION],
-            terms.TEMPORAL_FREQUENCY: sims[vissim.DRIFT_SPEED] *sims[vissim.SPATIAL_FREQUENCY] * 1000,
-            terms.SPATIAL_FREQUENCY: sims[vissim.SPATIAL_FREQUENCY],
-        }).set_index('simulation_id')
-        activity[parameterized_simulations.columns] = parameterized_simulations.loc[activity.simulation_id].values
-        activity[terms.FIRING_RATE] = activity['mean_firing_rates_per_second']
-        tf = activity.set_index(terms.TEMPORAL_FREQUENCY).groupby('gid')[terms.FIRING_RATE].idxmax()
-        activity = activity.set_index([terms.CELL_ID, terms.TEMPORAL_FREQUENCY]).loc[list(tf.items())].reset_index()
-        activity = activity.groupby(['neuron_class', 'gid', terms.STIM_ORIENTATION])[terms.FIRING_RATE].mean().reset_index()
-        
-        activity['scaled'] = activity[terms.FIRING_RATE] * np.exp(
-            2 * 1j * np.deg2rad(activity[terms.STIM_ORIENTATION]))
-        grp_by_gid = activity.groupby(['neuron_class', 'gid'])
-        # TODO: this should be cached somewhere.
-        #   can we build that caching into orientation_selectivity in analysis-neuro?
-        #   maybe some sort of aspect-oriented solution?
-        osi = (grp_by_gid['scaled'].sum() / grp_by_gid[terms.FIRING_RATE].sum()).abs()
-        # TODO: handle case with overlapping population queries
-        print(osi)
-        out = []
-        for i, params in parameters.iterrows():
-            cell_ids = pd.MultiIndex.from_tuples(self.cells(params), names=['neuron_class', 'gid'])
-            cells_osi = osi.loc[cell_ids.intersection(osi.index)]
-            out.append(pd.DataFrame({
-                terms.CELL_ID: [tuple(i) for i in cells_osi.index],
-                terms.ORIENTATION_SELECTIVITY: cells_osi.values,
-                **params}))
-        return pd.concat(out)
-
+    @lazy
+    def _pref_ori(self):
+        activity = self.simulations.firing_rate('drifting-gratings')
+        activity = activity.etl.q({"window": "stimulus"})
+        activity[terms.STIM_ORIENTATION] = self.simulations.sims('drifting-gratings').loc[activity['simulation_id'], vissim.ORIENTATION].values
+        prefs = activity.set_index(terms.STIM_ORIENTATION).groupby(['gid'])[terms.FIRING_RATE].idxmax()
+        return prefs
+    
     def _pref_orientation_for_cells(self, cell_ids):
-        activity = self.simulations.drifting_gratings.spikes.features.by_gid.df.reset_index()
-        activity = activity.etl.q({"window": "stimulus", 'gid': [id_[1] for id_ in cell_ids]})
-        activity[terms.STIM_ORIENTATION] = self.simulations.drifting_gratings.spikes.repo.simulations.df.set_index('simulation_id').loc[activity['simulation_id'], vissim.ORIENTATION].values
-        prefs = activity.set_index(terms.STIM_ORIENTATION).groupby(['neuron_class', 'gid'])['mean_firing_rates_per_second'].idxmax()
-        return prefs.loc[cell_ids]
+        return self._pref_ori.reindex(cell_ids, fill_value=np.nan)
 
 
 for methname in BBPCircuit.__dict__:
