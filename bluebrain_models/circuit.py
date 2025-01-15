@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Iterable, Tuple
 from multiprocessing import Pool
 # pylint: disable=unused-import
-import blueetl
 import bluepysnap as bp
 from bluepysnap.bbp import Cell
 import numpy as np
@@ -14,9 +13,7 @@ from analysis_neuro import terms, measurements
 from analysis_neuro.exceptions import Assumption
 from lazy import lazy
 from tqdm import tqdm
-import pingouin
-from vision_analyses import terms as vissim
-from bluebrain_models.features import firing_rates_to_OSI
+from bluebrain_models.features import firing_rates_to_OSI # TODO: not this
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
 from bluebrain_models.cell_pairs import CellPairFilter, PAIR_PARAMS
@@ -629,34 +626,6 @@ class BBPCircuit:
             ]
         )
 
-    def firing_rate(self, parameters):
-        """Measure the firing rates of cells.
-
-        {SIM_PARAMS_DOCSTRING}
-
-        Returns a DataFrame with the parameters, ids for trials and cells
-        """
-        out = []
-        for i, params in parameters.iterrows():
-            spikes = self.simulations.spikes(params)
-            cells = self.cells(params)
-            alltrials = spikes[terms.TRIAL_ID].unique()
-            rates = pd.Series(
-                0,
-                index=pd.MultiIndex.from_product(
-                    [cells, alltrials],
-                    names=(terms.CELL_ID, terms.TRIAL_ID))
-            )
-            rates.name = terms.FIRING_RATE
-            spikes = spikes.etl.q({terms.CELL_ID: cells})
-            grouped_by_cell = spikes.groupby([terms.CELL_ID, terms.TRIAL_ID])
-            nspikes = grouped_by_cell['time'].count()
-            spike_rates = (nspikes / grouped_by_cell['duration'].mean())
-            rates[spike_rates.index] = spike_rates
-            params = {k: [v] * len(rates) for k, v in params.items()}
-            out.append(rates.reset_index().assign(**params))
-        return pd.concat(out)
-
     def orientation_selectivity(self, parameters: pd.DataFrame):
         """Measure the orientation selectivity index of cells wrt. a stimulus.
 
@@ -665,6 +634,10 @@ class BBPCircuit:
         for orientation selectivity, stimulus orientation must be tuples indicating
         the orientations compared to establish selectivity.
         """
+        # We currently don't have the resources to re-compute the spiking inputs
+        #  re-use existing simulations
+        spikes = self.simulations.spikes(parameters)
+        spike_counts = spikes.groupby([an.terms.CELL_ID, an.terms.STIM_ORIENTATION, an.terms.])
         return measurements.orientation_selectivity(self, parameters, terms.FIRING_RATE)
 
     @lazy

@@ -9,9 +9,6 @@ from lazy import lazy
 import pandas as pd
 import numpy as np
 from analysis_neuro import terms
-from vision_analyses import terms as vissim
-from vision_analyses import stimulus_io
-from blueetl.analysis import MultiAnalyzer
 import multiprocessing
 # try https://github.com/bukson/nancorrmp
 
