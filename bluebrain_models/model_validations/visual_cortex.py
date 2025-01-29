@@ -5,8 +5,8 @@ from bluebrain_models import BBPCircuit
 
 models = [
     BBPCircuit(
-        "/run/user/1000/gvfs/smb-share:server=sv-nas1.rcp.epfl.ch,share=lnmc/BBP/students/dictus/VISp/sonata/circuit_config.json",
-        "VISp2023",
+        "/work/lnmc/visual_cortex/VISp/sonata/circuit_config.json",
+        "VISp2024-NEURON",
     )
 ]
 

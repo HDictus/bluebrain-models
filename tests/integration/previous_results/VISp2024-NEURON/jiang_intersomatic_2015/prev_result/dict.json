@@ -1,0 +1,7 @@
+{
+    "Introduction": "\n    We compare intersomatic distances observed for L5 pyramidal cells sampled\n    in Jiang's paper (supplementary material, fig S13 B) to validate the\n    assumption in jiang_connprob_2015 that a column size of 75 um accurately\n    recreates the distance profiles of their study.\n    ",
+    "measurements": "measurements.csv",
+    "stats": "No statistical tests performed",
+    "verdict": "No verdict rendered",
+    "figures": "figures.png"
+}

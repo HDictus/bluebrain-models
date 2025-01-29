@@ -9,6 +9,8 @@ from lazy import lazy
 import pandas as pd
 import numpy as np
 from analysis_neuro import terms
+from blueetl.analysis import MultiAnalyzer
+from vision_analyses import terms as vissim
 import multiprocessing
 # try https://github.com/bukson/nancorrmp
 
@@ -54,7 +56,7 @@ class SimFilter:
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
             terms.TEMPORAL_FREQUENCY: self._stim_tf_filter,
         }
-
+        self.shuffle = False
         self._circuit_model = circuit_model
 
     @property
@@ -105,7 +107,14 @@ class SimFilter:
                 simulations[stimuli.columns] = stimuli
             return simulations #_translate_sim_params(simulations)
 
-    def firing_rate(self, campaign_name):
+    def _choose_tf(self, nspikes, parameters):
+        assert all(parameters[an.terms.TEMPORAL_FREQUENCY] == 'optimal')
+        optimal_tf = nspikes.set_index(an.terms.TEMPORAL_FREQUENCY).groupby('gid')[an.terms.FIRING_RATE].idxmax()
+        prevns = nspikes
+        nspikes = nspikes.set_index(['gid', an.terms.TEMPORAL_FREQUENCY]).loc[zip(optimal_tf.index, optimal_tf.values)].reset_index()
+        return nspikes
+
+    def _firing_rate(self, campaign_name):
         spikes = self.spikes(campaign_name)
         nspikes = spikes.groupby(['window', 'neuron_class', 'gid', 'simulation_id'])['time'].count()
         dur = spikes.groupby(['window'])['duration'].mean()
@@ -115,6 +124,58 @@ class SimFilter:
         sims = self.sims(campaign_name).set_index('simulation_id')
         rate_df[sims.columns] = sims.loc[rate_df['simulation_id']].values
         return rate_df
+
+    def firing_rate(self, parameters):
+        nspikes = self._firing_rate('drifting-gratings')
+        sims = ori_by_sim = self.sims('drifting-gratings').set_index('simulation_id')
+        #nspikes = pd.read_csv("../lif-simulation/drifting-gratings/firing_rates.csv")
+        #nspikes[sims.columns] = sims.loc[nspikes['simulation_id']].values
+        #nspikes['gid'] = nspikes['node_ids']
+        #nspikes[an.terms.FIRING_RATE] = nspikes['spike_count']
+        #nspikes = nspikes.etl.q({vissim.TRIAL: self.trial_nums})#.drop(columns=vissim.TRIAL)
+        #nspikes = nspikes.etl.q({vissim.DRIFT_SPEED: 0.1}) 
+        #stim_nspikes = nspikes.etl.q({'window': 'stimulus'})
+        #gray_nspikes = nspikes.etl.q({'window': 'gray'}).groupby('gid')[an.terms.FIRING_RATE].mean()
+        #stim_nspikes[an.terms.FIRING_RATE] = np.maximum(0, stim_nspikes[an.terms.FIRING_RATE] - gray_nspikes[stim_nspikes['gid']].values)
+        #nspikes = stim_nspikes
+        if self.shuffle:
+            #rates = rates_var.copy()
+            #rates.values[:] = np.random.permutation(rates.values[:])
+            #rates += gidvar
+            #nspikes[an.terms.FIRING_RATE] = rates.values
+            rng = np.random.default_rng(seed=self.shf_seed)
+            #grp_within_conditions = nspikes.groupby(['gid', vissim.ORIENTATION, vissim.DRIFT_SPEED])[an.terms.FIRING_RATE]
+            #variation_within = nspikes.groupby(
+            ori_by_sim = self.simulations.sims('drifting-gratings').set_index('simulation_id')[vissim.ORIENTATION]
+            sf = self.simulations.sims('drifting-gratings').set_index('simulation_id')[vissim.DRIFT_SPEED]
+            for _, obs in ori_by_sim.groupby(sf):
+                sims_per_ori = obs.value_counts()
+                ori_by_sim[obs.index] = rng.permutation(obs.values)
+                #import pdb; pdb.set_trace()
+                #assert np.allclose(ori_by_sim[obs.index].value_counts()==sims_per_ori)
+            nspikes[vissim.ORIENTATION] = ori_by_sim.loc[nspikes['simulation_id']].values
+        nspikes[an.terms.TEMPORAL_FREQUENCY] = nspikes[vissim.SPATIAL_FREQUENCY] * nspikes[vissim.DRIFT_SPEED] * 1000
+        #import pdb; pdb.set_trace()
+        print("Finding correct TF")
+        nspikes = self._choose_tf(nspikes, parameters)
+        return nspikes
+    
+    def orientation_selectivity(self, parameters):
+        nspikes = self.firing_rate(parameters)
+        print("Calculating OSI")
+        ori = np.float32(nspikes[vissim.ORIENTATION])
+        nspikes['scaled'] = nspikes[an.terms.FIRING_RATE] * np.exp(                                                                                                                                       
+            2 * 1j * np.deg2rad(ori))
+        grped = nspikes.groupby('gid')
+        osi = np.abs(grped['scaled'].sum() / grped[an.terms.FIRING_RATE].sum())
+        osi.name = an.terms.ORIENTATION_SELECTIVITY
+        out = []
+        for i, row in parameters.iterrows():
+            cellids = [id_[1] for id_ in self.cells(row)]
+            out.append(pd.DataFrame({
+                an.terms.ORIENTATION_SELECTIVITY: osi.loc[osi.index.intersection(cellids)]}).assign(**row))
+        return pd.concat(out)
+
         
     @lazy
     def drifting_gratings(self):
@@ -175,7 +236,6 @@ class SimFilter:
             if parameters[terms.STIMULUS] == 'natural-images':
                 return self.natural_images, self.natural_images.spikes.repo.windows.df['window']
         raise NotImplementedError(f"No campaign registered for {parameters}.")
-        
     
     def __call__(self, parameters: dict):
         """Retrieve a dataframe of features for simulations matching parameters."""

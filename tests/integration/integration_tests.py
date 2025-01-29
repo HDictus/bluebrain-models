@@ -14,6 +14,7 @@ PREV_RESULTS_PATH = Path(__file__).parent / "previous_results"
 def compare_results(validation, model):
     new = validation(model)
     prevpath = PREV_RESULTS_PATH / model.label / validation.__name__
+    print("PREVPATH_ESITS", prevpath.exists())
     if not prevpath.exists():
         previous = {}
         prevpath.parent.mkdir(exist_ok=True)
@@ -23,15 +24,12 @@ def compare_results(validation, model):
     try:
         assert_results_equal(new, previous)
     except AssertionError as ae:
-        testpath = prevpath / 'new'
-        testpath.mkdir(exist_ok=True)
-        save_result(new, testpath / "new_result")
-        save_result(previous, testpath / "prev_result")
+        save_result(new, prevpath / "new_result")
         string = (
-            f"\nCompare results in \n{prevpath.resolve()}\n"
-            f"And\n{testpath.resolve()}\n\n."
+            f"\nCompare results in \n{prevpath.resolve()}/new_result\n"
+            f"And\n{prevpath.resolve()}/prev_result\n\n."
             "If the new result is preferred, "
-            f"move the new result to \n{prevpath.resolve()}\n"
+            f"move the new result to \n{prevpath.resolve()}/prev_result\n"
         )
         raise AssertionError(str(ae) + string) from ae
 

@@ -103,14 +103,12 @@ class BBPCircuit:
 
     @lazy
     def atlas(self):
-        """Atlas associated with this circuit.
-
-        Atlas access via the bluepysnap circuit is coming
-        Until then, assume we can use the latest ccfv3 atlas for geometric data
-        """
+        """Atlas associated with this circuit."""
         config = json.loads(Path(self.config_path).read_text())
         if "atlas" in config:
-            return BBPAtlas(config["atlas"])
+            path = _resolve_path(config['atlas'], config['manifest'], self.config_path)
+            return BBPAtlas(path)
+        # TODO: not necessary
         ccpath = Path(self.config_path).parent / "CircuitConfig"
         if not ccpath.exists():
             ccpath = ccpath.parent.parent / "CircuitConfig"
@@ -594,7 +592,14 @@ class BBPCircuit:
             params = parameters.loc[i]
             pairs = self.pairs(params)
             distances = self._get_intersomatic_distance(pairs)
-            frames.append(pd.DataFrame({**params, **{terms.INTERSOMATIC_DISTANCE: distances}}))
+            pre, post = zip(*pairs)
+            df = pd.DataFrame({
+                **params, **{
+                    terms.INTERSOMATIC_DISTANCE: distances,
+                    terms.PRESYNAPTIC + terms.CELL_ID: [p[1] for p in pre],
+                    terms.POSTSYNAPTIC + terms.CELL_ID: [p[2] for p in post]
+                    }}).set_index([terms.PRESYNAPTIC + terms.CELL_ID, terms.POSTSYNAPTIC + terms.CELL_ID])
+            frames.append(df)
         return pd.concat(frames)
 
     def _unravel_tuple_column(self, parameters, column):
@@ -625,6 +630,9 @@ class BBPCircuit:
                 for val in row[column]
             ]
         )
+        
+    def firing_rate(self, parameters):
+        return self.simulations.firing_rate(parameters)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):
         """Measure the orientation selectivity index of cells wrt. a stimulus.
@@ -634,11 +642,7 @@ class BBPCircuit:
         for orientation selectivity, stimulus orientation must be tuples indicating
         the orientations compared to establish selectivity.
         """
-        # We currently don't have the resources to re-compute the spiking inputs
-        #  re-use existing simulations
-        spikes = self.simulations.spikes(parameters)
-        spike_counts = spikes.groupby([an.terms.CELL_ID, an.terms.STIM_ORIENTATION, an.terms.])
-        return measurements.orientation_selectivity(self, parameters, terms.FIRING_RATE)
+        return self.simulations.orientation_selectivity(parameters)
 
     @lazy
     def _pref_ori(self):
@@ -650,6 +654,10 @@ class BBPCircuit:
     
     def _pref_orientation_for_cells(self, cell_ids):
         return self._pref_ori.reindex(cell_ids, fill_value=np.nan)
+
+
+def _resolve_path(path, manifest, config_path):
+    return path.replace('$BASE_DIR', str(config_path.parent))
 
 
 for methname in BBPCircuit.__dict__:
