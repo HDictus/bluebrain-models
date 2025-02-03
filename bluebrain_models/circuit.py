@@ -19,6 +19,7 @@ from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
 from bluebrain_models.cell_pairs import CellPairFilter, PAIR_PARAMS
 from bluebrain_models.synapses import SynapseFilter
 from bluebrain_models.simulations import SimFilter, SIM_PARAMS
+from bluebrain_models.nest_simulations import NestSimulations
 from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
 
@@ -90,6 +91,7 @@ class BBPCircuit:
         config_path,
         label="model",
         stand_in_regions=None,
+        simulator="NEURON",
         simulation_analysis_configs=None,
         use_target=None,
     ):
@@ -100,6 +102,8 @@ class BBPCircuit:
         self.label = label
         self._stand_in_regions = stand_in_regions
         self._use_target = use_target
+        assert simulator in ("NEURON", "NEST")
+        self.simulator = simulator
 
     @lazy
     def atlas(self):
@@ -144,7 +148,9 @@ class BBPCircuit:
     @lazy
     def simulations(self):
         """Get simulations matching parameters."""
-        return SimFilter(self, self._simulation_analysis)
+        if self.simulator == "NEURON":
+            return SimFilter(self, self._simulation_analysis)
+        return NestSimulations(self)
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
@@ -597,7 +603,7 @@ class BBPCircuit:
                 **params, **{
                     terms.INTERSOMATIC_DISTANCE: distances,
                     terms.PRESYNAPTIC + terms.CELL_ID: [p[1] for p in pre],
-                    terms.POSTSYNAPTIC + terms.CELL_ID: [p[2] for p in post]
+                    terms.POSTSYNAPTIC + terms.CELL_ID: [p[1] for p in post]
                     }}).set_index([terms.PRESYNAPTIC + terms.CELL_ID, terms.POSTSYNAPTIC + terms.CELL_ID])
             frames.append(df)
         return pd.concat(frames)

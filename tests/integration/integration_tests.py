@@ -14,11 +14,11 @@ PREV_RESULTS_PATH = Path(__file__).parent / "previous_results"
 def compare_results(validation, model):
     new = validation(model)
     prevpath = PREV_RESULTS_PATH / model.label / validation.__name__
-    print("PREVPATH_ESITS", prevpath.exists())
-    if not prevpath.exists():
+    print("PREVPATH_ESITS", prevpath, prevpath.exists())
+    if not (prevpath / 'prev_result').exists():
         previous = {}
         prevpath.parent.mkdir(exist_ok=True)
-        prevpath.mkdir()
+        prevpath.mkdir(exist_ok=True)
     else:
         previous = load_result(prevpath / "prev_result")
     try:

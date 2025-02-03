@@ -108,10 +108,10 @@ class SimFilter:
             return simulations #_translate_sim_params(simulations)
 
     def _choose_tf(self, nspikes, parameters):
-        assert all(parameters[an.terms.TEMPORAL_FREQUENCY] == 'optimal')
-        optimal_tf = nspikes.set_index(an.terms.TEMPORAL_FREQUENCY).groupby('gid')[an.terms.FIRING_RATE].idxmax()
+        assert all(parameters[terms.TEMPORAL_FREQUENCY] == 'optimal')
+        optimal_tf = nspikes.set_index(terms.TEMPORAL_FREQUENCY).groupby('gid')[terms.FIRING_RATE].idxmax()
         prevns = nspikes
-        nspikes = nspikes.set_index(['gid', an.terms.TEMPORAL_FREQUENCY]).loc[zip(optimal_tf.index, optimal_tf.values)].reset_index()
+        nspikes = nspikes.set_index(['gid', terms.TEMPORAL_FREQUENCY]).loc[zip(optimal_tf.index, optimal_tf.values)].reset_index()
         return nspikes
 
     def _firing_rate(self, campaign_name):
@@ -131,20 +131,20 @@ class SimFilter:
         #nspikes = pd.read_csv("../lif-simulation/drifting-gratings/firing_rates.csv")
         #nspikes[sims.columns] = sims.loc[nspikes['simulation_id']].values
         #nspikes['gid'] = nspikes['node_ids']
-        #nspikes[an.terms.FIRING_RATE] = nspikes['spike_count']
+        #nspikes[terms.FIRING_RATE] = nspikes['spike_count']
         #nspikes = nspikes.etl.q({vissim.TRIAL: self.trial_nums})#.drop(columns=vissim.TRIAL)
         #nspikes = nspikes.etl.q({vissim.DRIFT_SPEED: 0.1}) 
         #stim_nspikes = nspikes.etl.q({'window': 'stimulus'})
-        #gray_nspikes = nspikes.etl.q({'window': 'gray'}).groupby('gid')[an.terms.FIRING_RATE].mean()
-        #stim_nspikes[an.terms.FIRING_RATE] = np.maximum(0, stim_nspikes[an.terms.FIRING_RATE] - gray_nspikes[stim_nspikes['gid']].values)
+        #gray_nspikes = nspikes.etl.q({'window': 'gray'}).groupby('gid')[terms.FIRING_RATE].mean()
+        #stim_nspikes[terms.FIRING_RATE] = np.maximum(0, stim_nspikes[terms.FIRING_RATE] - gray_nspikes[stim_nspikes['gid']].values)
         #nspikes = stim_nspikes
         if self.shuffle:
             #rates = rates_var.copy()
             #rates.values[:] = np.random.permutation(rates.values[:])
             #rates += gidvar
-            #nspikes[an.terms.FIRING_RATE] = rates.values
+            #nspikes[terms.FIRING_RATE] = rates.values
             rng = np.random.default_rng(seed=self.shf_seed)
-            #grp_within_conditions = nspikes.groupby(['gid', vissim.ORIENTATION, vissim.DRIFT_SPEED])[an.terms.FIRING_RATE]
+            #grp_within_conditions = nspikes.groupby(['gid', vissim.ORIENTATION, vissim.DRIFT_SPEED])[terms.FIRING_RATE]
             #variation_within = nspikes.groupby(
             ori_by_sim = self.simulations.sims('drifting-gratings').set_index('simulation_id')[vissim.ORIENTATION]
             sf = self.simulations.sims('drifting-gratings').set_index('simulation_id')[vissim.DRIFT_SPEED]
@@ -154,7 +154,7 @@ class SimFilter:
                 #import pdb; pdb.set_trace()
                 #assert np.allclose(ori_by_sim[obs.index].value_counts()==sims_per_ori)
             nspikes[vissim.ORIENTATION] = ori_by_sim.loc[nspikes['simulation_id']].values
-        nspikes[an.terms.TEMPORAL_FREQUENCY] = nspikes[vissim.SPATIAL_FREQUENCY] * nspikes[vissim.DRIFT_SPEED] * 1000
+        nspikes[terms.TEMPORAL_FREQUENCY] = nspikes[vissim.SPATIAL_FREQUENCY] * nspikes[vissim.DRIFT_SPEED] * 1000
         #import pdb; pdb.set_trace()
         print("Finding correct TF")
         nspikes = self._choose_tf(nspikes, parameters)
@@ -164,16 +164,16 @@ class SimFilter:
         nspikes = self.firing_rate(parameters)
         print("Calculating OSI")
         ori = np.float32(nspikes[vissim.ORIENTATION])
-        nspikes['scaled'] = nspikes[an.terms.FIRING_RATE] * np.exp(                                                                                                                                       
+        nspikes['scaled'] = nspikes[terms.FIRING_RATE] * np.exp(                                                                                                                                       
             2 * 1j * np.deg2rad(ori))
         grped = nspikes.groupby('gid')
-        osi = np.abs(grped['scaled'].sum() / grped[an.terms.FIRING_RATE].sum())
-        osi.name = an.terms.ORIENTATION_SELECTIVITY
+        osi = np.abs(grped['scaled'].sum() / grped[terms.FIRING_RATE].sum())
+        osi.name = terms.ORIENTATION_SELECTIVITY
         out = []
         for i, row in parameters.iterrows():
-            cellids = [id_[1] for id_ in self.cells(row)]
+            cellids = [id_[1] for id_ in self._circuit_model.cells(row)]
             out.append(pd.DataFrame({
-                an.terms.ORIENTATION_SELECTIVITY: osi.loc[osi.index.intersection(cellids)]}).assign(**row))
+                terms.ORIENTATION_SELECTIVITY: osi.loc[osi.index.intersection(cellids)]}).assign(**row))
         return pd.concat(out)
 
         

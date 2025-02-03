@@ -1,0 +1,13 @@
+{
+    "Introduction": "\n    We compare connection probabilities to those observed by Jiang et al.\n    ",
+    "measurements": "measurements.csv",
+    "stats": {
+        "The probability connection probability is the same for Jiang2015 as for VISp2024-NEURON.": "The probability connection probability is the same for Jiang2015 as for VISp2024NEURON.csv"
+    },
+    "verdict": {
+        "The probability connection probability is the same for Jiang2015 as for VISp2024-NEURON.": "Fail"
+    },
+    "figures": {
+        "Jiang2015-VISp2024-NEURON": "Jiang2015VISp2024NEURON.png"
+    }
+}
