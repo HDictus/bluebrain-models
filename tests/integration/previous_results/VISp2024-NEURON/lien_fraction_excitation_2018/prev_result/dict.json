@@ -1,0 +1,13 @@
+{
+    "Introduction": null,
+    "measurements": "measurements.csv",
+    "stats": {
+        "The result of Lien2018 could be sampled from the same distribution as VISp2024-NEURON": "The result of Lien2018 could be sampled from the same distribution as VISp2024NEURON.csv"
+    },
+    "verdict": {
+        "The result of Lien2018 could be sampled from the same distribution as VISp2024-NEURON": "Pass"
+    },
+    "figures": {
+        "0.0": "00.png"
+    }
+}

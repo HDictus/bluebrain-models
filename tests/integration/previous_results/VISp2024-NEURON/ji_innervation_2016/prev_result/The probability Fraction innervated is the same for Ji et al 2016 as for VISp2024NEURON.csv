@@ -1,0 +1,18 @@
+,Postsynaptic layer,Postsynaptic gene expression,Postsynaptic synapse class,p-value
+0,L1,,,0.0007837561871795785
+1,L23,PV,,0.0
+2,L23,Sst,,0.0
+3,L23,Vip,,0.0
+4,L23,,EXC,0.0
+5,L4,PV,,1.0
+6,L4,Sst,,0.0
+7,L4,Vip,,0.0
+8,L4,,EXC,1.0
+9,L5,PV,,1.0
+10,L5,Sst,,0.0
+11,L5,Vip,,0.0
+12,L5,,EXC,1.0
+13,L6,PV,,0.0
+14,L6,Sst,,0.0
+15,L6,Vip,,0.0
+16,L6,,EXC,0.0

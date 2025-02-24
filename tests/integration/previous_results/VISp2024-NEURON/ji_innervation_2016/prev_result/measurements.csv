@@ -1,0 +1,35 @@
+,Postsynaptic layer,Postsynaptic region,Postsynaptic gene expression,Postsynaptic synapse class,Presynaptic region,Fraction innervated,sample size,dataset,citation
+0,L1,VISp,,,LGd,0.5882352941176471,17,Ji et al. 2016,ji_thalamocortical_2016
+1,L23,VISp,PV,,LGd,0.8235294117647058,17,Ji et al. 2016,ji_thalamocortical_2016
+2,L23,VISp,Sst,,LGd,0.0,12,Ji et al. 2016,ji_thalamocortical_2016
+3,L23,VISp,Vip,,LGd,0.0,5,Ji et al. 2016,ji_thalamocortical_2016
+4,L23,VISp,,EXC,LGd,0.7894736842105263,19,Ji et al. 2016,ji_thalamocortical_2016
+5,L4,VISp,PV,,LGd,1.0,15,Ji et al. 2016,ji_thalamocortical_2016
+6,L4,VISp,Sst,,LGd,0.3333333333333333,15,Ji et al. 2016,ji_thalamocortical_2016
+7,L4,VISp,Vip,,LGd,0.4444444444444444,9,Ji et al. 2016,ji_thalamocortical_2016
+8,L4,VISp,,EXC,LGd,1.0,19,Ji et al. 2016,ji_thalamocortical_2016
+9,L5,VISp,PV,,LGd,1.0,15,Ji et al. 2016,ji_thalamocortical_2016
+10,L5,VISp,Sst,,LGd,0.0,7,Ji et al. 2016,ji_thalamocortical_2016
+11,L5,VISp,Vip,,LGd,0.0,9,Ji et al. 2016,ji_thalamocortical_2016
+12,L5,VISp,,EXC,LGd,1.0,8,Ji et al. 2016,ji_thalamocortical_2016
+13,L6,VISp,PV,,LGd,0.8181818181818182,11,Ji et al. 2016,ji_thalamocortical_2016
+14,L6,VISp,Sst,,LGd,0.0,5,Ji et al. 2016,ji_thalamocortical_2016
+15,L6,VISp,Vip,,LGd,0.0,5,Ji et al. 2016,ji_thalamocortical_2016
+16,L6,VISp,,EXC,LGd,0.7777777777777778,9,Ji et al. 2016,ji_thalamocortical_2016
+0,L1,VISp,,,LGd,0.9,20,VISp2024-NEURON,
+1,L23,VISp,PV,,LGd,1.0,81,VISp2024-NEURON,
+2,L23,VISp,Sst,,LGd,1.0,67,VISp2024-NEURON,
+3,L23,VISp,Vip,,LGd,1.0,87,VISp2024-NEURON,
+4,L23,VISp,,EXC,LGd,1.0,2104,VISp2024-NEURON,
+5,L4,VISp,PV,,LGd,1.0,93,VISp2024-NEURON,
+6,L4,VISp,Sst,,LGd,1.0,68,VISp2024-NEURON,
+7,L4,VISp,Vip,,LGd,1.0,63,VISp2024-NEURON,
+8,L4,VISp,,EXC,LGd,1.0,1837,VISp2024-NEURON,
+9,L5,VISp,PV,,LGd,1.0,123,VISp2024-NEURON,
+10,L5,VISp,Sst,,LGd,1.0,150,VISp2024-NEURON,
+11,L5,VISp,Vip,,LGd,1.0,40,VISp2024-NEURON,
+12,L5,VISp,,EXC,LGd,1.0,868,VISp2024-NEURON,
+13,L6,VISp,PV,,LGd,1.0,51,VISp2024-NEURON,
+14,L6,VISp,Sst,,LGd,1.0,88,VISp2024-NEURON,
+15,L6,VISp,Vip,,LGd,1.0,16,VISp2024-NEURON,
+16,L6,VISp,,EXC,LGd,1.0,1970,VISp2024-NEURON,
