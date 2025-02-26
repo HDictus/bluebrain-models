@@ -313,6 +313,7 @@ class BBPCircuit:
             ind = pd.MultiIndex.from_tuples(gidsonly, names=[
                 terms.PRESYNAPTIC + terms.CELL_ID,
                 terms.POSTSYNAPTIC + terms.CELL_ID])
+
             rcorr = self._rcorr_for_pairs(ind)
             df = pd.DataFrame(
                 {terms.RESPONSE_CORRELATION: rcorr,
@@ -320,6 +321,12 @@ class BBPCircuit:
             out.append(df)
 
         return pd.concat(out)
+
+    @lazy
+    def _rfs(self):
+        # TODO: we should create a separate object for each measurement
+        path = self.config_path.parent / "receptive_fields_blurred_5_degrees.parquet"
+        return pd.read_parquet(path)
 
     def _rcorr_for_pairs(self, sample_idx):
         # TODO: should go through firing rate for gids or something
@@ -333,17 +340,22 @@ class BBPCircuit:
         if len(uncached_idx) == 0:
             return cached
 
-        spikes = self.simulations.spikes('natural-images', include_sim_data=False)
-        spikes = spikes.etl.q({'gid': [g for s, t in uncached_idx.values for g in (s, t)]})
+        #spikes = self.simulations.spikes('natural-images', include_sim_data=False)
+        #spikes = spikes.etl.q({'gid': [g for s, t in uncached_idx.values for g in (s, t)]})
         # TODO: with pop
-        rates = spikes.groupby(['gid', 'simulation_id', 'window'])['time'].count().sort_index()
+        #rates = spikes.groupby(['gid', 'simulation_id', 'window'])['time'].count().sort_index()
         #rates = rates.set_index(['neuron_class', 'gid', 'simulation_id', 'window'])['mean_firing_rates_per_second'].sort_index()
+        warnings.warn(
+            "Assuming receptive field correlation explains response correlation.",
+            Assumption
+        )
+        rates = self._rfs.transpose()
         pair_activities = (
             (rates, pre, post) for pre, post in uncached_idx.values)
         # TODO: use a manager to cache values OR change the way cell pairs works
         npairs = len(uncached_idx)
 
-        rcorr = [r for r in tqdm(Pool().imap(_corr_tuple, pair_activities, chunksize=npairs//100), total=npairs)]
+        rcorr = list(tqdm(map(_corr_tuple, pair_activities)))#[r for r in tqdm(Pool().imap(_corr_tuple, pair_activities, chunksize=npairs//100), total=npairs)]
         self._rcorr_cache = pd.concat([self._rcorr_cache, pd.Series(rcorr, index=uncached_idx)])
         return self._rcorr_cache[sample_idx]
 

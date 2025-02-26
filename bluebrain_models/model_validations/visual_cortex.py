@@ -4,19 +4,20 @@ import matplotlib.pyplot as plt
 from analysis_neuro import analyses, terms
 
 from bluebrain_models import BBPCircuit
-
+visp_neuron = BBPCircuit(
+    "/work/lnmc/visual_cortex/VISp/sonata/circuit_config_thal.json",
+    "VISp2024-NEURON",
+    simulator="NEURON"
+)
 models = [
-    BBPCircuit(
-        "/work/lnmc/visual_cortex/VISp/sonata/circuit_config_thal.json",
-        "VISp2024-NEURON",
-        simulator="NEURON"
-    ),
+    visp_neuron,
     #BBPCircuit(
     #    "/work/lnmc/visual_cortex/VISp/sonata/circuit_config.json",
     #    "VISp2024-NEST",
     #    simulator="NEST"
     #)
 ]
+
 def big_boxplot(x, y, hue):
     f, a = plt.subplots(figsize=(20, 10))
     return sns.boxplot(x=x, y=y, hue=hue, ax=a, showfliers=False)
@@ -34,4 +35,8 @@ validations = [
     analyses.ji_innervation_2016,
     analyses.ji_relative_2016,
     analyses.lien_fraction_excitation_2018,
+    #analyses.cossell_correlation_psp_2015,
+    analyses.cossell_response_correlation_2015,
+    analyses.lee_connprob_2016,
+    analyses.cossell_connprob_corr_2015
 ]

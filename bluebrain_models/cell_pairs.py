@@ -46,6 +46,8 @@ class CellPairFilter:
 
     def __call__(self, parameters: dict):
         """Retrieve the pairs of cell ids corresponding to parameters."""
+        if terms.COLUMN_RADIUS not in parameters:
+            parameters[terms.COLUMN_RADIUS] = 50
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
         selected_filters = self.select_filters(parameters)

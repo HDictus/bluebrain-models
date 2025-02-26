@@ -1,0 +1,11 @@
+,minimal response correlation,maximal response correlation,connection probability,sample size,region,layer,synapse class,width of imaged area (um),height of imaged area (um),minimal depth (um),maximal depth (um),stimulus,dataset
+0,-0.1,0.0,0.0893854748603352,179,VISp,L23,EXC,263,255,135,191,natural-images,Cossell et al. 2015
+1,0.0,0.1,0.13261648745519714,279,VISp,L23,EXC,263,255,135,191,natural-images,Cossell et al. 2015
+2,0.1,0.2,0.3,40,VISp,L23,EXC,263,255,135,191,natural-images,Cossell et al. 2015
+3,0.2,0.3,0.35714285714285715,14,VISp,L23,EXC,263,255,135,191,natural-images,Cossell et al. 2015
+4,0.3,0.4,0.625,8,VISp,L23,EXC,263,255,135,191,natural-images,Cossell et al. 2015
+0,-0.1,0.0,0.27683914114748326,5682,VISp,L23,EXC,263,255,135,191,natural-images,VISp2024-NEURON
+1,0.0,0.1,0.26172496025437203,5032,VISp,L23,EXC,263,255,135,191,natural-images,VISp2024-NEURON
+2,0.1,0.2,0.25427350427350426,4680,VISp,L23,EXC,263,255,135,191,natural-images,VISp2024-NEURON
+3,0.2,0.3,0.2481798715203426,4670,VISp,L23,EXC,263,255,135,191,natural-images,VISp2024-NEURON
+4,0.3,0.4,0.26381340579710144,4416,VISp,L23,EXC,263,255,135,191,natural-images,VISp2024-NEURON

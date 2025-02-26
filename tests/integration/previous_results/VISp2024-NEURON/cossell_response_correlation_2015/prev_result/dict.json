@@ -1,0 +1,9 @@
+{
+    "Introduction": null,
+    "measurements": "measurements.csv",
+    "stats": "No statistical tests performed",
+    "verdict": "No verdict rendered",
+    "figures": {
+        "hist": "hist.png"
+    }
+}

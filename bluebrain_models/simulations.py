@@ -176,7 +176,6 @@ class SimFilter:
                 terms.ORIENTATION_SELECTIVITY: osi.loc[osi.index.intersection(cellids)]}).assign(**row))
         return pd.concat(out)
 
-        
     @lazy
     def drifting_gratings(self):
         """Campaign in which a video of drifting gratings is presented to the subject.

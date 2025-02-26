@@ -1,0 +1,11 @@
+{
+    "Introduction": null,
+    "measurements": "measurements.csv",
+    "stats": {
+        "The probability connection probability is the same for Cossell et al. 2015 as for VISp2024-NEURON.": "The probability connection probability is the same for Cossell et al 2015 as for VISp2024NEURON.csv"
+    },
+    "verdict": {
+        "The probability connection probability is the same for Cossell et al. 2015 as for VISp2024-NEURON.": "Fail"
+    },
+    "figures": "figures.png"
+}
