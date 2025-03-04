@@ -8,6 +8,6 @@
         "The result of Lien2018 could be sampled from the same distribution as VISp2024-NEURON": "Pass"
     },
     "figures": {
-        "0.0": "00.png"
+        "('VISp', 'EXC', 'LGd')": "VISp EXC LGd.png"
     }
 }

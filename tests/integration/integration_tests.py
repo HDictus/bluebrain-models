@@ -1,4 +1,5 @@
 from pathlib import Path
+import matplotlib.pyplot as plt
 
 from bluebrain_models.model_validations import visual_cortex
 
@@ -41,5 +42,6 @@ model_scopes = [
 
 @mark.parametrize('model,validation', model_scopes)
 def test_model_validation(model, validation):
+    plt.clf()
     compare_results(validation, model)
 

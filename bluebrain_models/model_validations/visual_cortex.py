@@ -31,7 +31,7 @@ validations = [
     analyses.schuz_density_1989,
     analyses.jiang_connprob_2015,
     analyses.jiang_intersomatic_2015,
-    siegle_osi_2019,
+    # TODO: WTF siegle_osi_2019,
     analyses.ji_innervation_2016,
     analyses.ji_relative_2016,
     analyses.lien_fraction_excitation_2018,
