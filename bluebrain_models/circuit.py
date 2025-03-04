@@ -129,6 +129,11 @@ class BBPCircuit:
         # unable to find specific atlas for circuit, assume is O1
         warnings.warn("No atlas found: assuming O1 geometry", Warning)
         return None
+    
+    @lazy
+    def _lgn_path(self):
+        """Path to lgn model."""
+        return Path(json.loads(self.config_path.read_text())['lgn_model'].replace("$BASE_DIR", str(self.config_path.parent)))
 
     @lazy
     def cells(self) -> CellFilter:
@@ -432,13 +437,13 @@ class BBPCircuit:
                 **row,
                 terms.CELL_ID: tots.index,
                 terms.TOTAL_EXCITATION: tots.values}))
-        return pd.concat(out)
+        return pd.concat(out).set_index(terms.CELL_ID)
 
     def relative_excitation(self, parameters):
         total = self.total_excitation(parameters)
         relative = total.drop(columns=[terms.TOTAL_EXCITATION])
         relative[terms.RELATIVE_EXCITATION] = total[terms.TOTAL_EXCITATION] / total[terms.TOTAL_EXCITATION].mean()
-        return relative    
+        return relative
     
     def fraction_excitation_per_connection(self, parameters):
         out = []
@@ -663,15 +668,11 @@ class BBPCircuit:
         return self.simulations.orientation_selectivity(parameters)
 
     @lazy
-    def _pref_ori(self):
-        activity = self.simulations.firing_rate('drifting-gratings')
-        activity = activity.etl.q({"window": "stimulus"})
-        activity[terms.STIM_ORIENTATION] = self.simulations.sims('drifting-gratings').loc[activity['simulation_id'], vissim.ORIENTATION].values
-        prefs = activity.set_index(terms.STIM_ORIENTATION).groupby(['gid'])[terms.FIRING_RATE].idxmax()
-        return prefs
+    def _cortex_rf_properties(self):
+        return pd.read_csv(self._lgn_path / "cortex_rfs.csv")
     
     def _pref_orientation_for_cells(self, cell_ids):
-        return self._pref_ori.reindex(cell_ids, fill_value=np.nan)
+        return self._cortex_rf_properties['Preferred stimulus direction (degrees)'].reindex(cell_ids, fill_value=np.nan)
 
 
 def _resolve_path(path, manifest, config_path):

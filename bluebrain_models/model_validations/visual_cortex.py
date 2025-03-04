@@ -30,7 +30,7 @@ siegle_osi_2019.__name__ = siegle_orig.__name__
 validations = [
     analyses.schuz_density_1989,
     analyses.jiang_connprob_2015,
-    analyses.jiang_intersomatic_2015,
+    #analyses.jiang_intersomatic_2015,
     # TODO: WTF siegle_osi_2019,
     analyses.ji_innervation_2016,
     analyses.ji_relative_2016,

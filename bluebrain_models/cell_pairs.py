@@ -38,12 +38,6 @@ class CellPairFilter:
         }
         self._circuit_model = circuit_model
 
-    def select_filters(self, parameters: dict):
-        """Determine filter functions to run for given parameters."""
-        return {
-            filter for term, filter in self._filters.items() if term in parameters.keys()
-        }
-
     def __call__(self, parameters: dict):
         """Retrieve the pairs of cell ids corresponding to parameters."""
         if terms.COLUMN_RADIUS not in parameters:
@@ -60,7 +54,12 @@ class CellPairFilter:
             pairs = edge_filter(pairs, parameters)
         return list(pairs)
 
-    
+    def select_filters(self, parameters: dict):
+        """Determine filter functions to run for given parameters."""
+        return {
+            filter for term, filter in self._filters.items() if term in parameters.keys()
+        }
+ 
     def _intersomatic_distance_filter(
         self,
         cell_id_pairs: List[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]],

@@ -23,6 +23,8 @@ def compare_results(validation, model):
     else:
         previous = load_result(prevpath / "prev_result")
     try:
+        #import pandas as pd; old = pd.read_csv(previous['measurements'])
+        #import pdb; pdb.set_trace()
         assert_results_equal(new, previous)
     except AssertionError as ae:
         save_result(new, prevpath / "new_result")
