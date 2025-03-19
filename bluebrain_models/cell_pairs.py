@@ -9,6 +9,7 @@ from analysis_neuro import terms
 
 from bluebrain_models.parameter_utils import pre_post_params
 
+
 PAIR_PARAMS = {
     term: term.description for term in
     [terms.MAX + terms.INTERSOMATIC_DISTANCE,
@@ -18,6 +19,7 @@ PAIR_PARAMS = {
      terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE,
      terms.MAX + terms.ORIENTATION_PREFERENCE_DIFFERENCE]
 }
+
 
 class CellPairFilter:
     """Filters pairs of cells according to measurement parameters."""

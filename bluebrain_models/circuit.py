@@ -138,7 +138,7 @@ class BBPCircuit:
     @lazy
     def cells(self) -> CellFilter:
         """Get cell ids based on parameters."""
-        return CellFilter(self, self._use_target)
+        return CellFilter(self, self._circuit)
 
     @lazy
     def pairs(self):

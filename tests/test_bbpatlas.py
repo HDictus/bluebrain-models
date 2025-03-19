@@ -9,7 +9,7 @@ from bluebrain_models import BBPAtlas
 
 class TestOnNCX:
 
-    atlas_path = "/gpfs/bbp.cscs.ch/project/proj68/entities/" "dev/atlas/ccf_2017-50um/20181114"
+    atlas_path = "/work/lnmc/visual_cortex/VISp/.atlas"
     atlas = Atlas.open(atlas_path)
     atlas_model = BBPAtlas(atlas_path)
 

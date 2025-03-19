@@ -8,6 +8,7 @@ in analysis_neuro.terminology to cells in the circuit which represent the corres
 import logging
 from itertools import chain
 import warnings
+import copy
 from lazy import lazy
 import numpy as np
 import pandas as pd
@@ -42,16 +43,19 @@ CELL_PARAMETERS = {
 class CellFilter:
     """Class for identifying cells which match a set of parameters."""
 
-    def __init__(self, circuit_model, node_set=None):
+    def __init__(self, circuit_model, circuit):
         """Initialize.
 
         Arguments:
             circuit_model: the circuit model this belongs to.
         """
+        self.CELL_PARAMETERS = CELL_PARAMETERS.copy()
         self._cell_groups = {}
         self._columns = {}
+        self._circuit = circuit
         self._circuit_model = circuit_model
-        self._filters = {
+        self._filters = {}
+        self.add_filters({
             terms.LAYER: self._layer_filter,
             terms.REGION: self._region_filter,
             terms.MTYPE: self._mtype_filter,
@@ -59,17 +63,18 @@ class CellFilter:
             terms.SPIKING_CLASS: self._spiking_class_filter,
             terms.GENE_EXPRESSION: self._gene_expression_filter,
             terms.SYNAPSE_CLASS: self._synapse_class_filter,
-        }
-        self._node_set = node_set
+        })
+        #self._node_set = node_set
         for k in self._filters:
             assert (
                 k in CELL_PARAMETERS
             ), f"parameter {k} is undocumented: add it to SUPPORTED_PARAMS"
 
-    @property
-    def _circuit(self):
-        # pylint: disable=protected-access
-        return self._circuit_model._circuit
+    def add_filters(self, filters):
+        # TODO: test overriding extant filter
+        self._filters.update(**filters)
+        for key in filters:
+            self.CELL_PARAMETERS[key] = key.description if hasattr(key, 'description') else 'no documentation'
 
     @property
     def _atlas(self):
@@ -77,7 +82,7 @@ class CellFilter:
 
     def __call__(self, parameters: dict, use_cache=True):
         """Retrieve the cell ids corresponding to parameters."""
-        identifier = tuple((k, v) for k, v in parameters.items() if k in CELL_PARAMETERS)
+        identifier = tuple((k, v) for k, v in parameters.items() if k in self.CELL_PARAMETERS)
         if use_cache and identifier in self._cell_groups:
             return self._cell_groups[identifier]
         cell_group = {}
@@ -95,13 +100,6 @@ class CellFilter:
                 translated = self._filters[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated)
 
-        if self._node_set:
-            nodeset = pd.DataFrame(self._circuit.nodes.ids(self._node_set),
-                                   columns=['population', 'node_id'])
-            cell_group = update_intersect_existing(
-                cell_group,
-                {'population': list(nodeset.population.unique()),
-                 'node_id': list(nodeset['node_id'])})
 
         if 'node_id' in cell_group:
             if 'population' not in cell_group:
