@@ -1,6 +1,7 @@
 from bluebrain_models import cells
 import analysis_neuro as an
 from analysis_neuro import terms
+import numpy as np
 import pandas as pd
 import pytest as pyt
 import mock
@@ -19,7 +20,7 @@ def setup():
         grp = nodes.etl.q(group)
         if properties is not None:
             grp = grp[properties]
-        return [('one', grp.loc['one']), ('two', grp.loc['two'])]
+        return list(grp.groupby(grp.index.get_level_values(0)))
     
     mock_circuit = mock.Mock(nodes=mock.Mock(
         get=get,
@@ -33,7 +34,7 @@ def setup():
                 'intersecting parameter': '',
                 'intersecting nonlist': ''}, 
             _appended_hemisphere=False,
-            stand_in_regions=None,
+            _stand_in_regions={},
             _atlas=mock.Mock(_stand_in_regions=None)), # TODO: make unnecessary
         mock_circuit
     )
@@ -175,3 +176,22 @@ def test_uses_mtype_resolution(monkeypatch):
     monkeypatch.setattr(cells, 'resolve', return_mock)
     assert filt._filters[terms.MTYPE]({terms.MTYPE: input_mtypes}) == {'mtype': [mocked]}
 
+
+def test_column_radius_takes_column_from_center_of_region():
+    filt, nodes = setup()
+    nodes.index = nodes.reset_index().assign(population='one').set_index(['population', 'node_id']).index
+    filt._atlas._subregion_acronyms = lambda r: [r] # TODO: make unnecessary 
+    dv_voxeldata = mock.Mock(lookup=mock.Mock(return_value=np.array([0, 1, 0])))
+    filt._atlas._direction_vectors =  lambda: dv_voxeldata # TODO: make unneccessary
+    nodes['region'] = 'VISp'
+    nodes[['x', 'y', 'z']] = [[x, y, z] for x in range(5) for y in range(2) for z in range(2)]
+
+    expected_node_ids = nodes[
+        (nodes['x'] > 1) & (nodes['x'] < 3 )
+    ].index.get_level_values(1)
+    result = filt._filters[terms.COLUMN_RADIUS]({
+        terms.COLUMN_RADIUS: 1,
+        terms.REGION: 'VISp'
+    })
+ 
+    assert result == {'node_id': list(expected_node_ids), 'population': 'one'}
