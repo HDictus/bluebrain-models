@@ -154,3 +154,9 @@ def test_spiking_class_based_on_etype():
     rs = filt._filters[terms.SPIKING_CLASS]({terms.SPIKING_CLASS: 'RS'})
     assert len(rs) == 1
     assert set(rs['etype']) ==  {'cADpyr', 'cACint'}
+
+
+def test_synapse_class_translates_to_bluepy():
+    filt, nodes = setup()
+    nodes['synapse_class'] = ['INH'] * 10 + ['EXC'] * 10
+    filt._filters[terms.SYNAPSE_CLASS]({terms.SYNAPSE_CLASS: 'INH'}) == {'synapse_class': 'EXC'}
