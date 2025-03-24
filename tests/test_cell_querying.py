@@ -55,14 +55,17 @@ def test_query_uses_filter_for_parameter():
     print(nodes.etl.q({'p': [1, 2, 6]}), nodes.loc[list(filt({'new parameter': 6}))])
     assert filt({'new parameter': 6}) == set(_tuplify(nodes.etl.q({'p': [1, 2, 6]})))
 
+
 def test_empty_query():
     filt, nodes = setup()
     assert filt({}) == set(_tuplify(nodes))
+
 
 def test_query_combines():
     filt, nodes = setup()
     assert filt({'new parameter': 3, 'other parameter': 1}) ==\
         set(_tuplify(nodes.etl.q({'p': [1, 2, 3], 'o': [3, 4, 1]})))
+
 
 def test_query_intersects():
     filt, nodes = setup()
@@ -116,7 +119,7 @@ def test_region_stand_in():
     filt._atlas._subregion_acronyms = lambda x: [] # TODO: make mock unnecessary
     nodes['region'] = ['S1HL'] * 10 + ['LGd'] * 10
     filt._circuit_model._stand_in_regions = {'VISp': 'S1HL'} # TODO: make mock unnecessary
-    assert filt._region_filter({terms.REGION: 'VISp'}) == {'region': ['S1HL']}
+    assert filt._filters[terms.REGION]({terms.REGION: 'VISp'}) == {'region': ['S1HL']}
 
 
 def test_region_uses_subregions():
@@ -124,7 +127,19 @@ def test_region_uses_subregions():
     filt._circuit_model._stand_in_regions = {}
     filt._atlas._subregion_acronyms = lambda x: {'LGd': ['LGd-co', 'LGd-sh']}[x] # TODO: make mock unnecessary
     nodes['region'] = ['LGd'] * 10 + ['LGd-sh'] * 5 + ['LGd-co'] * 5
-    result = filt._region_filter({terms.REGION: 'LGd'})
+    result = filt._filters[terms.REGION]({terms.REGION: 'LGd'})
     # we don't care about the order, so test using sets
     assert len(result) == 1
     assert set(result['region']) == {'LGd', 'LGd-co', 'LGd-sh'}
+
+
+def test_gene_expression_with_mclass():
+    filt, nodes = setup()
+    nodes['mclass'] = ['L5_Pvalb'] * 5 + ['L23_EXC'] * 5 + ['L23_Pvalb'] * 5 + ['L6_Sst'] * 5
+    assert filt._filters[terms.GENE_EXPRESSION]({terms.GENE_EXPRESSION: 'PV'}) == {
+        'mclass': ['L5_Pvalb', 'L23_Pvalb']
+    }
+    assert filt._filters[terms.GENE_EXPRESSION]({terms.GENE_EXPRESSION: 'VIP'}) == {
+        'mclass': []
+    }
+    
