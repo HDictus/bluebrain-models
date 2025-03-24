@@ -1,4 +1,5 @@
 from bluebrain_models import cells
+import analysis_neuro as an
 from analysis_neuro import terms
 import pandas as pd
 import pytest as pyt
@@ -160,3 +161,17 @@ def test_synapse_class_translates_to_bluepy():
     filt, nodes = setup()
     nodes['synapse_class'] = ['INH'] * 10 + ['EXC'] * 10
     filt._filters[terms.SYNAPSE_CLASS]({terms.SYNAPSE_CLASS: 'INH'}) == {'synapse_class': 'EXC'}
+
+
+def test_uses_mtype_resolution(monkeypatch):
+    # mtype resolution is already handled in analysis-neuro
+    # we just need to test that we use it.
+    filt, nodes = setup()
+    mocked = mock.Mock()
+    input_mtypes = 'an mtype'
+    def return_mock(mtypes):
+        assert mtypes == input_mtypes
+        return [mocked]
+    monkeypatch.setattr(cells, 'resolve', return_mock)
+    assert filt._filters[terms.MTYPE]({terms.MTYPE: input_mtypes}) == {'mtype': [mocked]}
+
