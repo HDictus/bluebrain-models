@@ -142,4 +142,15 @@ def test_gene_expression_with_mclass():
     assert filt._filters[terms.GENE_EXPRESSION]({terms.GENE_EXPRESSION: 'VIP'}) == {
         'mclass': []
     }
-    
+
+
+def test_spiking_class_based_on_etype():
+    filt, nodes = setup()
+    nodes['etype'] = ['cADpyr'] * 5 + ['cACint'] *5  + ['cNAC'] * 5 + ['bNAC'] * 5
+    fs = filt._filters[terms.SPIKING_CLASS]({terms.SPIKING_CLASS: 'FS'})
+    # the order is irrelevant
+    assert len(fs) == 1
+    assert set(fs['etype']) ==  {'bNAC', 'cNAC'}
+    rs = filt._filters[terms.SPIKING_CLASS]({terms.SPIKING_CLASS: 'RS'})
+    assert len(rs) == 1
+    assert set(rs['etype']) ==  {'cADpyr', 'cACint'}

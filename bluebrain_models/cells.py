@@ -241,40 +241,16 @@ class CellFilter:
             return None
     
     def _gene_expression_filter(self, params: dict):
-        """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
-
-        Get cells of the given gene expression.
-
-        Assumes all PV expressing cells are either basket (LBC, SBC, NBC) or chandelier (ChC) cells.
-        Assumes all Sst expressing cells are martinotti cells (MC) or double-bouquet cells (DBCs).
-        """
+        """Get cells expressing a particular gene based on their mclass."""
 
         mclasses = self.mclasses
-        # TODO: add unit test
+        # TODO: we should find a way to automatically enforce gene names
         if mclasses is not None:
             ge = params[terms.GENE_EXPRESSION]
             if ge == 'PV':
                 ge = 'Pvalb'
             return {'mclass': [mc for mc in mclasses if ge in mc]}
-        logger.info("Using incomplete implementation of the gene expression filter.")
-        gene_mtype = {
-            "PV": ["LBC", "SBC", "NBC", "CHC"],
-            "Sst": ["MC", "DBC"],
-            "Vip": ["BP", "BTC"]
-        }
-
-        try:
-            query = {
-                Cell.MTYPE: list(
-                    chain.from_iterable(
-                        resolve(mtype) for mtype in gene_mtype[params[terms.GENE_EXPRESSION]]
-                    )
-                )
-            }
-        except KeyError as error:
-            raise ValueError("Gene expression filter is not fully implemented.") from error
-
-        return query
+        raise NotImplementedError("Cannot query gene expression without mclass")
 
     @lazy
     def _is_paxinos_watson(self):
