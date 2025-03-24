@@ -1,0 +1,130 @@
+from bluebrain_models import cells
+from analysis_neuro import terms
+import pandas as pd
+import pytest as pyt
+import mock
+
+
+def setup():
+    # TODO: I think we need to make a test bluepysnap circuit. Or a more general interface?
+    nodes = pd.DataFrame({
+        'population': ['one'] * 10 + ['two'] * 10,
+        'node_id': list(range(10)) + list(range(10)),
+        'p': list(range(5)) * 4,
+        'o': [0, 1, 2, 3] * 5
+    }).set_index(['population', 'node_id'])
+    
+    def get(group={}, properties=None):
+        grp = nodes.etl.q(group)
+        if properties is not None:
+            grp = grp[properties]
+        return [('one', grp.loc['one']), ('two', grp.loc['two'])]
+    
+    mock_circuit = mock.Mock(nodes=mock.Mock(
+        get=get,
+        ids=lambda x: print(x) or _tuplify(nodes.etl.q(x))))
+
+    filt = cells.CellFilter(
+        mock.Mock(
+            SUPPORTED_PARAMS={
+                'new parameter': '', 
+                'other parameter': '', 
+                'intersecting parameter': '',
+                'intersecting nonlist': ''}, 
+            _appended_hemisphere=False,
+            stand_in_regions=None,
+            _atlas=mock.Mock(_stand_in_regions=None)), # TODO: make unnecessary
+        mock_circuit
+    )
+
+    filt.add_filters(
+        {'new parameter': lambda p: {'p': [1, 2, p['new parameter']]},  
+         'other parameter': lambda o: {'o': [3, 4, o['other parameter']]},
+         'intersecting parameter': lambda i: {'p': [i['intersecting parameter']]},
+         'intersecting nonlist': lambda i: {'p': i['intersecting nonlist']}}   
+    )
+    return filt, nodes
+
+
+def _tuplify(df):
+    return [tuple(i) for i in df.index]
+
+
+def test_query_uses_filter_for_parameter():
+    filt, nodes = setup()
+    print(nodes.etl.q({'p': [1, 2, 6]}), nodes.loc[list(filt({'new parameter': 6}))])
+    assert filt({'new parameter': 6}) == set(_tuplify(nodes.etl.q({'p': [1, 2, 6]})))
+
+def test_empty_query():
+    filt, nodes = setup()
+    assert filt({}) == set(_tuplify(nodes))
+
+def test_query_combines():
+    filt, nodes = setup()
+    assert filt({'new parameter': 3, 'other parameter': 1}) ==\
+        set(_tuplify(nodes.etl.q({'p': [1, 2, 3], 'o': [3, 4, 1]})))
+
+def test_query_intersects():
+    filt, nodes = setup()
+    assert filt({'new parameter': 5, 'intersecting parameter': 2}) ==\
+        set(_tuplify(nodes.etl.q({'p': [2]})))
+    assert filt({'new parameter': 5, 'intersecting nonlist': 2}) ==\
+        set(_tuplify(nodes.etl.q({'p': [2]})))
+       
+ 
+def test_layer_filter_to_int_layer():
+    filt, nodes = setup()
+    nodes['layer'] = 1
+    res = filt._layer_filter({terms.LAYER: 'L4'}) 
+    assert res == {'layer': [4]} or res ==  {'layer': 4}
+
+
+def test_layer_filter_to_str_int():
+    filt, nodes = setup()
+    nodes['layer'] = '1'
+    res = filt._layer_filter({terms.LAYER: 'L4'}) 
+    assert res == {'layer': ['4']} or res ==  {'layer': '4'}
+
+
+def test_layer_23():
+    filt, nodes = setup()
+    nodes['layer'] = '2'
+    res = filt._layer_filter({terms.LAYER: 'L23'}) 
+    assert res == {'layer': ['2', '3']} or res ==  {'layer': ['2', '3']}
+    
+
+def test_warns_on_unknown_parameter():
+    """
+    When an unknown parameter is provided to a cell-based query for the
+    model, it should warn that it is ignoring it, and then proceed.
+
+    The warning should clarify what the decision to ignore represents
+    scientifically:
+        namely that all the cells in the model satisfy the parameter
+    """
+    filt, nodes = setup()
+    matchstr = (
+        r"unknown parameter.*\nAssumption: all cells in the model"
+        r" satisfy the requirement unknown: 0"
+    )
+    with pyt.warns(match=matchstr) as w:
+        filt({'unknown': 0})
+        
+
+def test_region_stand_in():
+    filt, nodes = setup()
+    filt._atlas._subregion_acronyms = lambda x: [] # TODO: make mock unnecessary
+    nodes['region'] = ['S1HL'] * 10 + ['LGd'] * 10
+    filt._circuit_model._stand_in_regions = {'VISp': 'S1HL'} # TODO: make mock unnecessary
+    assert filt._region_filter({terms.REGION: 'VISp'}) == {'region': ['S1HL']}
+
+
+def test_region_uses_subregions():
+    filt, nodes = setup()
+    filt._circuit_model._stand_in_regions = {}
+    filt._atlas._subregion_acronyms = lambda x: {'LGd': ['LGd-co', 'LGd-sh']}[x] # TODO: make mock unnecessary
+    nodes['region'] = ['LGd'] * 10 + ['LGd-sh'] * 5 + ['LGd-co'] * 5
+    result = filt._region_filter({terms.REGION: 'LGd'})
+    # we don't care about the order, so test using sets
+    assert len(result) == 1
+    assert set(result['region']) == {'LGd', 'LGd-co', 'LGd-sh'}
