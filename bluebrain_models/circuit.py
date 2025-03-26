@@ -17,7 +17,7 @@ from bluebrain_models.features import firing_rates_to_OSI # TODO: not this
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
 from bluebrain_models.cell_pairs import CellPairFilter, PAIR_PARAMS
-from bluebrain_models.synapses import SynapseFilter
+from bluebrain_models.synapses import SynapseFilter, NestSynapses
 from bluebrain_models.simulations import SimFilter, SIM_PARAMS
 from bluebrain_models.nest_simulations import NestSimulations
 from bluebrain_models.snap_utils import concat_populations
@@ -104,6 +104,10 @@ class BBPCircuit:
         self._use_target = use_target
         assert simulator in ("NEURON", "NEST")
         self.simulator = simulator
+        if simulator == 'NEST':
+            self.nest_dir = self.config_path.parent / 'nest-version'
+        else:
+            self.nest_dir = None
 
     @lazy
     def atlas(self):
@@ -148,7 +152,9 @@ class BBPCircuit:
     @lazy
     def synapses(self):
         """Get synapses based on parameters."""
-        return SynapseFilter(self)
+        if self.simulator == 'NEURON':
+            return SynapseFilter(self)
+        return NestSynapses(self, (self.nest_dir / "synapses").glob("*.parquet"))
 
     @lazy
     def simulations(self):
@@ -381,8 +387,13 @@ class BBPCircuit:
         #   need to come up with better approach
         # e.g. get pre groups, get post groups, get all syns in relevant pops
         #   then per pre group index syns and groupby post group
-        edges = self._circuit.edges['LGd_neurons__VISp_neurons__chemical_synapse']
-        syns = edges.get(edges.ids(), properties=['@source_node', '@target_node'])
+        syns = self.synapses(
+            {
+                terms.PRESYNAPTIC + terms.REGION: 'LGd',
+                terms.POSTSYNAPTIC + terms.REGION: 'VISp'
+            }, 
+            properties=['@source_node', '@target_node']
+        ).reset_index()
         tgids = syns['@target_node'].unique()
         for _, row in tqdm(parameters.iterrows(), total=len(parameters)):
             __, post_params = pre_post_params(row)
@@ -404,7 +415,6 @@ class BBPCircuit:
             terms.SAMPLE_SIZE: nsamples
         })
 
-
     def _connection_strengths(self, row):
         warnings.warn(
             "Assuming the contribution of each connection to total post-synaptic current is proportional to"
@@ -416,16 +426,40 @@ class BBPCircuit:
     def total_excitation(self, parameters):
         """Total excitatory connection strength from pre population to post cells."""
         # TODO: reuse code between this and innervation probability
+        # TODO: we have a problem: you want to use two different methods
+        #   in two different circumstances...
         assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
             "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
+        """
+        cells = self.cells({terms.COLUMN_RADIUS: 150, terms.REGION: 'VISp'})
+        precells = self.cells({terms.REGION: "LGd"})
+        # we simulate only a small subset
+        self.simulations.create_subset(cells + precells, "VISp_150um")
+        for i, row in tqdm(parameters.iterrows()):
+            # we use only one stimulus condition, as mean current is the same across
+            # them in Lien and Scanziani 2013
+            # we use only one trial, for efficiency reasons
+            paths = self.simulations(
+                row[terms.STIMULUS].df.iloc[:1],
+                voltage_clamp=-70, subset="VISp_150um",
+                ntrials=1
+            )
+            pre, post = pre_post_params(row)
+            post_cells = self.cells({**post_params, terms.COLUMN_RADIUS: 150})
+        """
         # TODO: general method for getting synpop
         # This is in part faster because we know that the pre cells
         #   will always be the same.
         #   need to come up with better approach
         # e.g. get pre groups, get post groups, get all syns in relevant pops
         #   then per pre group index syns and groupby post group
-        edges = self._circuit.edges['LGd_neurons__VISp_neurons__chemical_synapse']
-        syns = edges.get(edges.ids(), properties=['@source_node', '@target_node', 'conductance'])
+        syns = self.synapses(
+            {
+                terms.PRESYNAPTIC + terms.REGION: 'LGd',
+                terms.POSTSYNAPTIC + terms.REGION: 'VISp'
+            }, 
+            properties=['@source_node', '@target_node', 'conductance']
+        ).reset_index()
         strs = syns.groupby('@target_node')['conductance'].sum()
         out = []
         for i, row in tqdm(parameters.iterrows(), total=len(parameters)):
@@ -449,8 +483,13 @@ class BBPCircuit:
         out = []
         assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
             "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
-        edges = self._circuit.edges['LGd_neurons__VISp_neurons__chemical_synapse']
-        syns = edges.get(edges.ids(), properties=['@source_node', '@target_node', 'conductance'])
+        syns = self.synapses(
+            {
+                terms.PRESYNAPTIC + terms.REGION: 'LGd',
+                terms.POSTSYNAPTIC + terms.REGION: 'VISp'
+            }, 
+            properties=['@source_node', '@target_node', 'conductance']
+        ).reset_index()
         for _, row in tqdm(parameters.iterrows()):
             __, post_params = pre_post_params(row)
             post_cells = self.cells({terms.COLUMN_RADIUS: 100, **post_params})
@@ -552,7 +591,7 @@ class BBPCircuit:
             print("retrieving synapses")
             synapses = self.synapses(row, properties=['conductance'])
             print("combining conductances")
-            conductances = synapses.reset_index().groupby(
+            conductances = synapses.groupby(
                 ['@source_node', '@target_node'])['conductance'].sum()
             if row[terms.INCLUDE_UNCONNECTED]:
                 print("inserting unconnected")
