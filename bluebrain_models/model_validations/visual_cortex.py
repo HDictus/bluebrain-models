@@ -11,11 +11,11 @@ visp_neuron = BBPCircuit(
 )
 models = [
     visp_neuron,
-    #BBPCircuit(
-    #    "/work/lnmc/visual_cortex/VISp/sonata/circuit_config.json",
-    #    "VISp2024-NEST",
-    #    simulator="NEST"
-    #)
+    BBPCircuit(
+        "/work/lnmc/visual_cortex/VISp/sonata/circuit_config.json",
+        "VISp2024-NEST",
+        simulator="NEST"
+    )
 ]
 
 def big_boxplot(x, y, hue):
@@ -35,6 +35,7 @@ validations = [
     analyses.ji_innervation_2016,
     analyses.ji_relative_2016,
     analyses.lien_fraction_excitation_2018,
+    analyses.lien_thalamocortical_current_2013,
     #analyses.cossell_correlation_psp_2015,
     analyses.cossell_response_correlation_2015,
     analyses.lee_connprob_2016,

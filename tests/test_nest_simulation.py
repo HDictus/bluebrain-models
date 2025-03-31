@@ -1,3 +1,4 @@
+import bluebrain_models.nest_simulations as test_module
 from bluebrain_models.nest_simulations import NestSimulations
 import analysis_neuro as an
 import pandas as pd
@@ -19,6 +20,7 @@ def setup(tmp_path):
 # TODO: make subset with not all edge pops
 def test_nestsimulation_makes_subset(tmp_path, monkeypatch):
     sims = NestSimulations(tmp_path)
+    (tmp_path / 'lgn').mkdir()
     LGd, VISp, conns = setup(tmp_path)
 
     sims.create_subset(
@@ -37,6 +39,7 @@ def test_nestsimulation_makes_subset(tmp_path, monkeypatch):
         pd.read_parquet(subsetdir / "LGd__VISp__chemical_synapse.parquet"),
         conns[np.isin(conns['@target_node'], range(50, 75, 1))]
     )
+    assert (subsetdir / 'lgn').readlink() == (tmp_path / 'lgn')
     
     called = [False]
     def check_launch(stimuli, circuit_dir=None, **kwargs):
@@ -45,8 +48,9 @@ def test_nestsimulation_makes_subset(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sims, 'launch_simulation', check_launch)
 
-    sims.simulate({}, subset="VISp_small")
+    sims.simulate(pd.DataFrame({'a': [1]}), subset="VISp_small")
     assert called[0]
+
 
 def test_subset_already_exists_ignore(tmp_path):
     sims = NestSimulations(tmp_path)
@@ -83,7 +87,7 @@ def test_simulate_nonexistent_subset(tmp_path):
     sims = NestSimulations(tmp_path)
     LGd, VISp, conns = setup(tmp_path)
     with pyt.raises(IOError):
-        sims.simulate({}, subset="does not exist")
+        sims.simulate(pd.DataFrame({'a': [1]}), subset="does not exist")
 
 
 def test_subset_missing_edgepop(tmp_path):
@@ -98,3 +102,54 @@ def test_subset_missing_edgepop(tmp_path):
         exclude_edgepops=('VISp', 'VISp')
     )
     assert not (subset_dir / "VISp__VISp__chemical_synapse.parquet").exists()
+
+
+def test_launches_sim(tmp_path, monkeypatch):
+    # use monkeypatch on subprocess.run and check the resulting command.
+    
+    sims = NestSimulations(tmp_path)
+    (tmp_path / 'lgn').mkdir()
+    stimulus = {
+        an.terms.VISUAL_STIMULUS: 'sinusoidal grating',
+        an.terms.STIM_ORIENTATION: 0,
+        an.terms.ANGLE_AZIMUTH: (-50, 50),
+        an.terms.ANGLE_ELEVATION: (-20, 20),
+        an.terms.SPATIAL_FREQUENCY: 0.5,
+        an.terms.TEMPORAL_FREQUENCY: 5.,
+        an.terms.CONTRAST: 1.
+    }
+
+    sims.SIMULATION_SCRIPTS_DIR = tmp_path
+    expected_sim_path = (
+        tmp_path / 'simulations' / 'drifting_grating'
+        / 'ori0.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    expected_lgn_sim_path = (
+        tmp_path / 'lgn' / 'simulations' / 'drifting_grating'
+        / 'ori0.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    expectation = [
+        'bash', str(tmp_path / 'simulate.bash'),
+        str(tmp_path), str(expected_sim_path), str(expected_lgn_sim_path),
+        '--start_time', '500',
+        '--end_time', '3000',
+        '--frame_rate', '500',
+        '--angle_azimuth', '100',
+        '--angle_elevation', '40',
+        '--horizontal_resolution', '100',
+        '--vertical_resolution', '40',
+        '--visual_stimulus', 'drifting grating',
+        '--drift_speed', '0.01',
+        '--spatial_frequency', '0.5',
+        '--orientation', '0.0',
+        '--contrast', '1.0'
+    ]
+    
+    called = [False]
+    def mock_run(cmd):
+        assert cmd == expectation
+        called[0] = True
+    
+    monkeypatch.setattr(test_module.subprocess, 'run', mock_run)
+    sims.launch_simulation(stimulus, circuit_dir=tmp_path, trial_num=0)
+    assert called[0]

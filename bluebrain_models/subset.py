@@ -14,19 +14,22 @@ def create_subset(nest_dir, cellids, name, exclude_edgepops=None):
        cellids: DataFrame of 'pop' and 'node_id' for the nodes to include
        name: name to give this circuit subset
     """
-    subset_dir = _setup_subset_dir(nest_dir, cellids, name)
+    subset_dir, exists = _setup_subset_dir(nest_dir, cellids, name)
+    if exists:
+        return subset_dir
     _save_node_subset(nest_dir, cellids, subset_dir)
     _save_edge_subset(nest_dir, cellids, subset_dir, exclude=exclude_edgepops)
+    (subset_dir / 'lgn').symlink_to(nest_dir / 'lgn', target_is_directory=True)
     return subset_dir
 
 def _setup_subset_dir(nest_dir, cellids, name):
     subset_dir = choose_subset_dir(nest_dir, name)
     if subset_dir.exists():
         _check_subset_identical(cellids, subset_dir)
-        return subset_dir
+        return subset_dir, True
     subset_dir.mkdir(parents=True)
     cellids.to_csv(subset_dir / "_included_cells.csv", index=False)
-    return subset_dir
+    return subset_dir, False
 
 def _check_subset_identical(cellids, subset_dir):
     if np.all(pd.read_csv(subset_dir / "_included_cells.csv") == cellids):
