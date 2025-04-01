@@ -1,6 +1,7 @@
 import bluebrain_models.nest_simulations as test_module
 from bluebrain_models.nest_simulations import NestSimulations
 import analysis_neuro as an
+import json
 import pandas as pd
 import numpy as np
 import pytest as pyt
@@ -82,6 +83,7 @@ def test_subset_already_exists_ignore(tmp_path):
             + [('LGd', id_) for id_ in range(100)],
             "VISp_small"
         )
+
     
 def test_simulate_nonexistent_subset(tmp_path):
     sims = NestSimulations(tmp_path)
@@ -153,3 +155,108 @@ def test_launches_sim(tmp_path, monkeypatch):
     monkeypatch.setattr(test_module.subprocess, 'run', mock_run)
     sims.launch_simulation(stimulus, circuit_dir=tmp_path, trial_num=0)
     assert called[0]
+
+  
+# TODO: this test is awfully long, this suggests it can be broken down to smaller chunks
+def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
+    # use monkeypatch on subprocess.run and check the resulting command.
+    
+    sims = NestSimulations(tmp_path)
+    (tmp_path / 'lgn').mkdir()
+    stimulus = pd.DataFrame({
+        an.terms.VISUAL_STIMULUS: 'sinusoidal grating',
+        an.terms.STIM_ORIENTATION: [0, 45],
+        an.terms.ANGLE_AZIMUTH: [(-50, 50)] * 2,
+        an.terms.ANGLE_ELEVATION: [(-20, 20)] * 2,
+        an.terms.SPATIAL_FREQUENCY: 0.5,
+        an.terms.TEMPORAL_FREQUENCY: 5.,
+        an.terms.CONTRAST: 1.,
+        an.terms.VOLTAGE_CLAMP: -70
+    })
+
+    sims.SIMULATION_SCRIPTS_DIR = tmp_path
+    expected_sim_path = (
+        tmp_path / 'simulations' / 'vclamp-70mV' / 'drifting_grating'
+        / 'ori0.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    expected_lgn_sim_path = (
+        tmp_path / 'lgn' / 'simulations' / 'drifting_grating'
+        / 'ori0.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    
+    expectation = [
+        'bash', str(tmp_path / 'simulate.bash'),
+        str(tmp_path), str(expected_sim_path), str(expected_lgn_sim_path),
+        '--start_time', '500',
+        '--end_time', '3000',
+        '--frame_rate', '500',
+        '--angle_azimuth', '100',
+        '--angle_elevation', '40',
+        '--horizontal_resolution', '100',
+        '--vertical_resolution', '40',
+        '--visual_stimulus', 'drifting grating',
+        '--drift_speed', '0.01',
+        '--spatial_frequency', '0.5',
+        '--orientation', '0.0',
+        '--contrast', '1.0',
+        '--methods', str(expected_sim_path / 'methods.json')
+    ]
+    expected_sim2_path = (
+        tmp_path / 'simulations' /'vclamp-70mV' / 'drifting_grating'
+        / 'ori45.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    
+    expected_lgn_sim2_path = (
+        tmp_path / 'lgn' / 'simulations' / 'drifting_grating'
+        / 'ori45.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    # TODO: I think it may be better to just write the simulation parameters to a .json
+    #   and pass that to the script... bluebrain made me allergic for config files
+    #   but there is a reason we relied on them so heavliy
+    expectation2 = [
+        'bash', str(tmp_path / 'simulate.bash'),
+        str(tmp_path), str(expected_sim2_path), str(expected_lgn_sim2_path),
+        '--start_time', '500',
+        '--end_time', '3000',
+        '--frame_rate', '500',
+        '--angle_azimuth', '100',
+        '--angle_elevation', '40',
+        '--horizontal_resolution', '100',
+        '--vertical_resolution', '40',
+        '--visual_stimulus', 'drifting grating',
+        '--drift_speed', '0.01',
+        '--spatial_frequency', '0.5',
+        '--orientation', '45.0',
+        '--contrast', '1.0',
+        '--methods', str(expected_sim2_path / 'methods.json')
+    ]
+
+    called = [0]
+    def mock_run(cmd):
+        called[0] += 1
+        if called[0] == 1:
+            assert cmd == expectation
+        else:
+            assert cmd == expectation2
+
+    monkeypatch.setattr(test_module.subprocess, 'run', mock_run)
+    paths = sims({
+        an.terms.STIMULUS: stimulus.pointer(),
+        an.terms.VOLTAGE_CLAMP: -70, 
+        an.terms.REGION: 'VISp'})
+    pd.testing.assert_frame_equal(
+        paths.sort_index(axis=1),
+        stimulus.assign(path=[expected_sim_path, expected_sim2_path], 
+                        **{
+                            an.terms.STIMULUS: stimulus.pointer(),
+                            an.terms.VOLTAGE_CLAMP: -70, 
+                            an.terms.REGION: 'VISp'
+                        }).sort_index(axis=1)
+    )
+    inp = json.loads((expected_sim_path / 'inputs.json').read_text())
+    exp = [{'type': 'voltage_clamp', 'voltage': -70, 'nodes': {'region': 'VISp'}, 'output': 'vclamp_VISp.parquet'}]
+    assert inp == exp
+    assert called[0] == 2
+
+  
+# TODO: test subset for silenced region

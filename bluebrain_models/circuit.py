@@ -22,6 +22,7 @@ from bluebrain_models.simulations import SimFilter, SIM_PARAMS
 from bluebrain_models.nest_simulations import NestSimulations
 from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
+from bluebrain_models import soma_current
 
 
 SUPPORTED_PARAMS = {**CELL_PARAMETERS, **SIM_PARAMS, **PAIR_PARAMS}
@@ -179,6 +180,9 @@ class BBPCircuit:
             properties=[Cell.MTYPE]
         )
         return ids[params.columns].assign(**{terms.MTYPE: grp[Cell.MTYPE].values})
+
+    def somatic_current(self, parameters):
+        return soma_current.measure_soma_current(self, parameters)
 
     @lazy
     def _appended_hemisphere(self):

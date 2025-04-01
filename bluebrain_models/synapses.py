@@ -1,6 +1,7 @@
 """Retrieve synapses based on measurement parameters."""
 from typing import Iterable, Tuple
 import pandas as pd
+import numpy as np
 import bluepysnap as bp
 from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
@@ -76,9 +77,11 @@ class NestSynapses(SynapseFilter):
             df['target_population'] = postpop
             df = df.sort_values(['target_population', '@target_node', 'source_population', '@source_node'])
             df['edge_ids'] = np.arange(len(df))
-            dfs.append(df.set_index(['target_population', 'source_population', '@target_node', '@source_node']))
+            dfs.append(df.set_index(['target_population', '@target_node', 'source_population', '@source_node']))
         self.connections = pd.concat(dfs)
         
     def _edges(self, pre, post, properties):
         zipped = [tgt + src for tgt, src in zip(pre, post)]
-        return connections.loc[zipped].rename(columns={'weight': 'conductance'})
+        idx = pd.MultiIndex.from_tuples(zipped)
+        idx = idx.intersection(self.connections.index)
+        return self.connections.loc[idx].rename(columns={'weight': 'conductance'})

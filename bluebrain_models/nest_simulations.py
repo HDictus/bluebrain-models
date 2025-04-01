@@ -2,9 +2,12 @@
 import pandas as pd
 import numpy as np
 import subprocess
+import json
 from pathlib import Path
 from analysis_neuro import terms
 from bluebrain_models.subset import create_subset, choose_subset_dir
+
+# TODO: refactor, this is very.... implementation-y?
 
 
 class NestSimulations:
@@ -15,26 +18,49 @@ class NestSimulations:
         self.nest_dir = nest_dir
         return
     
+    def __call__(self, parameters):
+        return self.simulate(
+            parameters[terms.STIMULUS].df.assign(**parameters)) # TODO: cannot necessarily do this
+        # TODO: could there be a better way to specify this?
+        # this function would be better titled: measure thalamocortical input current
+        
+        #silenced_params = [col for col in parameters if col.startswith(terms.SILENCED)]
+        #if len(silenced_params) != 1 or (parameters[terms.SILENCED + terms.REGION] != 'VISp').any():
+        #    raise NotImplementedError(
+        #        "When measuring voltage clamp at the moment we use all cells, which only makes sense if the cells in question are silenced."
+        #        "This would not be appropriate for this experiment, so you will need to update the implementation."
+        #    )
+        # TODO: specifics that will not generalize. How do?
+        #cells = model.cells({terms.COLUMN_RADIUS: 75, terms.REGION: 'VISp'})
+        #cells += model.cells({terms.REGION: 'LGd'})
+
+        #model.create_subset(cells, "TC_column", exclude_edgepops=('VISp', 'VISp'))
+    
     def create_subset(self, cell_ids, name, exclude_edgepops=None):
         # TODO: I get the impression this should be its own object or module
         cellids = pd.DataFrame(cell_ids, columns=['pop', 'ids'])
         return create_subset(self.nest_dir, cellids, name)
 
     def simulate(self, stimuli, subset=None, num_trials=1):
-        for stimulus in stimuli.iterrows():
+        simulations_df = []
+        for i, stimulus in stimuli.iterrows():
             if subset is not None:
                 circuit_dir = choose_subset_dir(self.nest_dir, subset)
                 if not circuit_dir.exists():
-                    raise IOError(f"No subset named {subset} was created")
-                self.launch_simulation(stimulus, circuit_dir=circuit_dir)
-                return
-            raise NotImplementedError()
+                    raise IOError(f"No subset named {subset} exists.")
+                simpath = self.launch_simulation(stimulus, circuit_dir=circuit_dir)
+                continue
+            simpath = self.launch_simulation(stimulus, circuit_dir=self.nest_dir)
+            simulations_df.append({**stimulus, 'path': simpath})
+        return pd.DataFrame(simulations_df)
 
     def launch_simulation(self, stimulus, circuit_dir=None, trial_num=0):
         sims_dir = circuit_dir / 'simulations'
+        if terms.VOLTAGE_CLAMP in stimulus:
+            sims_dir = sims_dir / f'vclamp{stimulus[terms.VOLTAGE_CLAMP]}mV'
         lgn_sims_dir = (circuit_dir / 'lgn' / 'simulations')
         lgn_sims_dir.mkdir(exist_ok=True)
-        sims_dir.mkdir(exist_ok=True)
+        sims_dir.mkdir(exist_ok=True, parents=True)
         width, height = extract_dimensions(stimulus)
         simpath = choose_sim_path(
             sims_dir,
@@ -74,7 +100,7 @@ def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
 
     drift_speed = (stimulus[terms.TEMPORAL_FREQUENCY] / stimulus[terms.SPATIAL_FREQUENCY]) / 1000
     # TODO: should save command and stimulus as metadata
-    subprocess.run([
+    cmd = [
         'bash', str(script), 
         str(circuit_dir), str(simpath), str(lgn_simpath),
         '--start_time', '500', # always gray screen first
@@ -89,7 +115,15 @@ def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
         '--spatial_frequency', str(float(stimulus[terms.SPATIAL_FREQUENCY])),
         '--orientation', str(float(stimulus[terms.STIM_ORIENTATION])),
         '--contrast', str(float(stimulus[terms.CONTRAST]))
-    ])
+    ]
+
+    if terms.VOLTAGE_CLAMP in stimulus:
+        methods_path = simpath / 'methods.json'
+        cmd += ['--methods', str(methods_path)]
+        # TODO: use cells object
+        methods = [{'type': 'voltage_clamp', 'voltage': stimulus[terms.VOLTAGE_CLAMP], 'nodes': {'region': stimulus[terms.REGION]}}]
+        methods_path.write_text(json.dumps(methods))
+    subprocess.run(cmd)
 
 
 def extract_dimensions(stimulus):
@@ -122,5 +156,5 @@ def choose_sim_path(sim_dir, stimulus, width, height, trial_num):
                   f'_cont{float(stimulus[terms.CONTRAST])}'
                   f'_dims{width}x{height}')
     else:
-        raise NotImplementedError()
+        raise NotImplementedError()       
     return sim_dir / stimulus_type.replace(" ", "_") / subdir / f'trial{trial_num}'
