@@ -148,7 +148,61 @@ def test_launches_sim(tmp_path, monkeypatch):
     ]
     
     called = [False]
-    def mock_run(cmd):
+    def mock_run(cmd, check=False):
+        assert cmd == expectation
+        called[0] = True
+    
+    monkeypatch.setattr(test_module.subprocess, 'run', mock_run)
+    sims.launch_simulation(stimulus, circuit_dir=tmp_path, trial_num=0)
+    assert called[0]
+    
+
+# TODO: interesting point here: if the model didn't explicitly support bar gratings, it would be cool
+#   if it used sinusoidal gratings instead
+# Here's another reason to use a stimulus video instead: it doesn't matter in this case.
+def test_supports_bar_grating(tmp_path, monkeypatch):
+    # use monkeypatch on subprocess.run and check the resulting command.
+    
+    sims = NestSimulations(tmp_path)
+    (tmp_path / 'lgn').mkdir()
+    stimulus = {
+        an.terms.VISUAL_STIMULUS: 'bar grating',
+        an.terms.STIM_ORIENTATION: 0,
+        an.terms.ANGLE_AZIMUTH: (-50, 50),
+        an.terms.ANGLE_ELEVATION: (-20, 20),
+        an.terms.SPATIAL_FREQUENCY: 0.5,
+        an.terms.TEMPORAL_FREQUENCY: 5.,
+        an.terms.CONTRAST: 1.
+    }
+
+    sims.SIMULATION_SCRIPTS_DIR = tmp_path
+    expected_sim_path = (
+        tmp_path / 'simulations' / 'drifting_grating'
+        / 'ori0.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    expected_lgn_sim_path = (
+        tmp_path / 'lgn' / 'simulations' / 'drifting_grating'
+        / 'ori0.0_sf0.5_tf5.0_cont1.0_dims100x40' / 'trial0'
+    )
+    expectation = [
+        'bash', str(tmp_path / 'simulate.bash'),
+        str(tmp_path), str(expected_sim_path), str(expected_lgn_sim_path),
+        '--start_time', '500',
+        '--end_time', '3000',
+        '--frame_rate', '500',
+        '--angle_azimuth', '100',
+        '--angle_elevation', '40',
+        '--horizontal_resolution', '100',
+        '--vertical_resolution', '40',
+        '--visual_stimulus', 'drifting grating',
+        '--drift_speed', '0.01',
+        '--spatial_frequency', '0.5',
+        '--orientation', '0.0',
+        '--contrast', '1.0'
+    ]
+
+    called = [False]
+    def mock_run(cmd, check=False):
         assert cmd == expectation
         called[0] = True
     
@@ -160,7 +214,6 @@ def test_launches_sim(tmp_path, monkeypatch):
 # TODO: this test is awfully long, this suggests it can be broken down to smaller chunks
 def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
     # use monkeypatch on subprocess.run and check the resulting command.
-    
     sims = NestSimulations(tmp_path)
     (tmp_path / 'lgn').mkdir()
     stimulus = pd.DataFrame({
@@ -171,7 +224,6 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
         an.terms.SPATIAL_FREQUENCY: 0.5,
         an.terms.TEMPORAL_FREQUENCY: 5.,
         an.terms.CONTRAST: 1.,
-        an.terms.VOLTAGE_CLAMP: -70
     })
 
     sims.SIMULATION_SCRIPTS_DIR = tmp_path
@@ -232,31 +284,45 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
     ]
 
     called = [0]
-    def mock_run(cmd):
+    def mock_run(cmd, check=False):
         called[0] += 1
+        print(called[0])
         if called[0] == 1:
             assert cmd == expectation
         else:
             assert cmd == expectation2
 
     monkeypatch.setattr(test_module.subprocess, 'run', mock_run)
+    with pyt.raises(NotImplementedError) as nie:
+        paths = sims({
+            an.terms.STIMULUS: stimulus.pointer(),
+            an.terms.VOLTAGE_CLAMP: -70,
+            an.terms.REGION: 'VISp'})
+    assert "silenced" in str(nie.value)
+    called[0] = 0
     paths = sims({
         an.terms.STIMULUS: stimulus.pointer(),
-        an.terms.VOLTAGE_CLAMP: -70, 
+        an.terms.VOLTAGE_CLAMP: -70,
+        an.terms.SILENCED + an.terms.REGION: 'VISp',
         an.terms.REGION: 'VISp'})
+
     pd.testing.assert_frame_equal(
         paths.sort_index(axis=1),
         stimulus.assign(path=[expected_sim_path, expected_sim2_path], 
                         **{
                             an.terms.STIMULUS: stimulus.pointer(),
                             an.terms.VOLTAGE_CLAMP: -70, 
+                            an.terms.SILENCED + an.terms.REGION: 'VISp',
                             an.terms.REGION: 'VISp'
                         }).sort_index(axis=1)
     )
-    inp = json.loads((expected_sim_path / 'inputs.json').read_text())
-    exp = [{'type': 'voltage_clamp', 'voltage': -70, 'nodes': {'region': 'VISp'}, 'output': 'vclamp_VISp.parquet'}]
+    inp = json.loads((expected_sim_path / 'methods.json').read_text())
+    exp = [
+        {'type': 'voltage_clamp', 'voltage': -70, 'nodes': {'region': 'VISp'}}
+    ]
     assert inp == exp
     assert called[0] == 2
 
-  
-# TODO: test subset for silenced region
+
+
+

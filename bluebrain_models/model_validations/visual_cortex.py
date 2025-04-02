@@ -10,7 +10,7 @@ visp_neuron = BBPCircuit(
     simulator="NEURON"
 )
 models = [
-    visp_neuron,
+    #visp_neuron,
     BBPCircuit(
         "/work/lnmc/visual_cortex/VISp/sonata/circuit_config.json",
         "VISp2024-NEST",

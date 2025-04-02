@@ -78,10 +78,12 @@ class NestSynapses(SynapseFilter):
             df = df.sort_values(['target_population', '@target_node', 'source_population', '@source_node'])
             df['edge_ids'] = np.arange(len(df))
             dfs.append(df.set_index(['target_population', '@target_node', 'source_population', '@source_node']))
-        self.connections = pd.concat(dfs)
+        self.connections = pd.concat(dfs).rename(columns={'weight': 'conductance'})
         
     def _edges(self, pre, post, properties):
         zipped = [tgt + src for tgt, src in zip(pre, post)]
+        if len(zipped) == 0:
+            return self.connections.iloc[:0]
         idx = pd.MultiIndex.from_tuples(zipped)
         idx = idx.intersection(self.connections.index)
-        return self.connections.loc[idx].rename(columns={'weight': 'conductance'})
+        return self.connections.loc[idx]

@@ -162,7 +162,7 @@ class BBPCircuit:
         """Get simulations matching parameters."""
         if self.simulator == "NEURON":
             return SimFilter(self, self._simulation_analysis)
-        return NestSimulations(self)
+        return NestSimulations(self.nest_dir)
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""

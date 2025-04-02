@@ -259,3 +259,4 @@ class CellFilter:
                 self._circuit.nodes.get,
                 properties=[Cell.REGION]
             )[Cell.REGION].unique())
+

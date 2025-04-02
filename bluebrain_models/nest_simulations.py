@@ -12,15 +12,16 @@ from bluebrain_models.subset import create_subset, choose_subset_dir
 
 class NestSimulations:
     
-    SIMULATION_SCRIPTS_DIR = Path("/home/dictus/simulate")
+    SIMULATION_SCRIPTS_DIR = Path("/home/dictus/simulations")
     
-    def __init__(self, nest_dir):
+    def __init__(self, nest_dir, circuit_model=None):
         self.nest_dir = nest_dir
+        self.circuit_model = circuit_model
         return
     
     def __call__(self, parameters):
-        return self.simulate(
-            parameters[terms.STIMULUS].df.assign(**parameters)) # TODO: cannot necessarily do this
+        simulation_params =  parameters[terms.STIMULUS].df.assign(**parameters)
+        return self.simulate(simulation_params) # TODO: cannot necessarily do this
         # TODO: could there be a better way to specify this?
         # this function would be better titled: measure thalamocortical input current
         
@@ -57,7 +58,14 @@ class NestSimulations:
     def launch_simulation(self, stimulus, circuit_dir=None, trial_num=0):
         sims_dir = circuit_dir / 'simulations'
         if terms.VOLTAGE_CLAMP in stimulus:
+            if not _recorded_region_is_silenced(stimulus):
+                raise NotImplementedError(
+                    "Currently we apply the voltage clamp to all neurons in the recorded region. "
+                    "This is only appropriate if the whole region is silenced in the experiment. "
+                    "In this experiment the recorded region is not silenced, and therefore this is not appropriate. "
+                )
             sims_dir = sims_dir / f'vclamp{stimulus[terms.VOLTAGE_CLAMP]}mV'
+            
         lgn_sims_dir = (circuit_dir / 'lgn' / 'simulations')
         lgn_sims_dir.mkdir(exist_ok=True)
         sims_dir.mkdir(exist_ok=True, parents=True)
@@ -120,11 +128,16 @@ def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
     if terms.VOLTAGE_CLAMP in stimulus:
         methods_path = simpath / 'methods.json'
         cmd += ['--methods', str(methods_path)]
-        # TODO: use cells object
         methods = [{'type': 'voltage_clamp', 'voltage': stimulus[terms.VOLTAGE_CLAMP], 'nodes': {'region': stimulus[terms.REGION]}}]
         methods_path.write_text(json.dumps(methods))
-    subprocess.run(cmd)
+    subprocess.run(cmd, check=True)
 
+def _recorded_region_is_silenced(stimulus):
+    if terms.SILENCED + terms.REGION not in stimulus:
+        return False
+    if stimulus[terms.SILENCED + terms.REGION] != stimulus[terms.REGION]:
+        return False
+    return True
 
 def extract_dimensions(stimulus):
     azimuth = stimulus[terms.ANGLE_AZIMUTH]
@@ -144,6 +157,9 @@ def extract_dimensions(stimulus):
 def _get_stimulus_type(stimulus):
     return stimulus[terms.VISUAL_STIMULUS].replace(
         'sinusoidal grating',
+        'drifting grating'
+    ).replace(
+        'bar grating',
         'drifting grating'
     )
 

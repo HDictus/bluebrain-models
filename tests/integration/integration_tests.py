@@ -46,4 +46,3 @@ model_scopes = [
 def test_model_validation(model, validation):
     plt.clf()
     compare_results(validation, model)
-
