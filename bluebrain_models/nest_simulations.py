@@ -9,6 +9,8 @@ from bluebrain_models.subset import create_subset, choose_subset_dir
 
 # TODO: refactor, this is very.... implementation-y?
 
+GRAY_SCREEN_TIME = 500 # ms of gray screen before stimulus
+STIM_TIME = 2500 # duration of stimulus in ms
 
 class NestSimulations:
     
@@ -84,13 +86,28 @@ class NestSimulations:
             height,
             trial_num
         )
-        if simpath.exists():
+        if (simpath / 'output_spikes.parquet').exists():
             return simpath
         simpath.mkdir(parents=True, exist_ok=True)
         script = self.SIMULATION_SCRIPTS_DIR / 'simulate.bash'
         launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height)
         return simpath
-
+    
+    def read_soma_current(self, paths):
+        out = []
+        for i, pathdata in paths.iterrows():
+            data = pd.read_parquet(pathdata['path'] / 'measurements.parquet')
+            data = data[data['times'] > GRAY_SCREEN_TIME] # restrict to stimulus part of sim
+            data['node_id'] = [(pop, nid) for pop, nid in data[['population', 'node_id']].values]
+            for k, v in pathdata.items():
+                if isinstance(v, tuple):
+                    pathdata[k] = [v] * len(data) 
+            out.append(data[['node_id', 'I', 'times']].rename(
+                columns={'node_id': terms.CELL_ID,
+                         'times': 'time',
+                         'I': terms.SOMATIC_CURRENT}).assign(**pathdata)
+            )
+        return pd.concat(out)
     
 def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
     # TODO: Each of these should have a 'translator' function
@@ -111,8 +128,8 @@ def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
     cmd = [
         'bash', str(script), 
         str(circuit_dir), str(simpath), str(lgn_simpath),
-        '--start_time', '500', # always gray screen first
-        '--end_time', '3000', # simulate 2.5s of stimulus
+        '--start_time', f'{GRAY_SCREEN_TIME}', # always gray screen first
+        '--end_time', f'{GRAY_SCREEN_TIME + STIM_TIME}', # simulate 2.5s of stimulus
         '--frame_rate', '500', # default
         '--angle_azimuth', str(width),
         '--angle_elevation', str(height),
@@ -127,7 +144,6 @@ def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
 
     if terms.VOLTAGE_CLAMP in stimulus:
         methods_path = simpath / 'methods.json'
-        cmd += ['--methods', str(methods_path)]
         methods = [{'type': 'voltage_clamp', 'voltage': stimulus[terms.VOLTAGE_CLAMP], 'nodes': {'region': stimulus[terms.REGION]}}]
         methods_path.write_text(json.dumps(methods))
     subprocess.run(cmd, check=True)
@@ -174,3 +190,4 @@ def choose_sim_path(sim_dir, stimulus, width, height, trial_num):
     else:
         raise NotImplementedError()       
     return sim_dir / stimulus_type.replace(" ", "_") / subdir / f'trial{trial_num}'
+

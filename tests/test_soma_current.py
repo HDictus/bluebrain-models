@@ -53,10 +53,13 @@ def test_measure_soma_current(tmp_path):
         })
 
     model.simulations.read_soma_current = mock_read_soma_current
-    model.cells = lambda x: [(x[terms.REGION], 0)]
+    model.cells = lambda x: {
+        (x[terms.REGION], 
+         (0 if x[terms.SYNAPSE_CLASS] == 'EXC' else 1))
+    }
     
     result = soma_current.measure_soma_current(model, parameters)
     assert all(result[terms.SOMATIC_CURRENT] == 100)
-    assert result.index == [('VISp', 0)]
+    assert list(result.index) == [('VISp', 0), ('VISp', 1)]
     
 

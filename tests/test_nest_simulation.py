@@ -251,7 +251,6 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
         '--spatial_frequency', '0.5',
         '--orientation', '0.0',
         '--contrast', '1.0',
-        '--methods', str(expected_sim_path / 'methods.json')
     ]
     expected_sim2_path = (
         tmp_path / 'simulations' /'vclamp-70mV' / 'drifting_grating'
@@ -280,7 +279,6 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
         '--spatial_frequency', '0.5',
         '--orientation', '45.0',
         '--contrast', '1.0',
-        '--methods', str(expected_sim2_path / 'methods.json')
     ]
 
     called = [0]
@@ -324,5 +322,30 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
     assert called[0] == 2
 
 
-
-
+# TODO: simulation format, like nest-version formats, should be in its own module
+# things like measurements.parquet
+def test_read_soma_current(tmp_path):
+    simpath = tmp_path / 'simulations' / 'my_sim' 
+    simpath.mkdir(parents=True)
+    current_df = pd.DataFrame({
+        'V_m': -70,
+        'node_id': [0] * 200 +  [1] * 200 +  [2] * 200,
+        'population': 'VISp_neurons',
+        'I': [1] * 200 + [2] * 200 + [3] * 200,
+        'times': list(range(400, 600)) * 3
+    })
+    current_df.to_parquet(simpath / 'measurements.parquet')
+    
+    sims = NestSimulations(tmp_path)
+    current = sims.read_soma_current(pd.DataFrame({'path': [simpath], 'param': 'a'}))
+    current_df_during_stim = current_df[current_df['times'] > 500]
+    pd.testing.assert_frame_equal(
+        current,
+        pd.DataFrame({
+            an.terms.CELL_ID: [('VISp_neurons', nid) for nid in current_df_during_stim['node_id']],
+            an.terms.SOMATIC_CURRENT: current_df_during_stim['I'],
+            'time': current_df_during_stim['times'],
+            'path': simpath,
+            'param': 'a'
+        })
+    )
