@@ -17,7 +17,7 @@ import multiprocessing
 
 SIM_PARAMS = {
     term: term.description
-    for term in [terms.START_TIME, terms.END_TIME, terms.VISUAL_STIMULUS, terms.STIM_ORIENTATION]
+    for term in [terms.START_TIME, terms.END_TIME, terms.VISUAL_STIMULUS, terms.STIM_ORIENTATION, terms.STIMULUS]
 }
 
 def _corr_column(input_tuple):

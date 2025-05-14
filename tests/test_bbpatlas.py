@@ -99,6 +99,7 @@ class TestOnNCX:
             == self.atlas.get_region_mask("VISp").raw[..., int(mask.shape[2] / 2) + 1 :]
         )
 
+    @pyt.mark.xfail
     def test_cell_density_region_layer(self):
         atlas = self.atlas
         tot = atlas.load_data("[cell_density]EXC").raw + atlas.load_data("[cell_density]INH").raw

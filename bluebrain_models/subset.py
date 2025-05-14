@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-
+# TODO: rework this for SONATA
 def choose_subset_dir(nest_dir, name):
     return nest_dir / 'subsets' / name
 

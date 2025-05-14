@@ -17,7 +17,7 @@ from bluebrain_models.features import firing_rates_to_OSI # TODO: not this
 from bluebrain_models.atlas import BBPAtlas
 from bluebrain_models.cells import CellFilter, CELL_PARAMETERS
 from bluebrain_models.cell_pairs import CellPairFilter, PAIR_PARAMS
-from bluebrain_models.synapses import SynapseFilter, NestSynapses
+from bluebrain_models.synapses import SynapseFilter
 from bluebrain_models.simulations import SimFilter, SIM_PARAMS
 from bluebrain_models.nest_simulations import NestSimulations
 from bluebrain_models.snap_utils import concat_populations
@@ -97,26 +97,44 @@ class BBPCircuit:
         use_target=None,
     ):
         """Initialize from a path to config.json."""
+        self.nest_dir = None
         self._simulation_analysis = simulation_analysis_configs
-        self._circuit = bp.Circuit(config_path)
         self.config_path = Path(config_path)
+        if self.config_path.is_dir():
+            self._circuit = NestCirc(self.config_path)
+            self.config_path = self.config_path / 'config.json'
+            self.nest_dir = Path(config_path)
+        else:
+            self._circuit = bp.Circuit(self.config_path)
+
         self.label = label
         self._stand_in_regions = stand_in_regions
         self._use_target = use_target
         assert simulator in ("NEURON", "NEST")
         self.simulator = simulator
-        if simulator == 'NEST':
-            self.nest_dir = self.config_path.parent / 'nest-version'
-        else:
-            self.nest_dir = None
+        if simulator == 'NEST' and not Path(config_path).is_dir(): # TODO: Messy
+            self.nest_dir = self.config_path.parent
+
 
     @lazy
     def atlas(self):
         """Atlas associated with this circuit."""
-        config = json.loads(Path(self.config_path).read_text())
-        if "atlas" in config:
-            path = _resolve_path(config['atlas'], config['manifest'], self.config_path)
-            return BBPAtlas(path)
+        atlas_path  = self._atlas_path
+        if atlas_path is not None:
+            return BBPAtlas(atlas_path)
+            # unable to find specific atlas for circuit, assume is O1
+        warnings.warn("No atlas found: assuming O1 geometry", Warning)
+        return None
+
+    @lazy
+    def _atlas_path(self):
+        if self.config_path.exists():
+            config = json.loads(self.config_path.read_text())
+            if "atlas" in config:
+                path = _resolve_path(config['atlas'], config['manifest'], self.config_path)
+                return path
+        if (self.config_path.parent / '.atlas').exists():
+            return self.config_path.parent / '.atlas'
         # TODO: not necessary
         ccpath = Path(self.config_path).parent / "CircuitConfig"
         if not ccpath.exists():
@@ -127,18 +145,17 @@ class BBPCircuit:
                     line = line.strip()
                     if line.startswith("Atlas "):
                         path = line.split("Atlas ")[1].strip()
-                        return BBPAtlas(path)
+                        return path
 
         if (Path(self.config_path).parent.parent / ".atlas").exists():
-            return BBPAtlas(Path(self.config_path).parent.parent / ".atlas")
-        # unable to find specific atlas for circuit, assume is O1
-        warnings.warn("No atlas found: assuming O1 geometry", Warning)
-        return None
-    
+            return Path(self.config_path).parent.parent / ".atlas"
+
     @lazy
     def _lgn_path(self):
         """Path to lgn model."""
-        return Path(json.loads(self.config_path.read_text())['lgn_model'].replace("$BASE_DIR", str(self.config_path.parent)))
+        if self.simulator == 'NEURON':
+            return Path(json.loads(self.config_path.read_text())['lgn_model'].replace("$BASE_DIR", str(self.config_path.parent)))
+        return self.nest_dir / 'lgn'
 
     @lazy
     def cells(self) -> CellFilter:
@@ -153,16 +170,14 @@ class BBPCircuit:
     @lazy
     def synapses(self):
         """Get synapses based on parameters."""
-        if self.simulator == 'NEURON':
-            return SynapseFilter(self)
-        return NestSynapses(self, (self.nest_dir / "synapses").glob("*.parquet"))
+        return SynapseFilter(self)
 
     @lazy
     def simulations(self):
         """Get simulations matching parameters."""
         if self.simulator == "NEURON":
             return SimFilter(self, self._simulation_analysis)
-        return NestSimulations(self.nest_dir)
+        return NestSimulations(self.nest_dir, circuit_model=self)
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
@@ -186,8 +201,8 @@ class BBPCircuit:
 
     @lazy
     def _appended_hemisphere(self):
-        example = next(self._circuit.nodes.get(1, properties=[Cell.REGION]))[1].iloc[0, 0]
-        return "@left" in example or "@right" in example
+        # TODPO: since this has been rendered irrelevant, remove code that uses it, and remove it
+        return False
 
     @lazy
     def _hemispheres(self):
@@ -288,14 +303,11 @@ class BBPCircuit:
         pre, post = pre_post_params(params)
         return len(self.cells(pre)) * len(self.cells(post))
 
-    def _connections(self, params: pd.Series):
-        synapses = self.synapses(params)
-        return synapses.reset_index().groupby(
-            ['@source_node', '@target_node'])['edge_ids'].count()
+
 
     # TODO: public method?
     def _num_conns(self, params: pd.Series):
-        conns = self._connections(params)
+        conns = self.synapses.connections(params)
         return len(conns)
     
     # TODO: this should be moved to analysis_neuro as a standalone function
@@ -399,11 +411,12 @@ class BBPCircuit:
             properties=['@source_node', '@target_node']
         ).reset_index()
         tgids = syns['@target_node'].unique()
+
         for _, row in tqdm(parameters.iterrows(), total=len(parameters)):
             __, post_params = pre_post_params(row)
             # TODO: this 'edge effect avoidance' should be more central
             post_cells = self.cells({**post_params, terms.COLUMN_RADIUS: 150})
-            #connections = self._connections(row)
+            #connections = self.synapses.connections(row)
             if len({post[0] for post in post_cells}) > 1:
                 raise NotImplementedError(
                     "For the time being we assume that a given connectivity measurement"
@@ -424,7 +437,10 @@ class BBPCircuit:
             "Assuming the contribution of each connection to total post-synaptic current is proportional to"
             " the synaptic conductance",
         Assumption)
-        return self.synapses(row, properties=['conductance']).reset_index().groupby(
+        conns = self.synapses(row, properties=['conductance']).reset_index()
+        if len(conns) == 0:
+            return conns
+        return conns.groupby(
             ['@target_node', '@source_node'])['conductance'].sum()
 
     def total_excitation(self, parameters):
@@ -480,9 +496,10 @@ class BBPCircuit:
     def relative_excitation(self, parameters):
         total = self.total_excitation(parameters)
         relative = total.drop(columns=[terms.TOTAL_EXCITATION])
-        relative[terms.RELATIVE_EXCITATION] = total[terms.TOTAL_EXCITATION] / total[terms.TOTAL_EXCITATION].mean()
+        normby = total.etl.q({terms.POSTSYNAPTIC + terms.LAYER: 'L4', terms.POSTSYNAPTIC + terms.SYNAPSE_CLASS: 'EXC'})[terms.TOTAL_EXCITATION].mean()
+        relative[terms.RELATIVE_EXCITATION] = total[terms.TOTAL_EXCITATION] / normby
         return relative
-    
+
     def fraction_excitation_per_connection(self, parameters):
         out = []
         assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
@@ -525,7 +542,7 @@ class BBPCircuit:
         sample_sizes = []
         for _, row in parameters.iterrows():
             num_pairs = self._num_pairs(row)
-            connections = self._connections(row)
+            connections = self.synapses.connections(row)
             if num_pairs == 0:
                 connprob.append(np.nan)
             else:
@@ -549,7 +566,7 @@ class BBPCircuit:
         """
         frames = []
         for _, params in parameters.iterrows():
-            connections = self._connections(params)
+            connections = self.synapses.connections(params)
             if len(connections) == 0:
                 connections = [np.nan]
 
@@ -740,3 +757,4 @@ for methname in BBPCircuit.__dict__:
 
         if MODIFIED:
             meth.__doc__ = docstr
+

@@ -100,7 +100,6 @@ class CellFilter:
                 translated = self._filters[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated)
 
-
         if 'node_id' in cell_group:
             if 'population' not in cell_group:
                 raise NotImplementedError(
@@ -179,6 +178,7 @@ class CellFilter:
         ids = positions[in_column].index
         # we are going to assume each column will cover only one node set
         populations = ids.get_level_values(0).unique()
+
         if len(populations) > 1:
             raise NotImplementedError(
                 "column spans multiple node populations. We don't know how to handle this."
