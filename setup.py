@@ -27,7 +27,7 @@ setup(
         'pandas',
         'seaborn',
         'bluepysnap',
-        'analysis-neuro',
+        'analysis-neuro>=0.3.2',
         'numpy-quaternion',
         'voxcell',
         'lazy',

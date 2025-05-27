@@ -1,0 +1,13 @@
+{
+    "Introduction": "\n    Cossell et al. 2015 showed that the size of the PSP from a given excitatory connection\n    in L23 of mouse visual cortex is strongly determined by the response correlation\n    between these cells in response to natural stimuli.\n    We do not directly compare to their experimental data, as this is not available.\n    Rather, we check if their observation that the 7% most correlated pairs\n    account for 50% of total psp strength is reproduced.\n    ",
+    "measurements": "measurements.csv",
+    "stats": {
+        "The observation that the 7% pairs with highest ['response correlation'] account for 50% of PSP amplitude (mV) could be made from the dataset VISp2024-NEST.": "The observation that the 7 pairs with highest response correlation account for 50 of PSP amplitude mV could be made from the dataset VISp2024NEST.csv"
+    },
+    "verdict": {
+        "The observation that the 7% pairs with highest ['response correlation'] account for 50% of PSP amplitude (mV) could be made from the dataset VISp2024-NEST.": "Fail"
+    },
+    "figures": {
+        "VISp2024-NEST": "VISp2024NEST.png"
+    }
+}

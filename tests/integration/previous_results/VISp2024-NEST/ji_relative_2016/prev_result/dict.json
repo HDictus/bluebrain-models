@@ -1,0 +1,11 @@
+{
+    "Introduction": null,
+    "measurements": "measurements.csv",
+    "stats": {
+        "The underlying distribution of relative excitation for VISp2024-NEST and experiment is the same": "The underlying distribution of relative excitation for VISp2024NEST and experiment is the same.csv"
+    },
+    "verdict": {
+        "The underlying distribution of relative excitation for VISp2024-NEST and experiment is the same": "Fail"
+    },
+    "figures": "figures.png"
+}

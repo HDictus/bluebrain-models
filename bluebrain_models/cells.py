@@ -144,11 +144,31 @@ class CellFilter:
         """
         if terms.REGION not in param:
             column_id = param[terms.COLUMN_RADIUS]
-            neurons = self._circuit.nodes.ids()
         else:
             column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
-            if column_id in self._columns:
-                return self._columns[column_id]
+
+        if column_id in self._columns:
+            return self._columns[column_id]
+        displacement_from_center = self._displacement_from_center(param)
+        perpendicular_component_size = np.linalg.norm(displacement_from_center, axis=-1)
+        in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
+        ids = displacement_from_center[in_column].index
+        # we are going to assume each column will cover only one node set
+        populations = ids.get_level_values(0).unique()
+
+        if len(populations) > 1:
+            raise NotImplementedError(
+                "column spans multiple node populations. We don't know how to handle this."
+                "Please make a pull request to handle this")
+        query = {'node_id': list(ids.get_level_values(1)),
+                 'population': populations[0]}
+        self._columns[column_id] = query
+        return query
+
+    def _displacement_from_center(self, param):
+        if terms.REGION not in param:
+            neurons = self._circuit.nodes.ids()
+        else:
             neurons = self._region_filter(param)
         positions = concat_populations(
             self._circuit.nodes.get,
@@ -162,6 +182,10 @@ class CellFilter:
             )
         else:
             center = positions.mean(axis=0)
+        return self._position_to_displacement(positions, center)
+    
+    def _position_to_displacement(self, positions, center):
+
         # pylint: disable=protected-access
         if self._atlas is None:
             direction_vector = np.array([0, 1, 0])
@@ -173,20 +197,10 @@ class CellFilter:
         parallel_component = (
             np.dot(displacements, direction_vector)[:, np.newaxis] * direction_vector[np.newaxis, :]
         )
-        perpendicular_component_size = np.linalg.norm(displacements - parallel_component, axis=-1)
-        in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
-        ids = positions[in_column].index
-        # we are going to assume each column will cover only one node set
-        populations = ids.get_level_values(0).unique()
-
-        if len(populations) > 1:
-            raise NotImplementedError(
-                "column spans multiple node populations. We don't know how to handle this."
-                "Please make a pull request to handle this")
-        query = {'node_id': list(ids.get_level_values(1)),
-                 'population': populations[0]}
-        self._columns[column_id] = query
-        return query
+        return pd.DataFrame(
+            displacements - parallel_component, 
+            columns=['x', 'y', 'z'], 
+            index=positions.index)
 
     @lazy
     def _int_layers(self):

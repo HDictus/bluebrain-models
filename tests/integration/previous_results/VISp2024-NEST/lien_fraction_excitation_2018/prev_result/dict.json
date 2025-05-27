@@ -1,0 +1,13 @@
+{
+    "Introduction": null,
+    "measurements": "measurements.csv",
+    "stats": {
+        "The result of Lien2018 could be sampled from the same distribution as VISp2024-NEST": "The result of Lien2018 could be sampled from the same distribution as VISp2024NEST.csv"
+    },
+    "verdict": {
+        "The result of Lien2018 could be sampled from the same distribution as VISp2024-NEST": "Pass"
+    },
+    "figures": {
+        "('VISp', 'EXC', 'LGd')": "VISp EXC LGd.png"
+    }
+}
