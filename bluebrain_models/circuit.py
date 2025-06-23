@@ -715,7 +715,18 @@ class BBPCircuit:
         )
         
     def firing_rate(self, parameters):
-        return self.simulations.firing_rate(parameters)
+        rates = self.simulations.firing_rate(parameters)
+        out_rates = []
+        for i, params in parameters.iterrows():
+            cells = list(self.cells(params))
+            rates_for_cells = rates.etl.q({terms.CELL_ID: cells})
+            out_rates.append(rates_for_cells.assign(**params))
+            missing = pd.DataFrame({
+                terms.CELL_ID: cells,
+                terms.FIRING_RATE: 0
+            }).assign(**params)
+            out_rates.append(missing)
+        return pd.concat(out_rates)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):
         """Measure the orientation selectivity index of cells wrt. a stimulus.

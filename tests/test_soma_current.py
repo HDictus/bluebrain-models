@@ -60,6 +60,6 @@ def test_measure_soma_current(tmp_path):
     
     result = soma_current.measure_soma_current(model, parameters)
     assert all(result[terms.SOMATIC_CURRENT] == 100)
-    assert list(result.index) == [('VISp', 0), ('VISp', 1)]
+    assert list(result.index) == [0, 1]
     
 

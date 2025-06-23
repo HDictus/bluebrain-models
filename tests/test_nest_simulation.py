@@ -346,3 +346,57 @@ def test_firing_rate_optimal_tf(tmp_path, monkeypatch):
             an.terms.FIRING_RATE: 5/2.5, # TODO: sucks. Rate should depend on stimulus window
         })
     )
+    assert an.terms.STIMULUS in firing_rate
+
+
+def test_launches_gray(tmp_path, monkeypatch):
+    # use monkeypatch on subprocess.run and check the resulting command.
+    
+    sims = NestSimulations(tmp_path)
+    (tmp_path / 'lgn').mkdir()
+    stimulus = {
+        an.terms.VISUAL_STIMULUS: 'gray',
+        an.terms.ANGLE_AZIMUTH: (-50, 50),
+        an.terms.ANGLE_ELEVATION: (-20, 20),
+        an.terms.REGION: 'VISp',
+    }
+
+    sims.SIMULATION_SCRIPTS_DIR = tmp_path
+    expected_sim_path = (
+        tmp_path / 'simulations' / 'gray' / 'dims100x40' / 'trial0'
+    )
+    expected_lgn_sim_path = (
+        tmp_path / 'lgn' / 'simulations' / 'gray' / 'dims100x40'/ 'trial0'
+    )
+    expectation = [
+        'bash', str(tmp_path / 'simulate.bash'),
+        str(tmp_path), str(expected_sim_path), str(expected_lgn_sim_path),
+        '--start_time', '3000',
+        '--end_time', '3000',
+        '--frame_rate', '500',
+        '--angle_azimuth', '100',
+        '--angle_elevation', '40',
+        '--horizontal_resolution', '100',
+        '--vertical_resolution', '40',
+        '--visual_stimulus', 'drifting grating',
+        '--drift_speed', '0.25',
+        '--spatial_frequency', '0.04',
+        '--orientation', '0.0',
+        '--contrast', '1.0'
+    ]
+    
+    called = [False]
+    def mock_run(cmd, check=False):
+        assert cmd == expectation
+        called[0] = True
+    
+    monkeypatch.setattr(test_module.subprocess, 'run', mock_run)
+    sims.launch_simulation(stimulus, circuit_dir=tmp_path, trial_num=0)
+    assert called[0]
+    assert json.loads((expected_sim_path / 'methods.json').read_text())==[{
+        'type': 'measure',
+        'vars': ['V_m', 'I'],
+        'nodes': {'region': 'VISp'}
+    }]
+    
+

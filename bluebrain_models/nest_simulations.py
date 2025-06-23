@@ -185,7 +185,50 @@ class NestSimulations:
 
 
 # TODO Among the tests of the model, includes checking that firing rates under voltage clamp are 0
+def make_grating_cmd(circuit_dir, script, simpath, lgn_simpath, width, height, stimulus):
+    drift_speed = (stimulus[terms.TEMPORAL_FREQUENCY] / stimulus[terms.SPATIAL_FREQUENCY]) / 1000
+    cmd = [
+        'bash', str(script), 
+        str(circuit_dir), str(simpath), str(lgn_simpath),
+        '--start_time', f'{GRAY_SCREEN_TIME}', # always gray screen first
+        '--end_time', f'{GRAY_SCREEN_TIME + STIM_TIME}', # simulate 2.5s of stimulus
+        '--frame_rate', '500', # default
+        '--angle_azimuth', str(width),
+        '--angle_elevation', str(height),
+        '--horizontal_resolution',  str(width), # assume 1 pixel / degree 
+        '--vertical_resolution', str(height), # assume 1 pixel / degree
+        '--visual_stimulus', 'drifting grating',
+        '--drift_speed', str(float(drift_speed)),
+        '--spatial_frequency', str(float(stimulus[terms.SPATIAL_FREQUENCY])),
+        '--orientation', str(float(stimulus[terms.STIM_ORIENTATION])),
+        '--contrast', str(float(stimulus[terms.CONTRAST]))
+    ]
+    return cmd
 
+def make_gray_cmd(circuit_dir, script, simpath, lgn_simpath, width, height, stimulus):
+    cmd = [
+        'bash', str(script), 
+        str(circuit_dir), str(simpath), str(lgn_simpath),
+        '--start_time', f'{GRAY_SCREEN_TIME + STIM_TIME}', 
+        '--end_time', f'{GRAY_SCREEN_TIME + STIM_TIME}',
+        '--frame_rate', '500', # default
+        '--angle_azimuth', str(width),
+        '--angle_elevation', str(height),
+        '--horizontal_resolution',  str(width), # assume 1 pixel / degree 
+        '--vertical_resolution', str(height), # assume 1 pixel / degree
+        '--visual_stimulus', 'drifting grating',
+        '--drift_speed', '0.25',
+        '--spatial_frequency', '0.04',
+        '--orientation', '0.0',
+        '--contrast', '1.0'
+    ]
+    return cmd
+
+
+construct_command = {
+    'drifting grating': make_grating_cmd,
+    'gray': make_gray_cmd
+}
 
 def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
     # TODO: Each of these should have a 'translator' function
@@ -200,29 +243,16 @@ def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
     # condition
 
     stimulus_type = _get_stimulus_type(stimulus)
-
-    drift_speed = (stimulus[terms.TEMPORAL_FREQUENCY] / stimulus[terms.SPATIAL_FREQUENCY]) / 1000
-    # TODO: should save command and stimulus as metadata
-    cmd = [
-        'bash', str(script), 
-        str(circuit_dir), str(simpath), str(lgn_simpath),
-        '--start_time', f'{GRAY_SCREEN_TIME}', # always gray screen first
-        '--end_time', f'{GRAY_SCREEN_TIME + STIM_TIME}', # simulate 2.5s of stimulus
-        '--frame_rate', '500', # default
-        '--angle_azimuth', str(width),
-        '--angle_elevation', str(height),
-        '--horizontal_resolution',  str(width), # assume 1 pixel / degree 
-        '--vertical_resolution', str(height), # assume 1 pixel / degree
-        '--visual_stimulus', str(stimulus_type),
-        '--drift_speed', str(float(drift_speed)),
-        '--spatial_frequency', str(float(stimulus[terms.SPATIAL_FREQUENCY])),
-        '--orientation', str(float(stimulus[terms.STIM_ORIENTATION])),
-        '--contrast', str(float(stimulus[terms.CONTRAST]))
-    ]
-
+    cmd = construct_command[stimulus_type](circuit_dir, script, simpath, lgn_simpath, width, height, stimulus)
+    methods = []
+    methods_path = simpath / 'methods.json'
     if terms.VOLTAGE_CLAMP in stimulus:
-        methods_path = simpath / 'methods.json'
-        methods = [{'type': 'voltage_clamp', 'voltage': stimulus[terms.VOLTAGE_CLAMP], 'nodes': {'region': stimulus[terms.REGION]}}]
+        methods += [{'type': 'voltage_clamp', 'voltage': stimulus[terms.VOLTAGE_CLAMP], 'nodes': {'region': stimulus[terms.REGION]}}]
+    if stimulus_type == 'gray':
+        # these kinds of stimuli are for cortico-cortical compensation calibration
+        # need conductances into all neurons, not just central column
+        methods += [{'type': 'measure', 'vars': ['V_m', 'I'], 'nodes': {'region': 'VISp'}}] # TODO: parameterized
+    if methods:
         methods_path.write_text(json.dumps(methods))
     subprocess.run(cmd, check=True)
 
@@ -268,6 +298,8 @@ def choose_sim_path(sim_dir, stimulus, width, height, trial_num):
                   f'_tf{float(stimulus[terms.TEMPORAL_FREQUENCY])}'
                   f'_cont{float(stimulus[terms.CONTRAST])}'
                   f'_dims{width}x{height}')
+    elif stimulus_type == 'gray':
+        subdir = f'dims{width}x{height}'
     else:
         raise NotImplementedError()       
     return sim_dir / stimulus_type.replace(" ", "_") / subdir / f'trial{trial_num}'
