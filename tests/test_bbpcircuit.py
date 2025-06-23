@@ -4,11 +4,14 @@ import bluepysnap as bp
 import numpy as np
 import pandas as pd
 import pytest as pyt
+from blueetl.analysis import MultiAnalyzer
 from mock import MagicMock
 from voxcell.nexus.voxelbrain import Atlas
 from pathlib import Path
 
 from tempfile import TemporaryDirectory
+from copy import deepcopy
+import json
 import shutil
 from analysis_neuro import terms
 from bluebrain_models import BBPCircuit
@@ -24,6 +27,21 @@ class TestOnaCircuit:
     def setup_class(cls):
         cls.circuit_model = BBPCircuit(cls.circuit_path, stand_in_regions=cls.stand_in_regions)
         cls.circuit = cls.circuit_model._circuit
+
+    def temporary_circuit_model(self, tmp_path):
+        """Create a circuit model that has analysis configs cached in tmp_dir
+        
+        This allows us to run multiple tests which use blueetl in parallel.
+        """
+        config_path = Path(tmp_path) / 'drifting-gratings' / 'etl' 
+        shutil.copytree(
+            Path(self.circuit_path).parent / 'simulations' / 'drifting-gratings' / 'etl',
+            config_path)
+        circuit_model = BBPCircuit(
+            self.circuit_path, 
+            stand_in_regions=self.stand_in_regions,
+            simulation_analysis_configs={'drifting-gratings': config_path / 'config.json'})
+        return circuit_model
 
 
 class TestOnOldNCX(TestOnaCircuit):
@@ -124,7 +142,8 @@ class TestOnVISp(TestOnaCircuit):
 
     def test_spiking_class(self):
         cellids = self.circuit_model.cell_ids(pd.DataFrame({terms.SPIKING_CLASS: ["FS", "RS"]}))
-        etypes = self.circuit.nodes.get(properties=["etype"]).etype.unique()
+        etypes = next(
+            self.circuit.nodes.get(properties=["etype"]))[1].etype.unique()
         FS_etypes = [et for et in etypes if "NAC" in et]
         RS_etypes = [et for et in etypes if "NAC" not in et]
         assert set(cellids.set_index(terms.SPIKING_CLASS).loc["FS", terms.CELL_ID])\
@@ -156,14 +175,25 @@ class TestOnVISp(TestOnaCircuit):
         )
         pre = self.circuit.nodes.ids({"mtype": ["L1_NGC-DA", "L1_NGC-SA"]})
         post = self.circuit.nodes.ids({"layer": [2, 3], "synapse_class": "EXC"})
-        edges = self.circuit.edges.pathway_edges(
+        edges = dict(self.circuit.edges.pathway_edges(
             source=pre, target=post, properties=["@source_node", "@target_node"]
-        )
+        ))['V1_neurons__V1_neurons__chemical_synapse']
         nconns = len(edges.groupby(["@source_node", "@target_node"]).sum())
         exp_npairs = (len(pre) * len(post))
         exp_connprob = nconns / exp_npairs
         assert connprobs[terms.CONNECTION_PROBABILITY].values[0] == exp_connprob
         assert connprobs[terms.SAMPLE_SIZE].values[0] == exp_npairs
+
+    def test_connection_probability_zero(self):
+        connprob = self.circuit_model.connection_probability(
+            pd.DataFrame({
+                terms.MTYPE: ['SBC'], 
+                terms.PRESYNAPTIC + terms.LAYER: "L2",
+                terms.POSTSYNAPTIC + terms.LAYER: "L6",
+                terms.COLUMN_RADIUS: 300
+            })
+        )
+        assert connprob[terms.CONNECTION_PROBABILITY][0] == 0
 
     def test_central_column(self):
         ids = self.circuit_model.cells(
@@ -180,19 +210,24 @@ class TestOnVISp(TestOnaCircuit):
         #   it is within tolerance
 
     def test_mtype(self):
-        assert all(self.circuit_model.mtype()[terms.MTYPE].values == self.circuit.nodes.get(
-            properties=['mtype']).mtype.values)
+        
+        def concat_query(*args, **kwargs):
+            return pd.concat(
+                [df for _, df in self.circuit.nodes.get(*args, **kwargs)]
+            )
+        assert all(self.circuit_model.mtype()[terms.MTYPE].values ==
+                concat_query(properties=['mtype']).mtype.values)
         mtypes = self.circuit_model.mtype(
             pd.DataFrame({
                 terms.LAYER: ['L1', 'L23']}))
         expected = pd.concat([
             pd.DataFrame({
                 terms.LAYER: 'L1',
-                terms.MTYPE: self.circuit.nodes.get(
+                terms.MTYPE: concat_query(
                     {'layer': 1}, properties=['mtype']).mtype.values}),
             pd.DataFrame({
                 terms.LAYER: 'L23',
-                terms.MTYPE: self.circuit.nodes.get(
+                terms.MTYPE: concat_query(
                     {'layer': [2, 3]}, properties=['mtype']).mtype.values})])\
                     .reset_index(drop=True)
         pd.testing.assert_frame_equal(mtypes, expected)
@@ -208,18 +243,17 @@ class TestOnVISp(TestOnaCircuit):
                 }
             )
         )
-        posns = self.circuit.nodes.get(
-            bp.circuit_ids.CircuitNodeIds.from_tuples(
-                [
-                    ("V1_neurons", 99458),
-                    ("V1_neurons", 99466),
-                    ("V1_neurons", 99481),
-                    ("V1_neurons", 99530),
-                    ("V1_neurons", 99538),
-                ]
-            ),
-            properties=["x", "y", "z"],
-        )
+        posns = pd.concat(
+            [df for _, df in
+            self.circuit.nodes.get(
+                bp.circuit_ids.CircuitNodeIds.from_tuples(
+                    [("V1_neurons", 99458),
+                     ("V1_neurons", 99466),
+                     ("V1_neurons", 99481),
+                     ("V1_neurons", 99530),
+                     ("V1_neurons", 99538),
+                    ]),
+            properties=["x", "y", "z"])])
         displacements = posns.values[np.newaxis, ...] - posns.values[..., np.newaxis, :]
         distances = np.linalg.norm(displacements, axis=-1)
         distances = distances[distances != 0]
@@ -250,12 +284,18 @@ class TestOnVISp(TestOnaCircuit):
                 ],
             ],
             ["Sst", ["L23_MC", "L6_MC", "L5_MC", "L4_MC", "L5_DBC", "L6_DBC", "L23_DBC", "L4_DBC"]],
+            ["Vip", ["L23_BP", "L23_BTC", "L4_BP", "L4_BTC", "L5_BP", "L5_BTC", "L6_BP", "L6_BTC"]]
         ),
     )
     def test_gene_expression_filter(self, gene_expression, mtypes):
         assert self.circuit_model.cells(
             {terms.GENE_EXPRESSION: gene_expression}
         ) == set(self.circuit.nodes.ids({"mtype": mtypes}))
+
+    def test_gene_expression_nan(self):
+        assert self.circuit_model.cells(
+            {terms.GENE_EXPRESSION: np.nan}
+        ) == set(self.circuit.nodes.ids())
 
     def test_num_conns(self):
         parameters = {
@@ -400,16 +440,21 @@ class TestOnVISp(TestOnaCircuit):
             [20, 122])
 
     def test_synapse_class_filter(self):
-        self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
-            self.circuit.nodes.ids({'synapse_class': 'INH'})
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: 'INH'}) ==\
+            set(self.circuit.nodes.ids({'synapse_class': 'INH'}))
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: None}) ==\
+            set(self.circuit.nodes.ids())
+        assert self.circuit_model.cells({terms.SYNAPSE_CLASS: np.nan}) ==\
+            set(self.circuit.nodes.ids())
 
 
 class TestS1Standin(TestOnaCircuit):
     circuit_path = (
-        "/gpfs/bbp.cscs.ch/project/proj83/circuits/Bio_M/20200805/sonata/circuit_config_bbp.json"
+        "/gpfs/bbp.cscs.ch/project/proj83/home/dictus/OVERSAMPLING1.3/circuit_config.json"
     )
     stand_in_regions = {"VISp": "S1HL"}
-
+    
+    
     def test_S1_as_VISp(self):
         assert self.circuit_model.cells({terms.REGION: "VISp"}) == set(
             self.circuit.nodes.ids({"region": "S1HL"})
@@ -417,40 +462,26 @@ class TestS1Standin(TestOnaCircuit):
 
     def test_S1_firing_rate(self, tmp_path):
 
-        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/" "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
-        circuit_model._use_campaign(
-            campaign_path,
-            "S1HL_Column",
-        )
-        circuit_model.simulations._cache_dir = tmp_path
-        shutil.copytree(
-            Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
-            tmp_path / "rates_S1HL_Column_win500.0_2000.0")
-
         params = pd.DataFrame(
             {
+                terms.VISUAL_STIMULUS: 'sinusoidal grating',
                 terms.STIM_ORIENTATION: [90, 270],
                 terms.LAYER: "L2",
                 terms.MTYPE: "L23_CHC",
                 terms.REGION: "VISp",
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
             }
         )
-        fr = circuit_model.firing_rate(params)
-        one_cell = fr.etl.q({terms.CELL_ID: [3046970]}).reset_index(drop=True)
-        print(one_cell.columns)
+
+        circuit_model = self.temporary_circuit_model(tmp_path)
+        fr = circuit_model.firing_rate(params).etl.q({terms.CELL_ID: [('All', 3046969)]})
         expectation = pd.DataFrame(
             {
+                terms.VISUAL_STIMULUS: 'sinusoidal grating',
                 terms.STIM_ORIENTATION: [90] * 11 + [270] * 11,
                 terms.LAYER: "L2",
                 terms.MTYPE: "L23_CHC",
                 terms.REGION: "VISp",
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-                terms.CELL_ID: 3046970,
+                terms.CELL_ID: [('All', 3046969)] * 22,
                 terms.TRIAL_ID: list(range(22, 33)) + list(range(66, 77)),
                 terms.FIRING_RATE: [
                     7.333333333333333,
@@ -478,74 +509,40 @@ class TestS1Standin(TestOnaCircuit):
                 ],
             }
         )
-        pd.testing.assert_frame_equal(one_cell.sort_index(axis=1), expectation.sort_index(axis=1))
-
-
-    def test_defaults_to_whole_sim_if_no_window(self, tmp_path):
-        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
-        circuit_model._use_campaign(
-            campaign_path,
-            "S1HL_Column",
-        )
-
-        circuit_model.simulations._cache_dir = tmp_path
-        shutil.copytree(
-            Path(campaign_path).parent / "rates_S1HL_Column_win0.0_2000.0",
-            tmp_path / "rates_S1HL_Column_win0.0_2000.0")
-
-        params = pd.DataFrame(
-            {
-                terms.STIM_ORIENTATION: [90],
-                terms.LAYER: "L2",
-                terms.MTYPE: "L23_CHC",
-                terms.REGION: "VISp",
-            }
-        )
-        assert terms.FIRING_RATE in circuit_model.firing_rate(params)
+        pd.testing.assert_frame_equal(
+            fr.reset_index(drop=True), expectation.reset_index(drop=True),
+            check_dtype=False)
 
 
     def test_S1_orientation_selectivity(self, tmp_path):
-        campaign_path=("/gpfs/bbp.cscs.ch/project/proj83/home/dictus/visual-simulations"
-                       "/OVERSAMPLING1.3/validations/simulations/drifing_gratings/"
-                       "613578c3-1ce3-46d3-909f-a4248b064d04/config.json")
-        circuit_model = BBPCircuit(self.circuit_path, stand_in_regions=self.stand_in_regions)
-        circuit_model._use_campaign(
-            campaign_path,
-            "S1HL_Column",
-        )
-
-        circuit_model.simulations._cache_dir = tmp_path
-        shutil.copytree(
-            Path(campaign_path).parent / "rates_S1HL_Column_win500.0_2000.0",
-            tmp_path / "rates_S1HL_Column_win500.0_2000.0")
+        stim = pd.DataFrame(
+            {terms.STIM_ORIENTATION: [0, 90],
+             terms.VISUAL_STIMULUS: 'sinusoidal grating'})
         params = pd.DataFrame(
             {
-                terms.STIM_ORIENTATION: [(0, 90)],
+                terms.STIMULUS: stim.pointer(),
                 terms.LAYER: ["L2"],
                 terms.MTYPE: ["L23_CHC"],
-                terms.REGION: ["VISp"],
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
+                terms.REGION: ["VISp"]
             }
         )
-        osi = circuit_model.orientation_selectivity(params)
-        
+        osi = self.temporary_circuit_model(tmp_path).orientation_selectivity(params)
+
         exp = pd.DataFrame(
             {
-                terms.STIM_ORIENTATION: [(0, 90)] * 6,
+                terms.STIMULUS: stim.pointer(),
                 terms.LAYER: ["L2"] * 6,
                 terms.MTYPE: ["L23_CHC"] * 6,
                 terms.REGION: ["VISp"] * 6,
-                terms.START_TIME: 500,
-                terms.END_TIME: 2000,
-                    terms.CELL_ID: [3046970, 3047292, 3047577, 3047955, 3048443, 3048554],
+                terms.CELL_ID: [
+                    ('All', gid-1) for gid in [3046970, 3047292, 3047577, 3047955, 3048443, 3048554]],
                 terms.ORIENTATION_SELECTIVITY: [0.02, 0.007, 0.08, 0.01, 0.03, 0],
             }
-        )
-        pd.testing.assert_frame_equal(exp.sort_index(axis=1), osi.sort_index(axis=1), atol=0.01)
+        ).set_index(terms.CELL_ID).sort_index(axis=1)
+        assert len(osi) == 18
+        pd.testing.assert_frame_equal(
+            exp, 
+            osi.set_index(terms.CELL_ID).loc[exp.index].sort_index(axis=1), atol=0.01)
 
 
 class TestonThal(TestOnaCircuit):
@@ -585,8 +582,86 @@ class TestinO1NoAtlas(TestOnaCircuit):
         assert set(self.circuit_model.cells({
             terms.REGION: 'SSp-ll'})) == set(allids)
 
+class TestOnProjVisp(TestOnaCircuit):
+    
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/lgn/20230917/circuit_config.json"
 
 
+    def test_gets_projection_nodes(self):
+        # note that this only works because I set the "region" value in the projection nodes
+        nodes = self.circuit_model.cells({terms.REGION: "LGd"})
+        assert len(nodes) == 24500
+
+    def test_projection_nodes_filtered_out_when_invalid(self):
+        should_be_cortical = self.circuit_model.cells({terms.SPIKING_CLASS: "FS"})
+        assert all([node[0] == "V1_neurons" for node in should_be_cortical])
+        
+    def test_response_correlation(self):
+        parameters = pd.DataFrame({
+            terms.VISUAL_STIMULUS: 'natural-images',
+            terms.LAYER: 'L1',
+            terms.COLUMN_RADIUS: [50],
+            terms.INCLUDE_UNCONNECTED: True
+        })
+        rcorr = self.circuit_model.response_correlation(parameters)
+        # TODO: this test is really shit
+        assert rcorr[terms.CELL_ID] == self.circuit_model.pairs(parameters.loc[0])
+        assert terms.RESPONSE_CORRELATION in rcorr
+
+    def test_fr_with_tf(self):
+        parameters = pd.DataFrame({
+            terms.VISUAL_STIMULUS: 'sinusoidal grating',
+            terms.LAYER: "L1",
+            terms.STIM_ORIENTATION: [0],
+            terms.TEMPORAL_FREQUENCY: 2
+        })
+        rates = self.circuit_model.firing_rate(parameters)
+        cells = self.circuit.nodes['V1_neurons'].ids({'layer': 1})
+        with MultiAnalyzer.from_config(json.loads(
+                Path("/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/lgn/20230917/simulations/drifting-gratings/etl/config.json").read_text()),
+                "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/lgn/20230917/simulations/drifting-gratings/etl/cache") as ana:
+            exp_rates = ana.spikes.feaures.by_gid.df.etl.q(
+                {'gid': cells,
+                 'window': 'stimulus',
+                 vissim.DRIFT_SPEED: 0.04,
+                 vissim.ORIENTATION: 0})['mean_firing_rates_per_second']
+        pd.testing.assert_series_equal(
+            rates[terms.FIRING_RATE].sort_values(),
+            exp_rates.sort_values())
+
+
+class TestOnProjVisp(TestOnaCircuit):
+    
+    circuit_path = "/gpfs/bbp.cscs.ch/project/proj148/scratch/circuits/20230329/sonata/circuit_config.json"
+    
+
+    def test_fraction_innervated_prob_1(self):
+        parameters = pd.DataFrame({
+            terms.POSTSYNAPTIC + terms.MTYPE: ["PC"],
+            terms.POSTSYNAPTIC + terms.LAYER: ["L2"],
+            terms.REGION: "VISp",
+            terms.PRESYNAPTIC + terms.SYNAPSE_CLASS: "INH",
+            terms.PRESYNAPTIC + terms.LAYER: "L2",
+            #terms.COLUMN_RADIUS: 150
+        })
+        out = self.circuit_model.fraction_innervated(parameters)
+        expected = parameters.copy()
+        expected[terms.FRACTION_INNERVATED] = 0.9833
+        pd.testing.assert_frame_equal(out, expected, atol=1e-3)
+
+    def test_fraction_innervated_projection(self):
+        parameters = pd.DataFrame({
+            terms.PRESYNAPTIC + terms.REGION: "LGd",
+            terms.POSTSYNAPTIC + terms.REGION: "VISp",
+            terms.POSTSYNAPTIC + terms.LAYER: ["L1"],
+            terms.POSTSYNAPTIC + terms.COLUMN_RADIUS: 100
+        })
+        out = self.circuit_model.fraction_innervated(parameters)
+        expected = parameters.copy()
+        ## cells in question are [5262, 185, 3544, 2830, 4743, 728, 3196, 1695, 3095, 2314, 1359, 2143, 1542, 4663, 2991, 3824, 3049, 2808, 5569, 419, 239, 2341, 1807, 3366, 2045, 2884, 1752, 3857, 4171, 4662, 2636, 5516, 964, 3237, 787, 5107, 3432, 5180, 5479, 85, 2489, 2196, 1778, 1482, 4978]
+
+        expected[terms.FRACTION_INNERVATED] = 1.
+        pd.testing.assert_frame_equal(out, expected, atol=1e-3)
 
 def test_finds_atlas_without_CircuitConfig():
     assert BBPCircuit(

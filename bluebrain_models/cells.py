@@ -10,9 +10,13 @@ from itertools import chain
 import warnings
 from lazy import lazy
 import numpy as np
+import pandas as pd
 
+from bluepysnap import exceptions
+from bluepysnap.bbp import Cell
 from analysis_neuro import terminology as terms
 from analysis_neuro.mtypes import resolve
+from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import\
     ParameterWarning, update_intersect_existing
 
@@ -38,7 +42,7 @@ CELL_PARAMETERS = {
 class CellFilter:
     """Class for identifying cells which match a set of parameters."""
 
-    def __init__(self, circuit_model):
+    def __init__(self, circuit_model, node_set=None):
         """Initialize.
 
         Arguments:
@@ -56,6 +60,7 @@ class CellFilter:
             terms.GENE_EXPRESSION: self._gene_expression_filter,
             terms.SYNAPSE_CLASS: self._synapse_class_filter,
         }
+        self._node_set = node_set
         for k in self._filters:
             assert (
                 k in CELL_PARAMETERS
@@ -70,12 +75,11 @@ class CellFilter:
     def _atlas(self):
         return self._circuit_model.atlas
 
-    def __call__(self, parameters: dict):
+    def __call__(self, parameters: dict, use_cache=True):
         """Retrieve the cell ids corresponding to parameters."""
         identifier = tuple((k, v) for k, v in parameters.items() if k in CELL_PARAMETERS)
-        if identifier in self._cell_groups:
+        if use_cache and identifier in self._cell_groups:
             return self._cell_groups[identifier]
-
         cell_group = {}
         for param in parameters.keys():
             if param not in self._circuit_model.SUPPORTED_PARAMS:
@@ -87,9 +91,17 @@ class CellFilter:
                     )
                 )
                 continue
-            if param in self._filters:
+            if param in self._filters and not pd.isna(parameters[param]):
                 translated = self._filters[param](parameters)
                 cell_group = update_intersect_existing(cell_group, translated)
+
+        if self._node_set:
+            nodeset = pd.DataFrame(self._circuit.nodes.ids(self._node_set),
+                                   columns=['population', 'node_id'])
+            cell_group = update_intersect_existing(
+                cell_group,
+                {'population': list(nodeset.population.unique()),
+                 'node_id': list(nodeset['node_id'])})
 
         if 'node_id' in cell_group:
             if 'population' not in cell_group:
@@ -103,6 +115,7 @@ class CellFilter:
                     "is currently unsupported. "
                     "If using multiple populations was intentional, "
                     " please make a pull request to add support for it.")
+
         ids = set(self._circuit.nodes.ids(cell_group))
         self._cell_groups[identifier] = ids
         if len(ids) == 0:
@@ -114,7 +127,8 @@ class CellFilter:
 
         Assumes all FS cells have a NAC etype and all other etypes are RS.
         """
-        all_etypes = self._circuit.nodes.get(properties=["etype"]).etype.unique()
+        all_etypes = concat_populations(
+            self._circuit.nodes.get, properties=["etype"])['etype'].unique()
         etypes_by_spiking_class = {
             "FS": [et for et in all_etypes if "NAC" in et],
             "RS": [et for et in all_etypes if "NAC" not in et],
@@ -139,8 +153,18 @@ class CellFilter:
             if column_id in self._columns:
                 return self._columns[column_id]
             neurons = self._region_filter(param)
-        positions = self._circuit.nodes.get(neurons, properties=["x", "y", "z"])
-        center = positions.mean(axis=0)
+        positions = concat_populations(
+            self._circuit.nodes.get,
+            neurons, properties=["x", "y", "z"])
+        if 'center_x' in param:
+            center = pd.Series(
+                [param['center_x'],
+                 param['center_y'],
+                 param['center_z']],
+                index=['x', 'y', 'z']
+            )
+        else:
+            center = positions.mean(axis=0)
         # pylint: disable=protected-access
         if self._atlas is None:
             direction_vector = np.array([0, 1, 0])
@@ -161,17 +185,30 @@ class CellFilter:
             raise NotImplementedError(
                 "column spans multiple node populations. We don't know how to handle this."
                 "Please make a pull request to handle this")
-        query = {'node_id': ids.get_level_values(1),
+        query = {'node_id': list(ids.get_level_values(1)),
                  'population': populations[0]}
         self._columns[column_id] = query
         return query
 
+    @lazy
+    def _int_layers(self):
+        return isinstance(
+            concat_populations(
+                self._circuit.nodes.get, properties=['layer'])['layer'].iloc[0],
+            (int, np.integer))
+
     def _layer_filter(self, params: dict):
         """Return cells corresponding to the layer parameter in params."""
         if params[terms.LAYER] == "L23":
-            layer = [2, 3]
+            if not self._int_layers:
+                layer = ['2', '3']
+            else:
+                layer = [2, 3]
         else:
-            layer = int(params[terms.LAYER][1])
+            layer = params[terms.LAYER][1]
+            # the sscx suddenly has string layers for some reason
+            if self._int_layers:
+                layer = int(layer)
         return {"layer": layer}
 
     def _region_filter(self, params: dict):
@@ -189,12 +226,22 @@ class CellFilter:
             subregions = [subregion + "@left" for subregion in subregions] + [
                 subregion + "@right" for subregion in subregions
             ]
-        return {"region": subregions}
+
+        return {Cell.REGION: subregions + [region]}
 
     def _mtype_filter(self, params: dict):
         """Return cells corresponding to the mtype parameter in params."""
-        return {"mtype": list(resolve(params[terms.MTYPE]))}
+        return {Cell.MTYPE: list(resolve(params[terms.MTYPE]))}
 
+    @property
+    def mclasses(self):
+        try:
+            return concat_populations(
+                self._circuit.nodes.get,
+                properties=['mclass'])['mclass'].unique()
+        except exceptions.BluePySnapError:
+            return None
+    
     def _gene_expression_filter(self, params: dict):
         """!!! THIS IS NOT A FULL IMPLEMENTATION !!!
 
@@ -203,16 +250,24 @@ class CellFilter:
         Assumes all PV expressing cells are either basket (LBC, SBC, NBC) or chandelier (ChC) cells.
         Assumes all Sst expressing cells are martinotti cells (MC) or double-bouquet cells (DBCs).
         """
-        logger.info("Using incomplete implementation of the gene expression filter.")
 
+        mclasses = self.mclasses
+        # TODO: add unit test
+        if mclasses is not None:
+            ge = params[terms.GENE_EXPRESSION]
+            if ge == 'PV':
+                ge = 'Pvalb'
+            return {'mclass': [mc for mc in mclasses if ge in mc]}
+        logger.info("Using incomplete implementation of the gene expression filter.")
         gene_mtype = {
             "PV": ["LBC", "SBC", "NBC", "CHC"],
             "Sst": ["MC", "DBC"],
+            "Vip": ["BP", "BTC"]
         }
 
         try:
             query = {
-                "mtype": list(
+                Cell.MTYPE: list(
                     chain.from_iterable(
                         resolve(mtype) for mtype in gene_mtype[params[terms.GENE_EXPRESSION]]
                     )
@@ -225,4 +280,8 @@ class CellFilter:
 
     @lazy
     def _is_paxinos_watson(self):
-        return "S1HL" in self._circuit.nodes.get()["region"].unique()
+        return "S1HL" in (
+            concat_populations(
+                self._circuit.nodes.get,
+                properties=[Cell.REGION]
+            )[Cell.REGION].unique())
