@@ -35,14 +35,14 @@ siegle_osi_2019.__name__ = siegle_orig.__name__
 #ji_relative = analyses.ji_relative_2016.with_fields(plotter=big_boxplot)
 #ji_relative.__name__  = analyses.ji_relative_2016.__name__
 validations = [
-    siegle_osi_2019,
-    analyses.siegle_spontaneous_2019,
-    analyses.ma_spontaneous_2010,
+    #siegle_osi_2019,
+    #analyses.siegle_spontaneous_2019,
+    #analyses.ma_spontaneous_2010,
     #analyses.schuz_density_1989,
     #analyses.jiang_connprob_2015,
     #analyses.jiang_intersomatic_2015,p
     analyses.schneider_mizell_connprob_2024,
-    analyses.schneider_mizell_synconn_2024,
+    #analyses.schneider_mizell_synconn_2024,
     #analyses.ji_innervation_2016,
     #analyses.ji_relative_2016,
     #analyses.lien_fraction_excitation_2018,

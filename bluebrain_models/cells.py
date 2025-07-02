@@ -44,6 +44,14 @@ CELL_PARAMETERS = {
 class CellFilter:
     """Class for identifying cells which match a set of parameters."""
 
+    # it is assumed that if a cylinder of this radius is taken
+    # its contents will be free from edge effects
+    RADIUS_NO_EDGE_EFFECTS = 500
+    # target surface area to cover when sampling columns
+    # used to determine how many columns of a given radius
+    # are needed to give a representative sample of the model
+    _columns_sample_area = np.pi * RADIUS_NO_EDGE_EFFECTS**2
+
     def __init__(self, circuit_model, circuit):
         """Initialize.
 
@@ -71,6 +79,7 @@ class CellFilter:
             assert (
                 k in CELL_PARAMETERS
             ), f"parameter {k} is undocumented: add it to SUPPORTED_PARAMS"
+        self._rng = np.random.default_rng(1)
 
     def add_filters(self, filters):
         # TODO: test overriding extant filter
@@ -89,6 +98,7 @@ class CellFilter:
             return self._cell_groups[identifier]
         cell_group = {}
         for param in parameters.keys():
+            #import pdb; pdb.set_trace()
             if param not in self._circuit_model.SUPPORTED_PARAMS:
                 warnings.warn(
                     ParameterWarning(
@@ -145,9 +155,12 @@ class CellFilter:
         to be in param.
         """
         if terms.REGION not in param:
-            column_id = param[terms.COLUMN_RADIUS]
+            column_id = (param[terms.COLUMN_RADIUS], )
         else:
             column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
+        #import pdb; pdb.set_trace()
+        if 'column_num' in param:
+            column_id += (param['column_num'], )
 
         if column_id in self._columns:
             return self._columns[column_id]
@@ -183,10 +196,24 @@ class CellFilter:
                  param['center_z']],
                 index=['x', 'y', 'z']
             )
+        elif 'column_num' in param:
+            center = self._choose_random_center(param)
         else:
             center = positions.mean(axis=0)
         return self._position_to_displacement(positions, center)
     
+    def _choose_random_center(self, param):
+        center_query = {terms.COLUMN_RADIUS: self.RADIUS_NO_EDGE_EFFECTS}
+        if terms.REGION in param:
+            center_query[terms.REGION] = param[terms.REGION]
+        central_nodes = self._column_radius_filter(center_query)
+        central_positions = concat_populations(
+            self._circuit.nodes.get,
+            central_nodes, properties=["x", "y", "z"])
+        centernode = self._rng.integers(len(central_positions))
+        center = central_positions.iloc[centernode]
+        return center
+
     def _position_to_displacement(self, positions, center):
 
         # pylint: disable=protected-access

@@ -32,7 +32,8 @@ def setup():
                 'new parameter': '', 
                 'other parameter': '', 
                 'intersecting parameter': '',
-                'intersecting nonlist': ''}, 
+                'intersecting nonlist': '', 
+                **cells.CELL_PARAMETERS}, 
             _appended_hemisphere=False,
             _stand_in_regions={},
             _atlas=mock.Mock(_stand_in_regions=None)), # TODO: make unnecessary
@@ -198,7 +199,37 @@ def test_column_radius_takes_column_from_center_of_region():
 
 
 def test_column_radius_samples_multiple_columns():
-    return
+    filt, nodes = setup()
+    nodes.index = nodes.reset_index().assign(population='one').set_index(['population', 'node_id']).index
+    filt._atlas._subregion_acronyms = lambda r: [r] # TODO: make unnecessary 
+    dv_voxeldata = mock.Mock(lookup=mock.Mock(return_value=np.array([0, 1, 0])))
+    filt._atlas._direction_vectors =  lambda: dv_voxeldata # TODO: make unneccessary
+    nodes['region'] = 'VISp'
+    nodes[['x', 'y', 'z']] = [[x, y, z] for x in range(5) for y in range(2) for z in range(2)]
+    filt._rng = mock.Mock()
+    filt._rng.integers = lambda max: 1
+    assert filt({terms.REGION: 'VISp', terms.COLUMN_RADIUS: 1, 'column_num': 0}) == filt({
+        terms.REGION: 'VISp', terms.COLUMN_RADIUS: 1, 
+        'center_x': nodes.iloc[1]['x'],
+        'center_y': nodes.iloc[1]['y'],
+        'center_z': nodes.iloc[1]['z'],
+    })
+    filt._rng.integers = lambda max: 2
+    # ensure calling the same column gives the same result
+    assert filt({terms.REGION: 'VISp', terms.COLUMN_RADIUS: 1, 'column_num': 0}) == filt({
+        terms.REGION: 'VISp', terms.COLUMN_RADIUS: 1, 
+        'center_x': nodes.iloc[1]['x'],
+        'center_y': nodes.iloc[1]['y'],
+        'center_z': nodes.iloc[1]['z'],
+    })
+   
+    # and different column_num gives new
+    assert filt({terms.REGION: 'VISp', terms.COLUMN_RADIUS: 1, 'column_num': 1}) == filt({
+        terms.REGION: 'VISp', terms.COLUMN_RADIUS: 1, 
+        'center_x': nodes.iloc[2]['x'],
+        'center_y': nodes.iloc[2]['y'],
+        'center_z': nodes.iloc[2]['z'],
+    })
 
 
 

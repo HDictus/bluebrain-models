@@ -85,7 +85,6 @@ class BBPCircuit:
     """A model representing (part of) a rodent brain."""
 
     SUPPORTED_PARAMS = SUPPORTED_PARAMS
-    _columns_sample_area = 200000 #um^2
 
     # pylint: disable=too-many-arguments
     def __init__(
@@ -115,7 +114,6 @@ class BBPCircuit:
         self.simulator = simulator
         if simulator == 'NEST' and not Path(config_path).is_dir(): # TODO: Messy
             self.nest_dir = self.config_path.parent
-
 
     @lazy
     def atlas(self):
@@ -545,26 +543,26 @@ class BBPCircuit:
         for _, row in parameters.iterrows():
             if terms.COLUMN_RADIUS in row:
                 num_columns = int(np.ceil(
-                    self._columns_sample_area / 
+                    self.cells._columns_sample_area / 
                     (np.pi * row[terms.COLUMN_RADIUS]**2)
                 ))
-                print("NCOL", num_columns)
                 sstot = 0
                 cptot = 0
                 # TODO: this should be moved somewhere else
                 #  somewhere it can be used to repeat column queries 
                 #  for any measurement
                 for colnum in range(num_columns):
-                    print(colnum)
                     params = pd.Series({
-                        **self._random_column_center(row),
+                        'column_num': colnum,
                         **row
                     })
                     cp, ss = self._get_connprob_and_ssize(params)
                     cptot += cp * ss
                     sstot += ss
-                    print(cp, ss, cptot, sstot)
-                connprob.append(cptot / sstot)
+                if sstot == 0:
+                    connprob.append(np.nan)
+                else:
+                    connprob.append(cptot / sstot)
                 sample_sizes.append(sstot)
             else:
                 cp, ss = self._get_connprob_and_ssize(row)
@@ -574,19 +572,6 @@ class BBPCircuit:
         return parameters.assign(
             **{terms.CONNECTION_PROBABILITY: connprob, terms.SAMPLE_SIZE: sample_sizes}
         )
-
-    def _random_column_center(self, row):
-        sample_area_radius = np.sqrt(self._columns_sample_area / np.pi)
-        row = {
-            terms.REGION: row[terms.REGION],
-            terms.COLUMN_RADIUS: sample_area_radius
-        }
-        cells = self.cells(row)
-        xyz=self._cell_positions(cells)
-        random_center = xyz.iloc[np.random.randint(len(xyz))]
-        return random_center.rename(
-            index={ax: f'center_{ax}' for ax in 'xyz'})
-
 
     def _get_connprob_and_ssize(self, row):
         num_pairs = self._num_pairs(row)
