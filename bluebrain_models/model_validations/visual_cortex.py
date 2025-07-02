@@ -10,7 +10,7 @@ from bluebrain_models import BBPCircuit
 #    simulator="NEURON"
 #)
 visp_nest = BBPCircuit(
-    "/work/lnmc/visual_cortex/VISp/sonata/nest-version/circuit_config.json",
+    "/work/lnmc/visual_cortex/VISp/sonata/nest-version/fully_calibrated/circuit_config.json",
     "VISp2024-NEST",
     simulator='NEST'
 )
@@ -35,18 +35,20 @@ siegle_osi_2019.__name__ = siegle_orig.__name__
 #ji_relative = analyses.ji_relative_2016.with_fields(plotter=big_boxplot)
 #ji_relative.__name__  = analyses.ji_relative_2016.__name__
 validations = [
-    #analyses.siegle_spontaneous_2019,
-    #analyses.ma_spontaneous_2010,
     siegle_osi_2019,
-    analyses.schuz_density_1989,
-    analyses.jiang_connprob_2015,
-    #analyses.jiang_intersomatic_2015,
-    analyses.ji_innervation_2016,
-    analyses.ji_relative_2016,
-    analyses.lien_fraction_excitation_2018,
-    analyses.lien_thalamocortical_current_2013,
-    analyses.cossell_correlation_psp_2015,
-    analyses.cossell_response_correlation_2015,
-    analyses.lee_connprob_2016,
-    analyses.cossell_connprob_corr_2015
+    analyses.siegle_spontaneous_2019,
+    analyses.ma_spontaneous_2010,
+    #analyses.schuz_density_1989,
+    #analyses.jiang_connprob_2015,
+    #analyses.jiang_intersomatic_2015,p
+    analyses.schneider_mizell_connprob_2024,
+    analyses.schneider_mizell_synconn_2024,
+    #analyses.ji_innervation_2016,
+    #analyses.ji_relative_2016,
+    #analyses.lien_fraction_excitation_2018,
+    #analyses.lien_thalamocortical_current_2013,
+    #analyses.cossell_correlation_psp_2015,
+    #analyses.cossell_response_correlation_2015,
+    #analyses.lee_connprob_2016,
+    #analyses.cossell_connprob_corr_2015
 ]

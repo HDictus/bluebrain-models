@@ -81,6 +81,8 @@ class SynapseFilter:
 
     def connections(self, params: pd.Series, properties=[]):
         synapses = self(params, properties=properties)
+        if 'nsyn' not in synapses:
+            synapses['nsyn'] = 1
         return synapses.reset_index().groupby(
-            ['@source_node', '@target_node'])['edge_ids'].count()
+            ['@source_node', '@target_node'])['nsyn'].sum()
 

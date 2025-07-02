@@ -85,6 +85,7 @@ class BBPCircuit:
     """A model representing (part of) a rodent brain."""
 
     SUPPORTED_PARAMS = SUPPORTED_PARAMS
+    _columns_sample_area = 200000 #um^2
 
     # pylint: disable=too-many-arguments
     def __init__(
@@ -540,18 +541,59 @@ class BBPCircuit:
         """
         connprob = []
         sample_sizes = []
+        #import pdb; pdb.set_trace()
         for _, row in parameters.iterrows():
-            num_pairs = self._num_pairs(row)
-            connections = self.synapses.connections(row)
-            if num_pairs == 0:
-                connprob.append(np.nan)
+            if terms.COLUMN_RADIUS in row:
+                num_columns = int(np.ceil(
+                    self._columns_sample_area / 
+                    (np.pi * row[terms.COLUMN_RADIUS]**2)
+                ))
+                print("NCOL", num_columns)
+                sstot = 0
+                cptot = 0
+                # TODO: this should be moved somewhere else
+                #  somewhere it can be used to repeat column queries 
+                #  for any measurement
+                for colnum in range(num_columns):
+                    print(colnum)
+                    params = pd.Series({
+                        **self._random_column_center(row),
+                        **row
+                    })
+                    cp, ss = self._get_connprob_and_ssize(params)
+                    cptot += cp * ss
+                    sstot += ss
+                    print(cp, ss, cptot, sstot)
+                connprob.append(cptot / sstot)
+                sample_sizes.append(sstot)
             else:
-                connprob.append(len(connections) / num_pairs)
-            sample_sizes.append(num_pairs)
+                cp, ss = self._get_connprob_and_ssize(row)
+                connprob.append(cp)
+                sample_sizes.append(ss)
 
         return parameters.assign(
             **{terms.CONNECTION_PROBABILITY: connprob, terms.SAMPLE_SIZE: sample_sizes}
         )
+
+    def _random_column_center(self, row):
+        sample_area_radius = np.sqrt(self._columns_sample_area / np.pi)
+        row = {
+            terms.REGION: row[terms.REGION],
+            terms.COLUMN_RADIUS: sample_area_radius
+        }
+        cells = self.cells(row)
+        xyz=self._cell_positions(cells)
+        random_center = xyz.iloc[np.random.randint(len(xyz))]
+        return random_center.rename(
+            index={ax: f'center_{ax}' for ax in 'xyz'})
+
+
+    def _get_connprob_and_ssize(self, row):
+        num_pairs = self._num_pairs(row)
+        connections = self.synapses.connections(row)
+        if num_pairs == 0:
+            return np.nan, num_pairs
+        return len(connections) / num_pairs, num_pairs
 
     def synapses_per_connection(self, parameters: pd.DataFrame):
         """Return number of synapses for each connection.
@@ -714,18 +756,20 @@ class BBPCircuit:
             ]
         )
         
+    # TODO: elegantly combine OSI and firing rate functions
     def firing_rate(self, parameters):
         rates = self.simulations.firing_rate(parameters)
         out_rates = []
         for i, params in parameters.iterrows():
             cells = list(self.cells(params))
             rates_for_cells = rates.etl.q({terms.CELL_ID: cells})
-            out_rates.append(rates_for_cells.assign(**params))
+            #out_rates.append(rates_for_cells.assign(**params))
             missing = pd.DataFrame({
                 terms.CELL_ID: cells,
                 terms.FIRING_RATE: 0
-            }).assign(**params)
-            out_rates.append(missing)
+            }).assign(**params).set_index(terms.CELL_ID)
+            missing[terms.FIRING_RATE] = rates_for_cells.set_index(terms.CELL_ID)[terms.FIRING_RATE]
+            out_rates.append(missing.fillna(0).reset_index())
         return pd.concat(out_rates)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):

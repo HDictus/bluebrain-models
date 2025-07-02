@@ -35,6 +35,7 @@ CELL_PARAMETERS = {
         terms.SPIKING_CLASS,
         terms.SYNAPSE_CLASS,
         terms.GENE_EXPRESSION,
+        terms.SMIZELL_TYPE,
     ]
 }
 
@@ -63,6 +64,7 @@ class CellFilter:
             terms.SPIKING_CLASS: self._spiking_class_filter,
             terms.GENE_EXPRESSION: self._gene_expression_filter,
             terms.SYNAPSE_CLASS: self._synapse_class_filter,
+            terms.SMIZELL_TYPE: self._smizell_type_filter
         })
         #self._node_set = node_set
         for k in self._filters:
@@ -165,6 +167,7 @@ class CellFilter:
         self._columns[column_id] = query
         return query
 
+    # TODO: unit test for non-default center
     def _displacement_from_center(self, param):
         if terms.REGION not in param:
             neurons = self._circuit.nodes.ids()
@@ -274,3 +277,41 @@ class CellFilter:
                 properties=[Cell.REGION]
             )[Cell.REGION].unique())
 
+    def _smizell_type_filter(self, params: dict):
+        smizell_type = params[terms.SMIZELL_TYPE]
+        inh_mclasses = {
+            'DTC': 'Sst',
+            'PTC': 'Pvalb', 
+            'ITC': 'Vip',
+            'STC': 'Lamp5'
+        }
+
+        try:
+            mclass = inh_mclasses[smizell_type]
+            mclasses = concat_populations(
+                self._circuit.nodes.get, properties=['mclass']
+            )['mclass'].unique()
+            return {'mclass': [mc for mc in mclasses if mclass in mc]}
+        except KeyError:
+            exc_mtypes = {
+                "L2a": ["L2_TPC:B"], 
+                "L2b": ["L2_TPC:A"], 
+                "L2c": ["L2_TPC:A"],
+                "L3a": ["L3_TPC:A"], 
+                "L3b": ["L3_TPC:A"], 
+                "L3c": ["L3_TPC:C"], 
+                "L4a": ["L4_TPC"], 
+                "L4b": ["L4_UPC"], 
+                "L4c": ["L4_UPC"], 
+                "L5a": ["L5_TPC:C"], 
+                "L5b": ["L5_TPC:C"], 
+                "L5ET": ["L5_TPC:A"], 
+                "L5NP": ["L5_TPC:B"], 
+                'L6tall-a': ['L6_TPC:A'],
+                'L6tall-b': ['L6_TPC:A'],
+                'L6tall-c': ['L6_TPC:A'],
+                'L6short-a': ['L6_UPC'],
+                'L6short-b': ['L6_TPC:C', 'L6_IPC', 'L6_BPC'],
+                'L6wm': ['None']
+            }
+            return {'mtype': exc_mtypes[smizell_type]}

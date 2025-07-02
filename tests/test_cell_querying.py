@@ -195,3 +195,50 @@ def test_column_radius_takes_column_from_center_of_region():
     })
  
     assert result == {'node_id': list(expected_node_ids), 'population': 'one'}
+
+
+def test_column_radius_samples_multiple_columns():
+    return
+
+
+
+def test_smizell_type():
+    filt, nodes = setup()
+    mclasses = (
+        [f'L{l}_Sst' for l in ['23', '4', '5', '6']] +
+        [f'L{l}_Pvalb' for l in ['23', '4', '5', '6']] +
+        [f'L{l}_Vip' for l in ['1', '23', '4', '5', '6']] +
+        [f'L{l}_Lamp5' for l in ['1', '23', '4', '5', '6']]
+    )
+    nodes['mclass'] = 'L23_EXC'
+    nodes.iloc[:len(mclasses), -1] = mclasses
+    sm_filt = filt._filters[terms.SMIZELL_TYPE]
+    assert sm_filt({terms.SMIZELL_TYPE: 'DTC'}) == {
+        'mclass': [f'L{l}_Sst' for l in ['23', '4', '5', '6']]}
+    assert sm_filt({terms.SMIZELL_TYPE: 'PTC'}) == {
+        'mclass': [f'L{l}_Pvalb' for l in ['23', '4', '5', '6']]}
+    assert sm_filt({terms.SMIZELL_TYPE: 'ITC'}) == {
+        'mclass': [f'L{l}_Vip' for l in ['1', '23', '4', '5', '6']]}
+    assert sm_filt({terms.SMIZELL_TYPE: 'STC'}) == {
+        'mclass': [f'L{l}_Lamp5' for l in ['1', '23', '4', '5', '6']]}
+    assert sm_filt({terms.SMIZELL_TYPE: 'L2a'}) == {
+        'mtype': ['L2_TPC:B']
+    }
+    assert sm_filt({terms.SMIZELL_TYPE: 'L6tall-a'}) == {
+        'mtype': ['L6_TPC:A']
+    }
+    assert sm_filt({terms.SMIZELL_TYPE: 'L6short-a'}) == {
+        'mtype': ['L6_UPC']
+    }
+    assert sm_filt({terms.SMIZELL_TYPE: 'L6tall-b'}) == {
+        'mtype': ['L6_TPC:A']
+    }
+    assert sm_filt({terms.SMIZELL_TYPE: 'L6short-b'}) == {
+        'mtype': ['L6_TPC:C', 'L6_IPC', 'L6_BPC']
+    }
+    assert sm_filt({terms.SMIZELL_TYPE: 'L6tall-c'}) == {
+        'mtype': ['L6_TPC:A']
+    }
+    assert sm_filt({terms.SMIZELL_TYPE: 'L6wm'}) == {
+        'mtype': ['None']
+    }
