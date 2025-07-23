@@ -24,9 +24,9 @@ class NestSimulations:
         self.circuit_model = circuit_model
         return
     
-    def __call__(self, parameters):
+    def __call__(self, parameters, num_trials=1):
         simulation_params =  parameters[terms.STIMULUS].df.assign(**parameters)
-        return self.simulate(simulation_params) # TODO: cannot necessarily do this
+        return self.simulate(simulation_params, num_trials=num_trials) # TODO: cannot necessarily do this
         # TODO: could there be a better way to specify this?
         # this function would be better titled: measure thalamocortical input current
         
@@ -56,8 +56,9 @@ class NestSimulations:
                     raise IOError(f"No subset named {subset} exists.")
                 simpath = self.launch_simulation(stimulus, circuit_dir=circuit_dir)
                 continue
-            simpath = self.launch_simulation(stimulus, circuit_dir=self.nest_dir)
-            simulations_df.append({**stimulus, 'path': simpath})
+            for trial_num in range(num_trials):
+                simpath = self.launch_simulation(stimulus, circuit_dir=self.nest_dir, trial_num=trial_num)
+                simulations_df.append({**stimulus, 'path': simpath})
         return pd.DataFrame(simulations_df)
 
     def launch_simulation(self, stimulus, circuit_dir=None, trial_num=0):
@@ -100,7 +101,7 @@ class NestSimulations:
     def read_soma_current(self, paths):
         out = []
         for i, pathdata in paths.iterrows():
-            data = pd.read_parquet(pathdata['path'] / 'measurements.parquet')
+            data = _read_parquet(pathdata['path'] / 'measurements.parquet')
             data = data[data['times'] > GRAY_SCREEN_TIME] # restrict to stimulus part of sim
             data['node_id'] = [(pop, nid) for pop, nid in data[['population', 'node_id']].values]
             for k, v in pathdata.items():
@@ -116,7 +117,7 @@ class NestSimulations:
     def _spikes(self, simulations):
         allspikes = []
         for i, row in tqdm(simulations.iterrows(), total=len(simulations)):
-            spikes = pd.read_parquet(row['path'] / 'output_spikes.parquet')
+            spikes = _read_parquet(row['path'] / 'output_spikes.parquet')
             out = pd.DataFrame({k: [v] * len(spikes) for k, v in row.items()})
             out[terms.CELL_ID] = [(pop, gid) for pop, gid in spikes[['population', 'node_ids']].values]
             out['timestamps'] = spikes['timestamps'].values
@@ -124,12 +125,12 @@ class NestSimulations:
         return pd.concat(allspikes)
 
     # TODO: need to seriously rethink this
-    def spike_times(self, parameters):
+    def spike_times(self, parameters, num_trials=1):
         allspikes = []
         for stim in parameters[terms.STIMULUS].unique():
             allspikes.append(
                 self._spikes(
-                    self({terms.STIMULUS: stim})
+                    self({terms.STIMULUS: stim}, num_trials=num_trials)
                 ))
         allspikes = pd.concat(allspikes)
         allspikes = allspikes[allspikes['timestamps'] > GRAY_SCREEN_TIME]
@@ -140,9 +141,9 @@ class NestSimulations:
         #    out.append(allspikes.etl.q({terms.CELL_ID: cells}).assign(**row))
         #return pd.concat(out)
 
-    def firing_rate(self, parameters):
+    def firing_rate(self, parameters, num_trials=1):
         rates = []
-        spike_times = self.spike_times(parameters)
+        spike_times = self.spike_times(parameters, num_trials=num_trials)
         # TODO: this makes some assumptions about the output of spike_times
         sims = spike_times.groupby('path')[[c for c in spike_times if c not in ['path', terms.CELL_ID, 'timestamps']]].apply(lambda df: df.iloc[0])
         nspikes = spike_times.groupby(['path', terms.CELL_ID])['timestamps'].count()
@@ -161,8 +162,11 @@ class NestSimulations:
         return nspikes.reset_index()
 
     def orientation_selectivity(self, parameters):
-        nspikes = self.firing_rate(parameters)
+        nspikes = self.firing_rate(parameters, num_trials=3)
         nspikes[['pop', terms.CELL_ID]] = list(nspikes[terms.CELL_ID])
+        max_rates = nspikes.groupby(['pop', terms.CELL_ID])[terms.FIRING_RATE].max()
+        has_fired = max_rates.index[max_rates > 0]
+        nspikes = nspikes.set_index(['pop', terms.CELL_ID]).loc[has_fired].reset_index()
         print("Calculating OSI")
         ori = np.float32(nspikes[terms.STIM_ORIENTATION])
         nspikes['scaled'] = nspikes[terms.FIRING_RATE] * np.exp(                                                                                                                                       
@@ -224,11 +228,30 @@ def make_gray_cmd(circuit_dir, script, simpath, lgn_simpath, width, height, stim
     ]
     return cmd
 
+def make_ni_cmd(circuit_dir, script, simpath, lgn_simpath, width, height, stimulus):
+    cmd = [
+        'bash', str(script), 
+        str(circuit_dir), str(simpath), str(lgn_simpath),
+        '--visual_stimulus', 'natural-images'
+    ]
+    return cmd
+
 
 construct_command = {
     'drifting grating': make_grating_cmd,
-    'gray': make_gray_cmd
+    'gray': make_gray_cmd,
+    'natural-images': make_ni_cmd
 }
+
+def _read_parquet(filename):
+    try:
+        return pd.read_parquet(filename, engine='pyarrow')
+    except OSError as ose:
+        try: 
+            return pd.read_parquet(filename, engine='fastparquet')
+        except OSError as osse:
+            raise OSError(
+                f"Failed to read file at {filename}") from osse
 
 def launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height):
     # TODO: Each of these should have a 'translator' function
@@ -300,7 +323,9 @@ def choose_sim_path(sim_dir, stimulus, width, height, trial_num):
                   f'_dims{width}x{height}')
     elif stimulus_type == 'gray':
         subdir = f'dims{width}x{height}'
+    elif stimulus_type == 'natural-images':
+        subdir = f'dims{width}x{height}'
     else:
-        raise NotImplementedError()       
+        raise NotImplementedError() 
     return sim_dir / stimulus_type.replace(" ", "_") / subdir / f'trial{trial_num}'
 
