@@ -14,6 +14,10 @@ PAIR_PARAMS = {
     term: term.description for term in
     [terms.MAX + terms.INTERSOMATIC_DISTANCE,
      terms.MIN + terms.INTERSOMATIC_DISTANCE,
+     terms.MAX + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE,
+     terms.MIN + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE,
+     terms.MAX + terms.VERTICAL + terms.INTERSOMATIC_DISTANCE,
+     terms.MIN + terms.VERTICAL + terms.INTERSOMATIC_DISTANCE,
      terms.MAX + terms.RESPONSE_CORRELATION,
      terms.MIN + terms.RESPONSE_CORRELATION,
      terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE,
@@ -30,9 +34,15 @@ class CellPairFilter:
         Arguments:
             circuit_model: the BBPCircuitModel this belongs to.
         """
+        # TODO: there are several operations at several sites involved in adding
+        #   a min/max pair filter. Make it happen in one place only.
         self._filters = {
             terms.MAX + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
             terms.MIN + terms.INTERSOMATIC_DISTANCE: self._intersomatic_distance_filter,
+            terms.MAX + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE: self._horizontal_intersomatic_distance_filter,
+            terms.MIN + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE: self._horizontal_intersomatic_distance_filter,
+            terms.MAX + terms.VERTICAL + terms.INTERSOMATIC_DISTANCE: self._vertical_intersomatic_distance_filter,
+            terms.MIN + terms.VERTICAL + terms.INTERSOMATIC_DISTANCE: self._vertical_intersomatic_distance_filter,
             terms.MAX + terms.RESPONSE_CORRELATION: self._rcorr_filter,
             terms.MIN + terms.RESPONSE_CORRELATION: self._rcorr_filter,
             terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE: self._oripref_filter,
@@ -63,6 +73,36 @@ class CellPairFilter:
         return {
             filter for term, filter in self._filters.items() if term in parameters.keys()
         }
+
+    def _horizontal_intersomatic_distance_filter(
+        self,
+        cell_id_pairs,
+        parameters
+    ):
+        cell_id_pairs = list(cell_id_pairs)
+        distances = self._circuit_model._get_horizontal_distance(cell_id_pairs)
+        return self._distance_filter(
+            parameters,
+            cell_id_pairs,
+            distances,
+            min_=terms.MAX + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE,
+            max_=terms.MAX + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE
+        )
+
+    def _vertical_intersomatic_distance_filter(
+        self,
+        cell_id_pairs,
+        parameters
+    ):
+        cell_id_pairs = list(cell_id_pairs)
+        distances = self._circuit_model._get_vertical_distance(cell_id_pairs)
+        return self._distance_filter(
+            parameters,
+            cell_id_pairs,
+            distances,
+            min_=terms.MAX + terms.VERTICAL + terms.INTERSOMATIC_DISTANCE,
+            max_=terms.MAX + terms.VERTICAL + terms.INTERSOMATIC_DISTANCE
+        )
  
     def _intersomatic_distance_filter(
         self,
@@ -74,10 +114,19 @@ class CellPairFilter:
 
         # pylint: disable=protected-access
         distances = self._circuit_model._get_intersomatic_distance(cell_id_pairs)
-
+        return self._distance_filter(
+            parameters, 
+            cell_id_pairs,
+            distances,
+            min_=terms.MIN + terms.INTERSOMATIC_DISTANCE,
+            max_=terms.MAX + terms.INTERSOMATIC_DISTANCE
+        )
+    
+    def _distance_filter(self, parameters, cell_id_pairs, distances, min_, max_):
+        """Filter using distances distance."""
         if (
-            terms.MIN + terms.INTERSOMATIC_DISTANCE in parameters
-            and terms.MAX + terms.INTERSOMATIC_DISTANCE in parameters
+            min_ in parameters
+            and max_ in parameters
         ):
 
             def comparator(distance: float):
@@ -88,12 +137,12 @@ class CellPairFilter:
                     <= parameters[terms.MAX + terms.INTERSOMATIC_DISTANCE]
                 )
 
-        elif terms.MIN + terms.INTERSOMATIC_DISTANCE in parameters:
+        elif min_ in parameters:
 
             def comparator(distance: float):
                 return distance >= parameters[terms.MIN + terms.INTERSOMATIC_DISTANCE]
 
-        elif terms.MAX + terms.INTERSOMATIC_DISTANCE in parameters:
+        elif max_ in parameters:
 
             def comparator(distance: float):
                 return distance <= parameters[terms.MAX + terms.INTERSOMATIC_DISTANCE]
@@ -149,7 +198,6 @@ class CellPairFilter:
         post_prefs = self._circuit_model._pref_orientation_for_cells(
             [post[1] for pre, post in cell_id_pairs])
         diff = _angle_diffs(pre_prefs.values, post_prefs.values)
-        
 
         if (
             terms.MIN + terms.ORIENTATION_PREFERENCE_DIFFERENCE in parameters

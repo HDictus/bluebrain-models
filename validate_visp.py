@@ -18,6 +18,6 @@ def validate(model_path: Path):
         )
         print('complete')
         # TODO: fix in analysis-neuro
-        plt.close()
+        plt.close('all')
 
 command(validate)

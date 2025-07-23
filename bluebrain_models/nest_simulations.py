@@ -19,9 +19,10 @@ class NestSimulations:
     
     SIMULATION_SCRIPTS_DIR = Path("/home/dictus/simulations")
     
-    def __init__(self, nest_dir, circuit_model=None):
+    def __init__(self, nest_dir, circuit_model=None, shuffle=False):
         self.nest_dir = nest_dir
         self.circuit_model = circuit_model
+        self.shuffle = shuffle
         return
     
     def __call__(self, parameters, num_trials=1):
@@ -163,6 +164,15 @@ class NestSimulations:
 
     def orientation_selectivity(self, parameters):
         nspikes = self.firing_rate(parameters, num_trials=3)
+        if self.shuffle:
+            rng = np.random.default_rng(seed=0)
+            ori_by_sim = nspikes.groupby(['path'])[terms.STIM_ORIENTATION].max()
+            sf = nspikes.groupby(['path'])[terms.TEMPORAL_FREQUENCY].max()
+            for _, obs in ori_by_sim.groupby(sf):
+                # shuffle simulation orientations
+                sims_per_ori = obs.value_counts()
+                ori_by_sim[obs.index] = rng.permutation(obs.values)
+            nspikes[terms.STIM_ORIENTATION] = ori_by_sim.loc[nspikes['path']].values
         nspikes[['pop', terms.CELL_ID]] = list(nspikes[terms.CELL_ID])
         max_rates = nspikes.groupby(['pop', terms.CELL_ID])[terms.FIRING_RATE].max()
         has_fired = max_rates.index[max_rates > 0]

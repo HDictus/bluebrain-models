@@ -186,6 +186,10 @@ class CellFilter:
             neurons = self._circuit.nodes.ids()
         else:
             neurons = self._region_filter(param)
+            if len(neurons) == 0:
+                raise ValueError(
+                    f"region not modeled: {param}"
+                )
         positions = concat_populations(
             self._circuit.nodes.get,
             neurons, properties=["x", "y", "z"])

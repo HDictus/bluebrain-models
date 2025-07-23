@@ -95,6 +95,7 @@ class BBPCircuit:
         simulator="NEURON",
         simulation_analysis_configs=None,
         use_target=None,
+        shuffle=False,
     ):
         """Initialize from a path to config.json."""
         self.nest_dir = None
@@ -114,6 +115,7 @@ class BBPCircuit:
         self.simulator = simulator
         if simulator == 'NEST' and not Path(config_path).is_dir(): # TODO: Messy
             self.nest_dir = self.config_path.parent
+        self.shuffle = shuffle
 
     @lazy
     def atlas(self):
@@ -175,8 +177,8 @@ class BBPCircuit:
     def simulations(self):
         """Get simulations matching parameters."""
         if self.simulator == "NEURON":
-            return SimFilter(self, self._simulation_analysis)
-        return NestSimulations(self.nest_dir, circuit_model=self)
+            return SimFilter(self, self._simulation_analysis, shuffle=self.shuffle)
+        return NestSimulations(self.nest_dir, circuit_model=self, shuffle=self.shuffle)
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
@@ -539,9 +541,10 @@ class BBPCircuit:
         """
         connprob = []
         sample_sizes = []
-        #import pdb; pdb.set_trace()
-        for _, row in parameters.iterrows():
-            if terms.COLUMN_RADIUS in row:
+        if terms.COLUMN_RADIUS not in parameters:
+            parameters[terms.COLUMN_RADIUS] = self.cells.RADIUS_NO_EDGE_EFFECTS
+        for _, row in tqdm(parameters.iterrows()):
+            if row[terms.COLUMN_RADIUS] < self.cells.RADIUS_NO_EDGE_EFFECTS:
                 num_columns = int(np.ceil(
                     self.cells._columns_sample_area / 
                     (np.pi * row[terms.COLUMN_RADIUS]**2)
@@ -742,18 +745,23 @@ class BBPCircuit:
         )
         
     # TODO: elegantly combine OSI and firing rate functions
+    # TODO: doesn't play nice with column sims
     def firing_rate(self, parameters):
         rates = self.simulations.firing_rate(parameters)
         out_rates = []
         for i, params in parameters.iterrows():
-            cells = list(self.cells(params))
-            rates_for_cells = rates.etl.q({terms.CELL_ID: cells})
+            cells = [tuple(id_) for id_ in self.cells(params)]
+            #if len(cells) > 0: 
+                #import pdb; pdb.set_trace()
+            rates_for_cells = rates.etl.q({
+                terms.CELL_ID: cells}
+            )
             #out_rates.append(rates_for_cells.assign(**params))
             missing = pd.DataFrame({
                 terms.CELL_ID: cells,
                 terms.FIRING_RATE: 0
             }).assign(**params).set_index(terms.CELL_ID)
-            missing[terms.FIRING_RATE] = rates_for_cells.set_index(terms.CELL_ID)[terms.FIRING_RATE]
+            missing[terms.FIRING_RATE] = rates_for_cells.groupby(terms.CELL_ID)[terms.FIRING_RATE].mean()
             out_rates.append(missing.fillna(0).reset_index())
         return pd.concat(out_rates)
 
