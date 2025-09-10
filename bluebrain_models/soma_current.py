@@ -10,17 +10,21 @@ from analysis_neuro import terms, Assumption
 # I should have a method: pathway_mean_current that measures pathway current from 
 #  current at soma: measure current at compartment soma with active connections only along given pathway
 #  just requires the current measurement to accept compartment and pre/post synaptic cells
-def measure_soma_current(model, parameters):
+def soma_current(model, parameters):
     print(parameters)
     out = []
     for i, row in parameters.iterrows():
         # TODO: there is definitely a more efficient way to do this than loading the soma current over and over
-        measured_cells = model.cells(row)
         sim_paths = model.simulations(row)
-        current = model.simulations.read_soma_current(sim_paths)
+        measured_cells = model.cells(row)
+        current = model.simulations.read_soma_current(sim_paths).etl.q({terms.CELL_ID: [tuple(n) for n in measured_cells]})
+        yield row, current
+
+
+def measure_soma_current(model, parameters):
+    out = []
+    for row, current in soma_current(model, parameters):
         mean_current = current.groupby(terms.CELL_ID)[terms.SOMATIC_CURRENT].mean()
-        measured_cells = list(set(mean_current.index).intersection(measured_cells))
-        mean_current = mean_current.loc[measured_cells]
         out.append(pd.DataFrame({
             **row, terms.SOMATIC_CURRENT: mean_current.values,
             terms.CELL_ID: mean_current.index}).sort_values(terms.CELL_ID)

@@ -101,7 +101,7 @@ class NestSimulations:
     
     def read_soma_current(self, paths):
         out = []
-        for i, pathdata in paths.iterrows():
+        for i, pathdata in tqdm(paths.iterrows(), total=len(paths)):
             data = _read_parquet(pathdata['path'] / 'measurements.parquet')
             data = data[data['times'] > GRAY_SCREEN_TIME] # restrict to stimulus part of sim
             data['node_id'] = [(pop, nid) for pop, nid in data[['population', 'node_id']].values]
@@ -170,8 +170,9 @@ class NestSimulations:
             sf = nspikes.groupby(['path'])[terms.TEMPORAL_FREQUENCY].max()
             for _, obs in ori_by_sim.groupby(sf):
                 # shuffle simulation orientations
-                sims_per_ori = obs.value_counts()
+                #sims_per_ori = obs.value_counts()
                 ori_by_sim[obs.index] = rng.permutation(obs.values)
+            #ori_by_sim[:] = rng.permutation(ori_by_sim.values)
             nspikes[terms.STIM_ORIENTATION] = ori_by_sim.loc[nspikes['path']].values
         nspikes[['pop', terms.CELL_ID]] = list(nspikes[terms.CELL_ID])
         max_rates = nspikes.groupby(['pop', terms.CELL_ID])[terms.FIRING_RATE].max()

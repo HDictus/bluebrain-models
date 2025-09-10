@@ -23,6 +23,7 @@ from bluebrain_models.nest_simulations import NestSimulations
 from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
 from bluebrain_models import soma_current
+from analysis_neuro import features
 
 
 SUPPORTED_PARAMS = {**CELL_PARAMETERS, **SIM_PARAMS, **PAIR_PARAMS}
@@ -715,6 +716,36 @@ class BBPCircuit:
             frames.append(df)
         return pd.concat(frames)
 
+    def current_fm_amplitude(self, parameters):
+        parameters = parameters.copy()
+        parameters[terms.COLUMN_RADIUS] = 100
+        currents = soma_current.soma_current(self, parameters)
+        out = []
+        for row, row_currents in currents:
+            #row_currents = row_currents.etl.q({**row})
+            for (tgid, ori), currs in row_currents.groupby([
+                    terms.CELL_ID, terms.STIM_ORIENTATION
+                ]):
+                fmod = features.frequency_modulation_amplitude(currs['time'], currs[terms.SOMATIC_CURRENT], currs[terms.TEMPORAL_FREQUENCY].iloc[0])
+                out.append({
+                    terms.CELL_ID: tgid,
+                    terms.CURRENT_FM_AMPLITUDE: fmod,
+                    terms.STIM_ORIENTATION: ori,
+                    **row})
+        return pd.DataFrame(out)
+
+    def osi_current_fm(self, parameters):
+        fm_amp = self.current_fm_amplitude(parameters)
+        osi = features.g_OSI_signal(
+            fm_amp[terms.CURRENT_FM_AMPLITUDE],
+            fm_amp[terms.STIM_ORIENTATION],
+            fm_amp[terms.CELL_ID])
+
+        return pd.DataFrame({
+            terms.OSI_CURRENT_FM: osi.values,
+            terms.CELL_ID: osi.index,
+            **parameters.iloc[0]})
+
     def _unravel_tuple_column(self, parameters, column):
         """Create new rows for every tuple value in column.
 
@@ -777,7 +808,7 @@ class BBPCircuit:
 
     @lazy
     def _cortex_rf_properties(self):
-        return pd.read_csv(self._lgn_path / "cortex_rfs.csv")
+        return pd.read_csv(self._lgn_path / "cortex-rfs.csv")
     
     def _pref_orientation_for_cells(self, cell_ids):
         return self._cortex_rf_properties['Preferred stimulus direction (degrees)'].reindex(cell_ids, fill_value=np.nan)

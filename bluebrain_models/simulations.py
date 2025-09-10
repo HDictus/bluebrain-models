@@ -29,7 +29,7 @@ def _corr_column(input_tuple):
 class SimFilter:
     """Find simulations according to parameters."""
 
-    def __init__(self, circuit_model, simulation_analysis_configs=None):
+    def __init__(self, circuit_model, simulation_analysis_configs=None, shuffle=False):
         """Initialize.
 
         Arguments:
@@ -56,7 +56,8 @@ class SimFilter:
             terms.STIM_ORIENTATION: self._stim_orientation_filter,
             terms.TEMPORAL_FREQUENCY: self._stim_tf_filter,
         }
-        self.shuffle = False
+        self.shuffle = shuffle
+        self.shf_seed = 1
         self._circuit_model = circuit_model
 
     @property
@@ -146,8 +147,8 @@ class SimFilter:
             rng = np.random.default_rng(seed=self.shf_seed)
             #grp_within_conditions = nspikes.groupby(['gid', vissim.ORIENTATION, vissim.DRIFT_SPEED])[terms.FIRING_RATE]
             #variation_within = nspikes.groupby(
-            ori_by_sim = self.simulations.sims('drifting-gratings').set_index('simulation_id')[vissim.ORIENTATION]
-            sf = self.simulations.sims('drifting-gratings').set_index('simulation_id')[vissim.DRIFT_SPEED]
+            ori_by_sim = self.sims('drifting-gratings').set_index('simulation_id')[vissim.ORIENTATION]
+            sf = self.sims('drifting-gratings').set_index('simulation_id')[vissim.DRIFT_SPEED]
             for _, obs in ori_by_sim.groupby(sf):
                 sims_per_ori = obs.value_counts()
                 ori_by_sim[obs.index] = rng.permutation(obs.values)
@@ -157,7 +158,7 @@ class SimFilter:
         nspikes[terms.TEMPORAL_FREQUENCY] = nspikes[vissim.SPATIAL_FREQUENCY] * nspikes[vissim.DRIFT_SPEED] * 1000
         #import pdb; pdb.set_trace()
         print("Finding correct TF")
-        nspikes = self._choose_tf(nspikes, parameters)
+        #nspikes = self._choose_tf(nspikes, parameters)
         return nspikes
     
     def orientation_selectivity(self, parameters):
