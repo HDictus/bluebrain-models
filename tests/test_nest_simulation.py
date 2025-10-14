@@ -277,9 +277,11 @@ def test_read_soma_current(tmp_path):
         'V_m': -70,
         'node_id': [0] * 200 +  [1] * 200 +  [2] * 200,
         'population': 'VISp_neurons',
-        'I': [1] * 200 + [2] * 200 + [3] * 200,
+        'I': [1.] * 200 + [2.] * 200 + [3.] * 200,
         'times': list(range(400, 600)) * 3
     })
+    current_df['g_1'] = (current_df['I'] / -70) * 1000 # nA / mV = mS -> nS
+    current_df['g_2'] = 0
     current_df.to_parquet(simpath / 'measurements.parquet')
     
     sims = NestSimulations(tmp_path)

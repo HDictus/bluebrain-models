@@ -142,7 +142,7 @@ def test_gene_expression_with_mclass():
     assert filt._filters[terms.GENE_EXPRESSION]({terms.GENE_EXPRESSION: 'PV'}) == {
         'mclass': ['L5_Pvalb', 'L23_Pvalb']
     }
-    assert filt._filters[terms.GENE_EXPRESSION]({terms.GENE_EXPRESSION: 'VIP'}) == {
+    assert filt._filters[terms.GENE_EXPRESSION]({terms.GENE_EXPRESSION: 'Vip'}) == {
         'mclass': []
     }
 

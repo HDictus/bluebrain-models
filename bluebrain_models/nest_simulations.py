@@ -107,7 +107,18 @@ class NestSimulations:
             data['node_id'] = [(pop, nid) for pop, nid in data[['population', 'node_id']].values]
             for k, v in pathdata.items():
                 if isinstance(v, tuple):
-                    pathdata[k] = [v] * len(data) 
+                    pathdata[k] = [v] * len(data)
+            # experiments, at least lien and scanziani, attempt to cancel out holding current
+            #  our current clamp measurement does not
+            # so we neeed to re-calculate I, unfortunately
+            # TODO: this is actually an argument in favor of measuring properties such as 
+            #  pathway_current rather than soma current
+            #  lien and scanziani, to measure the desired property, corrected several things out
+            #  this would actuallly be easier if we hadn't so closely mimicked the experimental apparatus
+            # negative current is depolarizing
+            # pA -> nA
+
+            data['I'] = ((0-data['V_m']) * data['g_1'] + (-85 - data['V_m']) * data['g_2']) / -1000 
             out.append(data[['node_id', 'I', 'times']].rename(
                 columns={'node_id': terms.CELL_ID,
                          'times': 'time',
@@ -152,6 +163,22 @@ class NestSimulations:
         nspikes /= (STIM_TIME / 1000)
         nspikes = nspikes.reset_index()
         nspikes[sims.columns] = sims.loc[nspikes['path']].values
+        # ensure 0 rates present for neurons
+        nodes = nspikes['gid'].unique()
+        added = []
+        # TODO: tuple parameter values really are a nightmare
+        for path, df in nspikes.groupby('path'):
+            allr = pd.DataFrame({
+                terms.FIRING_RATE: 0.,
+                terms.CELL_ID: nodes,
+                'path': path,
+                **{col: [value] * len(nodes) for col, value in df[sims.columns].iloc[0].items()}
+            }).set_index(terms.CELL_ID)
+            bygid = df.set_index(terms.CELL_ID)[terms.FIRING_RATE]
+            allr.loc[bygid.index, terms.FIRING_RATE] = bygid.values
+            added.append(allr.reset_index())
+        nspikes = pd.concat(added)
+
         if terms.TEMPORAL_FREQUENCY in parameters and parameters[terms.TEMPORAL_FREQUENCY].iloc[0] == 'optimal':
             # TODO: would be more efficient to have a characterization that is saved for all cells,
             #   including preferred temporal frequency and orientation
@@ -193,6 +220,7 @@ class NestSimulations:
         # I think maybe the model should just define which entities have a particular property,
         #  calculate that property for all of them, and then give it
         for i, row in parameters.iterrows():
+            row[terms.COLUMN_RADIUS] = 300
             cellids = pd.MultiIndex.from_tuples(self.circuit_model.cells(row), names=['pop', terms.CELL_ID])
             out.append(pd.DataFrame({
                 terms.ORIENTATION_SELECTIVITY: osi.loc[osi.index.intersection(cellids)]}).assign(**row))

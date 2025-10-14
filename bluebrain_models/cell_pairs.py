@@ -58,6 +58,8 @@ class CellPairFilter:
             parameters[terms.COLUMN_RADIUS] = 50
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
+        if len(pre_ids) == 0 or len(post_ids) == 0:
+            return []
         selected_filters = self.select_filters(parameters)
         pairs = (
             (pre_cell_id, post_cell_id)
@@ -131,21 +133,21 @@ class CellPairFilter:
 
             def comparator(distance: float):
                 return np.logical_and(
-                    parameters[terms.MIN + terms.INTERSOMATIC_DISTANCE]
+                    parameters[min_]
                     <= distance,
                     distance
-                    <= parameters[terms.MAX + terms.INTERSOMATIC_DISTANCE]
+                    <= parameters[max_]
                 )
 
         elif min_ in parameters:
 
             def comparator(distance: float):
-                return distance >= parameters[terms.MIN + terms.INTERSOMATIC_DISTANCE]
+                return distance >= parameters[_min]
 
         elif max_ in parameters:
 
             def comparator(distance: float):
-                return distance <= parameters[terms.MAX + terms.INTERSOMATIC_DISTANCE]
+                return distance <= parameters[_max]
 
         within_range = comparator(distances)
         return [pair for pair, is_in_range in zip(cell_id_pairs, within_range) if is_in_range]

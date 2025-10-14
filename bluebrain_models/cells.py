@@ -297,6 +297,8 @@ class CellFilter:
             ge = params[terms.GENE_EXPRESSION]
             if ge == 'PV':
                 ge = 'Pvalb'
+            if ge not in ['Sst', 'Pvalb', 'Vip', 'Lamp5']:
+                return {}
             return {'mclass': [mc for mc in mclasses if ge in mc]}
         raise NotImplementedError("Cannot query gene expression without mclass")
 

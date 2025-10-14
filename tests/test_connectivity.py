@@ -29,18 +29,18 @@ def test_connprob():
         (0, 1): 2,
         (1, 2): 4
     })
-
-    pd.testing.assert_frame_equal(
-        BBPCircuit.connection_probability(
-            mock,
-            pd.DataFrame({terms.REGION: ['VISp']})
-        ),
-        pd.DataFrame({
-            terms.REGION: ['VISp'],
-            terms.CONNECTION_PROBABILITY: [0.1],
-            terms.SAMPLE_SIZE: 20}
-        )
+    mock.cells.RADIUS_NO_EDGE_EFFECTS = 700
+    result =    BBPCircuit.connection_probability(
+        mock,
+        pd.DataFrame({terms.REGION: ['VISp']})
     )
+    expected =  pd.DataFrame({
+        terms.REGION: ['VISp'],
+        terms.CONNECTION_PROBABILITY: [0.1],
+        terms.SAMPLE_SIZE: 20}
+    )
+    import pdb; pdb.set_trace()
+    pd.testing.assert_frame_equal(result, expected)
 
 
 # TODO: this test is remarkably unclear
@@ -89,6 +89,7 @@ def test_connprob_uses_multiple_columns():
     mock._get_connprob_and_ssize = lambda *a: BBPCircuit._get_connprob_and_ssize(mock, *a)
     mock._random_column_center = lambda *a: BBPCircuit._random_column_center(mock, *a)
     mock._cell_positions = lambda *a: pd.DataFrame({'x': range(5), 'y': 0, 'z': 0})
+    mock.cells.RADIUS_NO_EDGE_EFFECTS = 700
 
     result = BBPCircuit.connection_probability(
         mock,

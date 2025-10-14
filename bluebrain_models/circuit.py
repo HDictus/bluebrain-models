@@ -384,7 +384,7 @@ class BBPCircuit:
         # TODO: use a manager to cache values OR change the way cell pairs works
         npairs = len(uncached_idx)
 
-        rcorr = list(tqdm(map(_corr_tuple, pair_activities)))#[r for r in tqdm(Pool().imap(_corr_tuple, pair_activities, chunksize=npairs//100), total=npairs)]
+        rcorr = list(tqdm(map(_corr_tuple, pair_activities), total=len(uncached_idx)))#[r for r in tqdm(Pool().imap(_corr_tuple, pair_activities, chunksize=npairs//100), total=npairs)]
         self._rcorr_cache = pd.concat([self._rcorr_cache, pd.Series(rcorr, index=uncached_idx)])
         return self._rcorr_cache[sample_idx]
 
@@ -544,7 +544,7 @@ class BBPCircuit:
         sample_sizes = []
         if terms.COLUMN_RADIUS not in parameters:
             parameters[terms.COLUMN_RADIUS] = self.cells.RADIUS_NO_EDGE_EFFECTS
-        for _, row in tqdm(parameters.iterrows()):
+        for _, row in tqdm(parameters.iterrows(), total=len(parameters)):
             if row[terms.COLUMN_RADIUS] < self.cells.RADIUS_NO_EDGE_EFFECTS:
                 num_columns = int(np.ceil(
                     self.cells._columns_sample_area / 
@@ -672,24 +672,74 @@ class BBPCircuit:
             properties=["x", "y", "z"]
         )
 
+    @lazy
+    def _distances_cache(self):
+        return {}
+
     def _get_intersomatic_distance(
-        self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]]
+        self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]],
+        position_func=None
     ):
+        if position_func is None:
+            position_func = self._cell_positions
         # TODO: cache values somehow
-        precells = list(set(cell_id for cell_id, _ in cell_id_pairs))
-        postcells = list(set(cell_id for _, cell_id in cell_id_pairs))
+        #precells = list(set(cell_id for cell_id, _ in cell_id_pairs))
+        #postcells = list(set(cell_id for _, cell_id in cell_id_pairs))
+        if position_func not in self._distances_cache:
+            self._distances_cache[position_func] = pd.Series(
+                [], dtype=np.float32,
+                index=pd.MultiIndex.from_tuples([], names=['sgid', 'tgid']))
+        gidsonly = [(pre[1], post[1]) for pre, post in cell_id_pairs]
+        ind = pd.MultiIndex.from_tuples(gidsonly, names=[
+            terms.PRESYNAPTIC + terms.CELL_ID,
+            terms.POSTSYNAPTIC + terms.CELL_ID])
+        not_already_measured = ind.difference(self._distances_cache[position_func].index)
+        # TODO: ew
+        if len(not_already_measured) == 0:
+            precells = np.unique(not_already_measured.get_level_values(0))
+            postcells = np.unique(not_already_measured.get_level_values(1))
+            pre_positions = position_func([('VISp_neurons', id_) for id_ in precells])
+            post_positions = position_func([('VISp_neurons', id_) for id_ in postcells])
+            distances = np.linalg.norm(
+                pre_positions.values[..., np.newaxis, :] - post_positions.values[np.newaxis], axis=-1
+            )
+            distances = pd.DataFrame(
+                distances, 
+                index=pd.Series(precells, name='pre'),
+                columns=pd.Series(postcells, name='post')
+            )
 
-        pre_positions = self._cell_positions(precells)
-        post_positions = self._cell_positions(postcells)
+            distances = distances.melt(ignore_index=False).reset_index().set_index(['pre', 'post'])['value']
+            #pre_indices = {cell_id: index for index, cell_id in enumerate(pre_positions.axes[0])}
+            #post_indices = {cell_id: index for index, cell_id in enumerate(post_positions.axes[0])}
+            #index = ([pre_indices[pre] for pre, _ in cell_id_pairs],
+            #         [post_indices[post] for _, post in cell_id_pairs])
+            distances_inverse = pd.Series(distances.values, index=distances.index.swaplevel())
+            distances_inverse = distances_inverse[distances_inverse.index.difference(distances.index)]
+            self._distances_cache[position_func] = pd.concat([
+                self._distances_cache[position_func],
+                distances,
+                distances_inverse]
+            )
+        index = pd.MultiIndex.from_tuples(gidsonly)
+        return self._distances_cache[position_func].values#distances[index]
 
-        distances = np.linalg.norm(
-            pre_positions.values[..., np.newaxis, :] - post_positions.values[np.newaxis], axis=-1
-        )
-        pre_indices = {cell_id: index for index, cell_id in enumerate(pre_positions.axes[0])}
-        post_indices = {cell_id: index for index, cell_id in enumerate(post_positions.axes[0])}
-        index = ([pre_indices[pre] for pre, _ in cell_id_pairs],
-                 [post_indices[post] for _, post in cell_id_pairs])
-        return distances[index]
+    def _get_horizontal_distance(self, cell_id_pairs):
+        return self._get_intersomatic_distance(
+            cell_id_pairs,
+            position_func = self.get_flat_positions
+            )
+
+    @lazy
+    def _flatmap(self):
+        return self.atlas._atlas.load_data("mouse_isocortex_enhanced/flatmap_both_downsampled")
+
+    def get_flat_positions(self, precells):
+        # From Sirio's preprint
+        flatmap_um_ratio = 3570
+        prp = self._cell_positions(precells)
+        pre_positions = pd.DataFrame(self._flatmap.lookup(prp.values), columns=['x', 'z'], index=prp.index) * flatmap_um_ratio
+        return pre_positions
 
     def intersomatic_distance(self, parameters: pd.DataFrame):
         """Return the distances between pairs of cells.
@@ -781,6 +831,7 @@ class BBPCircuit:
         rates = self.simulations.firing_rate(parameters)
         out_rates = []
         for i, params in parameters.iterrows():
+            params[terms.COLUMN_RADIUS] = 300
             cells = [tuple(id_) for id_ in self.cells(params)]
             #if len(cells) > 0: 
                 #import pdb; pdb.set_trace()
