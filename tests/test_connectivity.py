@@ -36,10 +36,11 @@ def test_connprob():
     )
     expected =  pd.DataFrame({
         terms.REGION: ['VISp'],
+        terms.COLUMN_RADIUS: 700,
         terms.CONNECTION_PROBABILITY: [0.1],
         terms.SAMPLE_SIZE: 20}
     )
-    import pdb; pdb.set_trace()
+    #import pdb; pdb.set_trace()
     pd.testing.assert_frame_equal(result, expected)
 
 
