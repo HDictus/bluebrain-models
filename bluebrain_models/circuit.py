@@ -528,7 +528,35 @@ class BBPCircuit:
                 )
             )
         return pd.concat(out)
-        
+
+    @lazy
+    def _allsyns(self):
+        # Assumes same columns for all
+        out = []
+        for name, epop in self._circuit.edges.items():
+            df = epop.get(epop.ids(), properties=epop.property_names)
+            _add_pop_to_src_tgt(df, epop.source.name, epop.target.name)
+            out.append(df)
+        return pd.concat(out)
+
+    @lazy
+    def _allconns(self):
+        return self._allsyns.assign(n_syn=1).groupby(['@source_node', '@target_node'])[['n_syn', 'weight']].sum()
+
+    def edge_weight(self, parameters):
+        dfs = []
+        for i, params in parameters.iterrows():
+            pairs = self.pairs(params)
+            out = pd.Series(0, index=pd.MultiIndex.from_tuples(
+                [(tuple(pre), tuple(post)) for pre, post in pairs], names=[
+                terms.PRESYNAPTIC + terms.CELL_ID,
+                terms.POSTSYNAPTIC + terms.CELL_ID
+            ]))
+            intersect = out.index.intersection(self._allconns.index)
+            out[intersect] = self._allconns.loc[intersect, 'weight']
+            dfs.append(pd.DataFrame({terms.EDGE_WEIGHT: out, **params}))
+        return pd.concat(dfs)
+
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
 
@@ -540,42 +568,7 @@ class BBPCircuit:
           a Dataframe of the form of parameters with an additional column
           CONNECTION_PROBABILITY, one value between 0 and 1 for each row
         """
-        connprob = []
-        sample_sizes = []
-        if terms.COLUMN_RADIUS not in parameters:
-            parameters[terms.COLUMN_RADIUS] = self.cells.RADIUS_NO_EDGE_EFFECTS
-        for _, row in tqdm(parameters.iterrows(), total=len(parameters)):
-            if row[terms.COLUMN_RADIUS] < self.cells.RADIUS_NO_EDGE_EFFECTS:
-                num_columns = int(np.ceil(
-                    self.cells._columns_sample_area / 
-                    (np.pi * row[terms.COLUMN_RADIUS]**2)
-                ))
-                sstot = 0
-                cptot = 0
-                # TODO: this should be moved somewhere else
-                #  somewhere it can be used to repeat column queries 
-                #  for any measurement
-                for colnum in range(num_columns):
-                    params = pd.Series({
-                        'column_num': colnum,
-                        **row
-                    })
-                    cp, ss = self._get_connprob_and_ssize(params)
-                    cptot += cp * ss
-                    sstot += ss
-                if sstot == 0:
-                    connprob.append(np.nan)
-                else:
-                    connprob.append(cptot / sstot)
-                sample_sizes.append(sstot)
-            else:
-                cp, ss = self._get_connprob_and_ssize(row)
-                connprob.append(cp)
-                sample_sizes.append(ss)
-
-        return parameters.assign(
-            **{terms.CONNECTION_PROBABILITY: connprob, terms.SAMPLE_SIZE: sample_sizes}
-        )
+        return measurements.connection_probability(self, parameters)
 
     def _get_connprob_and_ssize(self, row):
         num_pairs = self._num_pairs(row)
@@ -680,6 +673,8 @@ class BBPCircuit:
         self, cell_id_pairs: Iterable[Tuple[bp.utils.CircuitNodeId, bp.utils.CircuitNodeId]],
         position_func=None
     ):
+        if len(cell_id_pairs) == 0:
+            return pd.Series({})
         if position_func is None:
             position_func = self._cell_positions
         # TODO: cache values somehow
@@ -736,6 +731,8 @@ class BBPCircuit:
 
     def get_flat_positions(self, precells):
         # From Sirio's preprint
+        if len(precells) == 0:
+            return pd.DataFrame({'x': [], 'z': []})
         flatmap_um_ratio = 3570
         prp = self._cell_positions(precells)
         pre_positions = pd.DataFrame(self._flatmap.lookup(prp.values), columns=['x', 'z'], index=prp.index) * flatmap_um_ratio
@@ -859,7 +856,7 @@ class BBPCircuit:
 
     @lazy
     def _cortex_rf_properties(self):
-        return pd.read_csv(self._lgn_path / "cortex-rfs.csv")
+        return pd.read_csv(self._lgn_path / "cortex_rfs.csv")
     
     def _pref_orientation_for_cells(self, cell_ids):
         return self._cortex_rf_properties['Preferred stimulus direction (degrees)'].reindex(cell_ids, fill_value=np.nan)
@@ -867,6 +864,11 @@ class BBPCircuit:
 
 def _resolve_path(path, manifest, config_path):
     return path.replace('$BASE_DIR', str(config_path.parent))
+
+
+def _add_pop_to_src_tgt(dataframe, src_name, tgt_name):
+    dataframe['@source_node'] = [(src_name, id_) for id_ in dataframe['@source_node']]
+    dataframe['@target_node'] = [(tgt_name, id_) for id_ in dataframe['@target_node']]
 
 
 for methname in BBPCircuit.__dict__:

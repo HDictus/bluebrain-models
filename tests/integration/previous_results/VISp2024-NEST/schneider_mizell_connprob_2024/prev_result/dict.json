@@ -1,0 +1,13 @@
+{
+    "Introduction": "\n    We compare connection probabilities to those observed by Jiang et al.\n    ",
+    "measurements": "measurements.csv",
+    "stats": {
+        "The probability connection probability is the same for Schneider-Mizell2024 as for VISp2024-NEST.": "The probability connection probability is the same for SchneiderMizell2024 as for VISp2024NEST.csv"
+    },
+    "verdict": {
+        "The probability connection probability is the same for Schneider-Mizell2024 as for VISp2024-NEST.": "Fail"
+    },
+    "figures": {
+        "Schneider-Mizell2024-VISp2024-NEST": "SchneiderMizell2024VISp2024NEST.png"
+    }
+}

@@ -30,7 +30,10 @@ setup(
         'analysis-neuro>=0.3.2',
         'numpy-quaternion',
         'voxcell',
+        'blueetl',
         'lazy',
+        'fastparquet',
+        'vision_analyses',
         'pytest-xdist',
     ],
 

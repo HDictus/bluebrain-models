@@ -1,4 +1,5 @@
 """Validation and model lists of visual cortex."""
+import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 from analysis_neuro import analyses, terms
@@ -10,7 +11,8 @@ from bluebrain_models import BBPCircuit
 #    simulator="NEURON"
 #)
 visp_nest = BBPCircuit(
-    "/home/dictus/bluebrain-models/tests/integration/sparse_model/circuit_config.json",
+    "/work/lnmc/visual_cortex/VISp/nest-rewired/synapse-calibration/circuit_config.json",
+    #"/home/dictus/bluebrain-models/tests/integration/sparse_model/circuit_config.json",
     "VISp2024-NEST",
     simulator='NEST'
 )
@@ -40,19 +42,71 @@ modified = analyses.campagnola_connprob_2022.observations.etl.q(
 # our model does not support excitatory sub-types
 #  analyze the exc cells as a whole
 #  this may introduce a sampling bias
-modified.loc[
-    modified[terms.PRESYNAPTIC + terms.SYNAPSE_CLASS] == 'EXC', 
-    terms.PRESYNAPTIC + terms.GENE_EXPRESSION] = 'EXC'
-modified.loc[
-    modified[terms.POSTSYNAPTIC + terms.SYNAPSE_CLASS] == 'EXC', 
-    terms.POSTSYNAPTIC + terms.GENE_EXPRESSION] = 'EXC'
+
+obs = analyses.campagnola_connprob_2022.observations
+
+# TODO: change this in analysis-neuro
+obs = obs[obs[terms.REGION] == 'VISp']
+parcols = [
+    terms.REGION,
+    terms.PRESYNAPTIC + terms.GENE_EXPRESSION,
+    terms.POSTSYNAPTIC + terms.GENE_EXPRESSION,
+    terms.PRESYNAPTIC + terms.SYNAPSE_CLASS,
+    terms.POSTSYNAPTIC + terms.SYNAPSE_CLASS,
+    terms.PRESYNAPTIC + terms.LAYER,
+    terms.POSTSYNAPTIC + terms.LAYER,
+    terms.MIN + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE,
+    terms.MAX + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE
+]
+obs = obs[parcols + [terms.CONNECTION_PROBABILITY, terms.SAMPLE_SIZE, terms.DATASET]]
+inhtypes = ['Sst', 'Lamp5', 'Vip', 'Pvalb']
+pre_exc = obs[terms.PRESYNAPTIC + terms.SYNAPSE_CLASS] == 'EXC'
+post_exc = obs[terms.POSTSYNAPTIC + terms.SYNAPSE_CLASS] == 'EXC'
+obs[terms.PRESYNAPTIC + terms.GENE_EXPRESSION][pre_exc] = 'EXC'
+obs[terms.POSTSYNAPTIC + terms.GENE_EXPRESSION][post_exc] = 'EXC'
+
+out = []
+grped = obs.groupby(parcols)
+for grp, data in grped:
+    totsize = data[terms.SAMPLE_SIZE].sum()
+    weighted_connprob = data[terms.CONNECTION_PROBABILITY] * data[terms.SAMPLE_SIZE]
+    out.append({
+        **data.iloc[0],
+        terms.CONNECTION_PROBABILITY: weighted_connprob.sum() / totsize,
+        terms.SAMPLE_SIZE: totsize
+        })
+obs = pd.DataFrame(out)
+obs[terms.COLUMN_RADIUS] = 300
+
+def box_per_pway(data, dependent, independent, compare):
+    figs = {}
+    for pway, pway_data in data.groupby([i for i in independent if i.startswith(terms.PRESYNAPTIC) or i.startswith(terms.POSTSYNAPTIC)]):
+        figs[str(pway)] = plt.figure()
+        sns.barplot(
+            x=pway_data[terms.MIN + terms.HORIZONTAL + terms.INTERSOMATIC_DISTANCE],
+            y=pway_data[dependent],
+            hue=pway_data[compare]
+        )
+    return figs
 
 campagnola_connprob = analyses.campagnola_connprob_2022.with_fields(
-    observations=modified
+    observations=obs,
+    plotter=box_per_pway,
+    #stats=None,
+    #verdict=None,
 )
 campagnola_connprob.__name__ = analyses.campagnola_connprob_2022.__name__
 spont = analyses.siegle_spontaneous_2019.with_fields(observations=analyses.siegle_spontaneous_2019.observations.etl.q({terms.REGION: 'VISp'}))
 spont.__name__ = analyses.siegle_spontaneous_2019.__name__
+
+# TODO: big stupid problem
+lee_connprob_2016 = analyses.lee_connprob_2016.with_fields(observations=analyses.lee_connprob_2016.observations.assign(**{terms.COLUMN_RADIUS: 150}))
+lee_connprob_2016.__name__ = analyses.lee_connprob_2016.__name__
+cossell_connprob_corr_2015 = analyses.cossell_connprob_corr_2015.with_fields(
+    observations=analyses.cossell_connprob_corr_2015.observations.assign(**{terms.COLUMN_RADIUS: 150})
+)
+cossell_connprob_corr_2015.__name__ = analyses.cossell_connprob_corr_2015.__name__
+
 validations = [
     siegle_osi_2019,
     spont,
@@ -68,8 +122,10 @@ validations = [
     analyses.ji_relative_2016,
     analyses.cossell_correlation_psp_2015,
     analyses.cossell_response_correlation_2015,
-    analyses.lee_connprob_2016,
-    analyses.cossell_connprob_corr_2015,
-    campagnola_connprob,
+    #analyses.lee_connprob_2016,
+    #analyses.cossell_connprob_corr_2015,
+    lee_connprob_2016,
+    cossell_connprob_corr_2015,
+    #campagnola_connprob,
 ]
 

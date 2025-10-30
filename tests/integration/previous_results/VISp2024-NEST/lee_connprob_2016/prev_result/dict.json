@@ -5,7 +5,7 @@
         "The probability connection probability is the same for Lee et al. 2016 as for VISp2024-NEST.": "The probability connection probability is the same for Lee et al 2016 as for VISp2024NEST.csv"
     },
     "verdict": {
-        "The probability connection probability is the same for Lee et al. 2016 as for VISp2024-NEST.": "Fail"
+        "The probability connection probability is the same for Lee et al. 2016 as for VISp2024-NEST.": "Pass"
     },
     "figures": "figures.png"
 }
