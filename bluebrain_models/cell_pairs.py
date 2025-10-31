@@ -52,10 +52,7 @@ class CellPairFilter:
 
     def __call__(self, parameters: dict):
         """Retrieve the pairs of cell ids corresponding to parameters."""
-        if terms.COLUMN_RADIUS not in parameters:
-            # TODO: should depend - e.g. cossell method, once implemented should not require this
-            # TODO: implement cossell method
-            parameters[terms.COLUMN_RADIUS] = 50
+
         pre, post = pre_post_params(parameters)
         pre_ids, post_ids = self._circuit_model.cells(pre), self._circuit_model.cells(post)
         if len(pre_ids) == 0 or len(post_ids) == 0:

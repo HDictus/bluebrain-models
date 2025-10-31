@@ -52,6 +52,7 @@ class CellFilter:
     # are needed to give a representative sample of the model
     _columns_sample_area = np.pi * RADIUS_NO_EDGE_EFFECTS**2
 
+    # TODO: we only need to sample properties 
     def __init__(self, circuit_model, circuit):
         """Initialize.
 
@@ -257,7 +258,7 @@ class CellFilter:
     def _region_filter(self, params: dict):
         """Return cells corresponding to the region parameter in params."""
         # pylint: disable=protected-access
-        if self._atlas is None:
+        if self._atlas is None and _no_region(self._circuit.nodes):
             # an O1 circuit doesn't have a 'region'
             return {}
         region = params[terms.REGION]
@@ -345,3 +346,9 @@ class CellFilter:
                 'L6wm': ['None']
             }
             return {'mtype': exc_mtypes[smizell_type]}
+
+def _no_region(nodesobj):
+    for name, nodes in nodesobj.items():
+        if 'region' in nodes.property_names:
+            return False
+    return True

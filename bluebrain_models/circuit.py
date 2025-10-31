@@ -395,44 +395,10 @@ class BBPCircuit:
         the fraction innervated for.
         {CONN_PARAMETER_DOCSTRING}
         """
-        out = []
-        nsamples = []
-        assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
-            "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
-        # TODO: general method for getting synpop
-        # This is in part faster because we know that the pre cells
-        #   will always be the same.
-        #   need to come up with better approach
-        # e.g. get pre groups, get post groups, get all syns in relevant pops
-        #   then per pre group index syns and groupby post group
-        syns = self.synapses(
-            {
-                terms.PRESYNAPTIC + terms.REGION: 'LGd',
-                terms.POSTSYNAPTIC + terms.REGION: 'VISp'
-            }, 
-            properties=['@source_node', '@target_node']
-        ).reset_index()
-        tgids = syns['@target_node'].unique()
-
-        for _, row in tqdm(parameters.iterrows(), total=len(parameters)):
-            __, post_params = pre_post_params(row)
-            # TODO: this 'edge effect avoidance' should be more central
-            post_cells = self.cells({**post_params, terms.COLUMN_RADIUS: 150})
-            #connections = self.synapses.connections(row)
-            if len({post[0] for post in post_cells}) > 1:
-                raise NotImplementedError(
-                    "For the time being we assume that a given connectivity measurement"
-                    " involves only one pre and one post population. Looks like this assumption"
-                    " is not true for your usecase. Please make a pull request"
-                )
-            #innervated_cells = connections.reset_index()['@target_node'].unique()
-            ninnervated = np.isin([p[1] for p in post_cells], tgids).sum()
-            out.append(ninnervated / len(post_cells))
-            nsamples.append(len(post_cells))
-        return parameters.assign(**{
-            terms.FRACTION_INNERVATED: out,
-            terms.SAMPLE_SIZE: nsamples
-        })
+        if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters:
+            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
+        frac = measurements.fraction_innervated(self, parameters)
+        return frac
 
     def _connection_strengths(self, row):
         warnings.warn(
@@ -541,19 +507,25 @@ class BBPCircuit:
 
     @lazy
     def _allconns(self):
-        return self._allsyns.assign(n_syn=1).groupby(['@source_node', '@target_node'])[['n_syn', 'weight']].sum()
+        return self._allsyns.assign(n_syn=1).groupby(['@source_node', '@target_node'])[['n_syn', 'weight']].sum().sort_index()
 
     def edge_weight(self, parameters):
         dfs = []
-        for i, params in parameters.iterrows():
+        for i, params in tqdm(parameters.iterrows(), total=len(parameters)):
             pairs = self.pairs(params)
-            out = pd.Series(0, index=pd.MultiIndex.from_tuples(
+            out = self._allconns['weight'].reindex(pd.MultiIndex.from_tuples(
                 [(tuple(pre), tuple(post)) for pre, post in pairs], names=[
                 terms.PRESYNAPTIC + terms.CELL_ID,
                 terms.POSTSYNAPTIC + terms.CELL_ID
-            ]))
-            intersect = out.index.intersection(self._allconns.index)
-            out[intersect] = self._allconns.loc[intersect, 'weight']
+                ]), fill_value=0)
+            #out = pd.Series(0, index=pd.MultiIndex.from_tuples(
+            #    [(tuple(pre), tuple(post)) for pre, post in pairs], names=[
+            #    terms.PRESYNAPTIC + terms.CELL_ID,
+            #    terms.POSTSYNAPTIC + terms.CELL_ID
+            #    ]),
+            #)
+            #intersect = out.index.intersection(self._allconns.index)
+            #out[intersect] = self._allconns.loc[intersect, 'weight']
             dfs.append(pd.DataFrame({terms.EDGE_WEIGHT: out, **params}))
         return pd.concat(dfs)
 
