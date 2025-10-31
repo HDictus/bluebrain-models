@@ -5,11 +5,12 @@ from voxcell.nexus.voxelbrain import Atlas
 
 from analysis_neuro import terms
 from bluebrain_models import BBPAtlas
+from pathlib import Path
 
 
 class TestOnNCX:
 
-    atlas_path = "/work/lnmc/visual_cortex/VISp/.atlas"
+    atlas_path = str(Path(__file__).parent / 'test_atlas_100um')
     atlas = Atlas.open(atlas_path)
     atlas_model = BBPAtlas(atlas_path)
 
