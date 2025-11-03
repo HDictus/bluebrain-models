@@ -117,6 +117,7 @@ class BBPCircuit:
         if simulator == 'NEST' and not Path(config_path).is_dir(): # TODO: Messy
             self.nest_dir = self.config_path.parent
         self.shuffle = shuffle
+        self._issmall = False
 
     @lazy
     def atlas(self):
@@ -395,7 +396,7 @@ class BBPCircuit:
         the fraction innervated for.
         {CONN_PARAMETER_DOCSTRING}
         """
-        if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters:
+        if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
             parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
         frac = measurements.fraction_innervated(self, parameters)
         return frac

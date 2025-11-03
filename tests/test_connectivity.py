@@ -99,7 +99,7 @@ def test_connprob(tmp_path):
             terms.POSTSYNAPTIC + terms.REGION,
             terms.POSTSYNAPTIC + terms.MTYPE
         ]])
-    import pdb; pdb.set_trace()
+
     pd.testing.assert_frame_equal(
         expected.sort_values([
             terms.PRESYNAPTIC + terms.REGION,
@@ -113,3 +113,56 @@ def test_connprob(tmp_path):
         ]).reset_index(drop=True)
     )
 
+
+def test_fraction_innervated(tmp_path):
+    mockNestVISp(tmp_path)
+    model = BBPCircuit(tmp_path / 'circuit_config.json')
+    model._issmall = True
+
+    expected = pd.DataFrame({
+        terms.POSTSYNAPTIC + terms.MTYPE: 'L3_TPC:A',
+        terms.PRESYNAPTIC + terms.REGION: 'LGd',
+        terms.FRACTION_INNERVATED: 0.,
+        terms.SAMPLE_SIZE: [1]
+    })
+    parameters = pd.DataFrame({
+        terms.POSTSYNAPTIC + terms.MTYPE: 'L3_TPC:A',
+        terms.PRESYNAPTIC + terms.REGION: ['LGd'],
+    })
+    pd.testing.assert_frame_equal(
+        model.fraction_innervated(parameters),
+        expected
+    )
+
+    expected = pd.DataFrame({
+        terms.POSTSYNAPTIC + terms.LAYER: 'L23',
+        terms.PRESYNAPTIC + terms.LAYER: 'L4',
+        terms.PRESYNAPTIC + terms.MTYPE: 'PC',
+        terms.FRACTION_INNERVATED: 0.5,
+        terms.SAMPLE_SIZE: [2]
+    })
+    parameters =  pd.DataFrame({
+        terms.POSTSYNAPTIC + terms.LAYER: 'L23',
+        terms.PRESYNAPTIC + terms.LAYER: ['L4'],
+        terms.PRESYNAPTIC + terms.MTYPE: 'PC',
+    })
+    pd.testing.assert_frame_equal(
+        model.fraction_innervated(parameters),
+        expected
+    )
+
+    # test working across different edge populations
+    expected = pd.DataFrame({
+        terms.PRESYNAPTIC + terms.REGION: ['LGd', 'VISp'],
+        terms.POSTSYNAPTIC + terms.REGION: ['VISp', 'VISp'],
+        terms.FRACTION_INNERVATED: [3/4, 1.0],
+        terms.SAMPLE_SIZE: [4, 4]
+    })
+    parameters =pd.DataFrame({
+        terms.PRESYNAPTIC + terms.REGION: ['LGd', 'VISp'],
+        terms.POSTSYNAPTIC + terms.REGION: ['VISp', 'VISp']
+    })
+    pd.testing.assert_frame_equal(
+        model.fraction_innervated(parameters),
+        expected
+    )
