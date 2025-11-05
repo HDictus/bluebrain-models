@@ -166,3 +166,37 @@ def test_fraction_innervated(tmp_path):
         model.fraction_innervated(parameters),
         expected
     )
+
+def test_relative_excitation(tmp_path):
+    mockNestVISp(tmp_path)
+    model = BBPCircuit(tmp_path / 'circuit_config.json')
+    model._issmall = True
+
+    expected = pd.DataFrame({
+        terms.PRESYNAPTIC + terms.REGION: 'LGd',
+        terms.POSTSYNAPTIC + terms.REGION: 'VISp',
+        terms.POSTSYNAPTIC + terms.LAYER: ['L23' , 'L4', 'L4'],
+        terms.RELATIVE_TO + terms.PRESYNAPTIC + terms.REGION: 'LGd',
+        terms.RELATIVE_TO + terms.POSTSYNAPTIC + terms.REGION: 'VISp',
+        terms.RELATIVE_TO + terms.POSTSYNAPTIC + terms.LAYER: 'L4',
+        terms.POSTSYNAPTIC + terms.CELL_ID: [
+            ('VISp_neurons', 0), 
+            ('VISp_neurons', 2),
+            ('VISp_neurons', 3)
+        ], 
+        terms.RELATIVE_EXCITATION: [1/1.5, 2/1.5, 1/1.5],
+    })
+
+    parameters = pd.DataFrame({
+        terms.PRESYNAPTIC + terms.REGION: 'LGd',
+        terms.POSTSYNAPTIC + terms.REGION: 'VISp',
+        terms.POSTSYNAPTIC + terms.LAYER: ['L23' , 'L4'],
+        terms.RELATIVE_TO + terms.PRESYNAPTIC + terms.REGION: 'LGd',
+        terms.RELATIVE_TO + terms.POSTSYNAPTIC + terms.REGION: 'VISp',
+        terms.RELATIVE_TO + terms.POSTSYNAPTIC + terms.LAYER: 'L4'
+    })
+
+    pd.testing.assert_frame_equal(
+        model.relative_excitation(parameters),
+        expected
+    )

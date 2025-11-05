@@ -397,7 +397,7 @@ class BBPCircuit:
         {CONN_PARAMETER_DOCSTRING}
         """
         if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
-            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
+            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 50
         frac = measurements.fraction_innervated(self, parameters)
         return frac
 
@@ -463,11 +463,12 @@ class BBPCircuit:
         return pd.concat(out).set_index(terms.CELL_ID)
 
     def relative_excitation(self, parameters):
-        total = self.total_excitation(parameters)
-        relative = total.drop(columns=[terms.TOTAL_EXCITATION])
-        normby = total.etl.q({terms.POSTSYNAPTIC + terms.LAYER: 'L4', terms.POSTSYNAPTIC + terms.SYNAPSE_CLASS: 'EXC'})[terms.TOTAL_EXCITATION].mean()
-        relative[terms.RELATIVE_EXCITATION] = total[terms.TOTAL_EXCITATION] / normby
-        return relative
+        # TODO: improve efficiency instead of whatever this is
+        #   main thing is to use integer indexes
+        #   and go row-by-row explicitly
+        if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
+            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 50
+        return measurements.relative_excitation(self, parameters)
 
     def fraction_excitation_per_connection(self, parameters):
         out = []
@@ -519,15 +520,7 @@ class BBPCircuit:
                 terms.PRESYNAPTIC + terms.CELL_ID,
                 terms.POSTSYNAPTIC + terms.CELL_ID
                 ]), fill_value=0)
-            #out = pd.Series(0, index=pd.MultiIndex.from_tuples(
-            #    [(tuple(pre), tuple(post)) for pre, post in pairs], names=[
-            #    terms.PRESYNAPTIC + terms.CELL_ID,
-            #    terms.POSTSYNAPTIC + terms.CELL_ID
-            #    ]),
-            #)
-            #intersect = out.index.intersection(self._allconns.index)
-            #out[intersect] = self._allconns.loc[intersect, 'weight']
-            dfs.append(pd.DataFrame({terms.EDGE_WEIGHT: out, **params}))
+            dfs.append(pd.DataFrame({terms.EDGE_WEIGHT: out, **params}).reset_index())
         return pd.concat(dfs)
 
     def connection_probability(self, parameters: pd.DataFrame):
