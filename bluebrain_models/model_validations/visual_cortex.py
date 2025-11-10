@@ -117,7 +117,7 @@ validations = [
     analyses.jiang_connprob_2015,
     #analyses.jiang_intersomatic_2015,
     analyses.ji_innervation_2016,
-    #analyses.lien_fraction_excitation_2018,
+    analyses.lien_fraction_excitation_2018,
     #analyses.lien_thalamocortical_current_2013,
     analyses.ji_relative_2016,
     #analyses.cossell_correlation_psp_2015,

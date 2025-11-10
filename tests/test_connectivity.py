@@ -179,11 +179,7 @@ def test_relative_excitation(tmp_path):
         terms.RELATIVE_TO + terms.PRESYNAPTIC + terms.REGION: 'LGd',
         terms.RELATIVE_TO + terms.POSTSYNAPTIC + terms.REGION: 'VISp',
         terms.RELATIVE_TO + terms.POSTSYNAPTIC + terms.LAYER: 'L4',
-        terms.POSTSYNAPTIC + terms.CELL_ID: [
-            ('VISp_neurons', 0), 
-            ('VISp_neurons', 2),
-            ('VISp_neurons', 3)
-        ], 
+        terms.POSTSYNAPTIC + terms.CELL_ID: [3, 5, 6], 
         terms.RELATIVE_EXCITATION: [1/1.5, 2/1.5, 1/1.5],
     })
 

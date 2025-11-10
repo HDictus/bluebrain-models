@@ -503,7 +503,9 @@ class BBPCircuit:
         out = []
         for name, epop in self._circuit.edges.items():
             df = epop.get(epop.ids(), properties=epop.property_names)
-            _add_pop_to_src_tgt(df, epop.source.name, epop.target.name)
+            #_add_pop_to_src_tgt(df, epop.source.name, epop.target.name)
+            df['@source_node'] += self._pop_offsets[epop.source.name]
+            df['@target_node'] += self._pop_offsets[epop.target.name]
             out.append(df)
         return pd.concat(out)
 
@@ -514,14 +516,35 @@ class BBPCircuit:
     def edge_weight(self, parameters):
         dfs = []
         for i, params in tqdm(parameters.iterrows(), total=len(parameters)):
-            pairs = self.pairs(params)
+            pairs = self._to_universal(self.pairs(params))
             out = self._allconns['weight'].reindex(pd.MultiIndex.from_tuples(
-                [(tuple(pre), tuple(post)) for pre, post in pairs], names=[
+                pairs, names=[
                 terms.PRESYNAPTIC + terms.CELL_ID,
                 terms.POSTSYNAPTIC + terms.CELL_ID
                 ]), fill_value=0)
             dfs.append(pd.DataFrame({terms.EDGE_WEIGHT: out, **params}).reset_index())
         return pd.concat(dfs)
+
+    def _to_universal(self, ids):
+        if len(ids) == 0:
+            return []
+        def apply_offset(id_):
+            return self._pop_offsets[id_[0]] + id_[1]
+        if isinstance(ids[0][0], tuple):
+            return [
+                (apply_offset(pre), apply_offset(post))
+                for pre, post in ids
+            ]
+        return map(apply_offset, ids)
+
+    @lazy
+    def _pop_offsets(self):
+        offsts = {}
+        offst = 0
+        for name, npop in self._circuit.nodes.items():
+            offsts[name] = offst
+            offst += len(npop.ids())
+        return offsts   
 
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
