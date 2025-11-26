@@ -24,6 +24,7 @@ from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
 from bluebrain_models import soma_current
 from analysis_neuro import features
+from scipy import sparse
 
 
 SUPPORTED_PARAMS = {**CELL_PARAMETERS, **SIM_PARAMS, **PAIR_PARAMS}
@@ -397,9 +398,16 @@ class BBPCircuit:
         {CONN_PARAMETER_DOCSTRING}
         """
         if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
-            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 50
-        frac = measurements.fraction_innervated(self, parameters)
-        return frac
+            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
+        out = []
+        for i, params in parameters.iterrows():
+            pre_params, post_params = pre_post_params(params)
+            postgids = self._to_universal(list(self.cells(post_params)))
+            weights = self.connection_weight(parameters.loc[[i]])
+            frac = np.isin(postgids, weights[terms.POSTSYNAPTIC+terms.CELL_ID]).mean()
+            out.append({terms.FRACTION_INNERVATED: frac, terms.SAMPLE_SIZE: len(postgids), **params})
+        #frac = measurements.fraction_innervated(self, parameters)
+        return pd.DataFrame(out)
 
     def _connection_strengths(self, row):
         warnings.warn(
@@ -467,7 +475,7 @@ class BBPCircuit:
         #   main thing is to use integer indexes
         #   and go row-by-row explicitly
         if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
-            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 50
+            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
         return measurements.relative_excitation(self, parameters)
 
     def fraction_excitation_per_connection(self, parameters):
@@ -497,7 +505,7 @@ class BBPCircuit:
             )
         return pd.concat(out)
 
-    @lazy
+    @property
     def _allsyns(self):
         # Assumes same columns for all
         out = []
@@ -509,20 +517,57 @@ class BBPCircuit:
             out.append(df)
         return pd.concat(out)
 
-    @lazy
+    @property
     def _allconns(self):
+        # TODO: translate to conductance
         return self._allsyns.assign(n_syn=1).groupby(['@source_node', '@target_node'])[['n_syn', 'weight']].sum().sort_index()
 
-    def edge_weight(self, parameters):
+    @lazy
+    def _sparsegraph(self):
+        conns = self._allconns
+        return sparse.coo_matrix(
+                (conns['weight'].values,
+                 (conns.index.get_level_values(0).values, conns.index.get_level_values(1).values)),
+                shape=(self._numnodes, self._numnodes)).tocsr()
+
+    def connection_weight(self, parameters):
+        # using synapses object lets us avoid pairwise indexing in some cases
+        # TODO: can we create a similar abstraction for pair_weght?
+        # TODO: benchmark: is it really quicker than pairwise?
+        out = []
+        for i, params in tqdm(parameters.iterrows(), total=len(parameters)):
+            syns = self._universalize_synapse_nids(
+                self.synapses(params, properties=['conductance', '@source_node', '@target_node'])
+            )
+            if len(syns) == 0:
+                out.append(pd.DataFrame([], columns=[
+                    terms.CONNECTION_WEIGHT,
+                     terms.PRESYNAPTIC + terms.CELL_ID, 
+                     terms.POSTSYNAPTIC + terms.CELL_ID]))
+                continue
+
+            df = pd.DataFrame({
+                terms.CONNECTION_WEIGHT: syns['conductance'],
+                terms.PRESYNAPTIC + terms.CELL_ID: syns['@source_node'],
+                terms.POSTSYNAPTIC + terms.CELL_ID: syns['@target_node'],
+                **params
+            })
+            out.append(df)
+        return pd.concat(out)
+
+    def pair_weight(self, parameters):
         dfs = []
         for i, params in tqdm(parameters.iterrows(), total=len(parameters)):
             pairs = self._to_universal(self.pairs(params))
-            out = self._allconns['weight'].reindex(pd.MultiIndex.from_tuples(
-                pairs, names=[
-                terms.PRESYNAPTIC + terms.CELL_ID,
-                terms.POSTSYNAPTIC + terms.CELL_ID
-                ]), fill_value=0)
-            dfs.append(pd.DataFrame({terms.EDGE_WEIGHT: out, **params}).reset_index())
+            if len(pairs) == 0:
+                continue
+            pre, post = np.transpose(pairs)
+            out = self._sparsegraph[(pre, post)].getA().flatten()
+            dfs.append(pd.DataFrame({
+                terms.PAIR_WEIGHT: out,
+                terms.PRESYNAPTIC + terms.CELL_ID: pre,
+                terms.POSTSYNAPTIC + terms.CELL_ID: post,
+                **params}))
         return pd.concat(dfs)
 
     def _to_universal(self, ids):
@@ -535,7 +580,26 @@ class BBPCircuit:
                 (apply_offset(pre), apply_offset(post))
                 for pre, post in ids
             ]
-        return map(apply_offset, ids)
+        return list(map(apply_offset, ids))
+
+    def _universalize_synapse_nids(self, syns):
+        if len(syns) == 0:
+            return syns
+        syns['@source_node'] += self._synpop_offsets['src'][syns['population']].values
+        syns['@target_node'] += self._synpop_offsets['tgt'][syns['population']].values
+        return syns
+
+    @lazy
+    def _synpop_offsets(self):
+        offsts = {}
+        for name, synpop in self._circuit.edges.items():
+            offsts[('src', name)] = self._pop_offsets[synpop.source.name]
+            offsts[('tgt', name)] = self._pop_offsets[synpop.target.name]
+        return pd.Series(offsts)
+
+    @lazy
+    def _numnodes(self):
+        return sum(len(npop.ids()) for _, npop in self._circuit.nodes.items())
 
     @lazy
     def _pop_offsets(self):
@@ -544,7 +608,7 @@ class BBPCircuit:
         for name, npop in self._circuit.nodes.items():
             offsts[name] = offst
             offst += len(npop.ids())
-        return offsts   
+        return pd.Series(offsts)   
 
     def connection_probability(self, parameters: pd.DataFrame):
         """Return connection probability along pathways defined by parameters.
@@ -845,7 +909,7 @@ class BBPCircuit:
 
     @lazy
     def _cortex_rf_properties(self):
-        return pd.read_csv(self._lgn_path / "cortex_rfs.csv")
+        return pd.read_csv(self._lgn_path / "cortex-rfs.csv")
     
     def _pref_orientation_for_cells(self, cell_ids):
         return self._cortex_rf_properties['Preferred stimulus direction (degrees)'].reindex(cell_ids, fill_value=np.nan)

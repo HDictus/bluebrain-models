@@ -39,7 +39,7 @@ class SynapseFilter:
         syns = self._edges(pre_ids, post_ids, properties)\
                     .reset_index()
         if len(syns) == 0:
-            return pd.DataFrame(columns=['@source_node', '@target_node', 'population', 'edge_ids'])
+            return pd.DataFrame(columns=['@source_node', '@target_node', 'population', 'edge_ids'] + properties)
         if len(syns.population.unique()) > 1:
             raise NotImplementedError(
                 "SynapseFilter has not yet been equipped to handle queries "

@@ -129,9 +129,10 @@ def test_fraction_innervated(tmp_path):
         terms.POSTSYNAPTIC + terms.MTYPE: 'L3_TPC:A',
         terms.PRESYNAPTIC + terms.REGION: ['LGd'],
     })
+
     pd.testing.assert_frame_equal(
-        model.fraction_innervated(parameters),
-        expected
+        model.fraction_innervated(parameters).sort_index(axis=1),
+        expected.sort_index(axis=1)
     )
 
     expected = pd.DataFrame({
@@ -146,9 +147,10 @@ def test_fraction_innervated(tmp_path):
         terms.PRESYNAPTIC + terms.LAYER: ['L4'],
         terms.PRESYNAPTIC + terms.MTYPE: 'PC',
     })
+
     pd.testing.assert_frame_equal(
-        model.fraction_innervated(parameters),
-        expected
+        model.fraction_innervated(parameters).sort_index(axis=1),
+        expected.sort_index(axis=1)
     )
 
     # test working across different edge populations
@@ -163,8 +165,8 @@ def test_fraction_innervated(tmp_path):
         terms.POSTSYNAPTIC + terms.REGION: ['VISp', 'VISp']
     })
     pd.testing.assert_frame_equal(
-        model.fraction_innervated(parameters),
-        expected
+        model.fraction_innervated(parameters).sort_index(axis=1),
+        expected.sort_index(axis=1)
     )
 
 def test_relative_excitation(tmp_path):
