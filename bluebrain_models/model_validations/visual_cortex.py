@@ -11,7 +11,7 @@ from bluebrain_models import BBPCircuit
 #    simulator="NEURON"
 #)
 visp_nest = BBPCircuit(
-    "/work/lnmc/visual_cortex/VISp/nest-rewired/synapse-calibration/circuit_config.json",
+    "/work/lnmc/visual_cortex/VISp/nest-rewired/synapse-calibration/ephys_sorted/exp_rheobase/fully_calibrated/circuit_config.json",
     #"/home/dictus/bluebrain-models/tests/integration/sparse_model/circuit_config.json",
     "VISp2024-NEST",
     simulator='NEST'

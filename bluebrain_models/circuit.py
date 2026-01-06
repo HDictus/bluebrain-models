@@ -353,6 +353,12 @@ class BBPCircuit:
 
         return pd.concat(out)
 
+    def cell_id(self, parameters):
+        return pd.concat([
+            pd.DataFrame({terms.CELL_ID: self._to_universal(list(self.cells(row))), **row})
+            for _, row in parameters.iterrows()
+        ])
+
     @lazy
     def _rfs(self):
         # TODO: we should create a separate object for each measurement
@@ -399,15 +405,7 @@ class BBPCircuit:
         """
         if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
             parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
-        out = []
-        for i, params in parameters.iterrows():
-            pre_params, post_params = pre_post_params(params)
-            postgids = self._to_universal(list(self.cells(post_params)))
-            weights = self.connection_weight(parameters.loc[[i]])
-            frac = np.isin(postgids, weights[terms.POSTSYNAPTIC+terms.CELL_ID]).mean()
-            out.append({terms.FRACTION_INNERVATED: frac, terms.SAMPLE_SIZE: len(postgids), **params})
-        #frac = measurements.fraction_innervated(self, parameters)
-        return pd.DataFrame(out)
+        return measurements.fraction_innervated.from_connection_weights(self, parameters)
 
     def _connection_strengths(self, row):
         warnings.warn(
@@ -476,7 +474,7 @@ class BBPCircuit:
         #   and go row-by-row explicitly
         if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
             parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
-        return measurements.relative_excitation(self, parameters)
+        return measurements.relative_excitation.from_connection_weights(self, parameters)
 
     def fraction_excitation_per_connection(self, parameters):
         out = []
@@ -543,7 +541,7 @@ class BBPCircuit:
                 out.append(pd.DataFrame([], columns=[
                     terms.CONNECTION_WEIGHT,
                      terms.PRESYNAPTIC + terms.CELL_ID, 
-                     terms.POSTSYNAPTIC + terms.CELL_ID]))
+                     terms.POSTSYNAPTIC + terms.CELL_ID] + list(parameters.columns)))
                 continue
 
             df = pd.DataFrame({
@@ -621,11 +619,11 @@ class BBPCircuit:
           a Dataframe of the form of parameters with an additional column
           CONNECTION_PROBABILITY, one value between 0 and 1 for each row
         """
-        return measurements.connection_probability(self, parameters)
+        return measurements.connection_probability.from_pair_weights(self, parameters)
 
     def _get_connprob_and_ssize(self, row):
         num_pairs = self._num_pairs(row)
-        connections = self.synapses.connections(row)
+        connections = self.synapses(row)
         if num_pairs == 0:
             return np.nan, num_pairs
         return len(connections) / num_pairs, num_pairs
