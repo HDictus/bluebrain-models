@@ -29,10 +29,10 @@ def big_boxplot(x, y, hue):
         return a
     return sns.boxplot(x=x, y=y, hue=hue, ax=a, showfliers=False)
 
-siegle_orig = analyses.siegle_osi_2019
+siegle_orig = analyses.siegle_osi_tf4_2021
 siegle_osi_2019 = siegle_orig.with_fields(
     observations=siegle_orig.observations.etl.q({terms.REGION: ['VISp', 'LGd']}),#.drop(columns=[terms.STIM_ORIENTATION]),
-    plotter=big_boxplot)
+)
 siegle_osi_2019.__name__ = siegle_orig.__name__
 #ji_relative = analyses.ji_relative_2016.with_fields(plotter=big_boxplot)
 #ji_relative.__name__  = analyses.ji_relative_2016.__name__
@@ -96,8 +96,8 @@ campagnola_connprob = analyses.campagnola_connprob_2022.with_fields(
     #verdict=None,
 )
 campagnola_connprob.__name__ = analyses.campagnola_connprob_2022.__name__
-spont = analyses.siegle_spontaneous_2019.with_fields(observations=analyses.siegle_spontaneous_2019.observations.etl.q({terms.REGION: 'VISp'}))
-spont.__name__ = analyses.siegle_spontaneous_2019.__name__
+spont = analyses.siegle_spontaneous_2021.with_fields(observations=analyses.siegle_spontaneous_2021.observations.etl.q({terms.REGION: 'VISp'}))
+spont.__name__ = analyses.siegle_spontaneous_2021.__name__
 
 # TODO: big stupid problem
 lee_connprob_2016 = analyses.lee_connprob_2016.with_fields(observations=analyses.lee_connprob_2016.observations.assign(**{terms.COLUMN_RADIUS: 150}))
@@ -108,8 +108,8 @@ cossell_connprob_corr_2015 = analyses.cossell_connprob_corr_2015.with_fields(
 cossell_connprob_corr_2015.__name__ = analyses.cossell_connprob_corr_2015.__name__
 
 validations = [
-    #siegle_osi_2019,
-    #spont,
+    siegle_osi_2019,
+    spont,
     analyses.schneider_mizell_connprob_2024,        
     #analyses.schneider_mizell_synconn_2024,
     #analyses.ma_spontaneous_2010,

@@ -113,12 +113,12 @@ def test_launches_sim(tmp_path, monkeypatch):
     (tmp_path / 'lgn').mkdir()
     stimulus = {
         an.terms.VISUAL_STIMULUS: 'sinusoidal grating',
-        an.terms.STIM_ORIENTATION: 0,
-        an.terms.ANGLE_AZIMUTH: (-50, 50),
-        an.terms.ANGLE_ELEVATION: (-20, 20),
-        an.terms.SPATIAL_FREQUENCY: 0.5,
-        an.terms.TEMPORAL_FREQUENCY: 5.,
-        an.terms.CONTRAST: 1.
+        an.terms.VISUAL_STIMULUS + an.terms.STIM_ORIENTATION: 0,
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
+        an.terms.VISUAL_STIMULUS + an.terms.SPATIAL_FREQUENCY: 0.5,
+        an.terms.VISUAL_STIMULUS + an.terms.TEMPORAL_FREQUENCY: 5.,
+        an.terms.VISUAL_STIMULUS + an.terms.CONTRAST: 1.
     }
 
     sims.SIMULATION_SCRIPTS_DIR = tmp_path
@@ -164,12 +164,12 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
     (tmp_path / 'lgn').mkdir()
     stimulus = pd.DataFrame({
         an.terms.VISUAL_STIMULUS: 'sinusoidal grating',
-        an.terms.STIM_ORIENTATION: [0, 45],
-        an.terms.ANGLE_AZIMUTH: [(-50, 50)] * 2,
-        an.terms.ANGLE_ELEVATION: [(-20, 20)] * 2,
-        an.terms.SPATIAL_FREQUENCY: 0.5,
-        an.terms.TEMPORAL_FREQUENCY: 5.,
-        an.terms.CONTRAST: 1.,
+        an.terms.VISUAL_STIMULUS + an.terms.STIM_ORIENTATION: [0, 45],
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
+        an.terms.VISUAL_STIMULUS + an.terms.SPATIAL_FREQUENCY: 0.5,
+        an.terms.VISUAL_STIMULUS + an.terms.TEMPORAL_FREQUENCY: 5.,
+        an.terms.VISUAL_STIMULUS + an.terms.CONTRAST: 1.,
     })
 
     sims.SIMULATION_SCRIPTS_DIR = tmp_path
@@ -297,7 +297,7 @@ def test_read_soma_current(tmp_path):
             'param': 'a'
         })
     )
-
+  
 
 # TODO: Is automating simulations like this tricky because of the framework?
 #   or is it just tricky in general
@@ -308,18 +308,18 @@ def test_firing_rate_optimal_tf(tmp_path, monkeypatch):
     (tmp_path / 'lgn').mkdir()
     stimulus = {
         an.terms.VISUAL_STIMULUS: 'sinusoidal grating',
-        an.terms.STIM_ORIENTATION: 0,
-        an.terms.ANGLE_AZIMUTH: (-50, 50),
-        an.terms.ANGLE_ELEVATION: (-20, 20),
-        an.terms.SPATIAL_FREQUENCY: 0.5,
-        an.terms.CONTRAST: 1.
+        an.terms.VISUAL_STIMULUS + an.terms.STIM_ORIENTATION: 0,
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
+        an.terms.VISUAL_STIMULUS + an.terms.SPATIAL_FREQUENCY: 0.5,
+        an.terms.VISUAL_STIMULUS + an.terms.CONTRAST: 1.
     }
     params = pd.DataFrame({
         an.terms.LAYER: ['L2'],
         an.terms.STIMULUS: pd.DataFrame([
-            {**stimulus, an.terms.TEMPORAL_FREQUENCY: tf}
+            {**stimulus, an.terms.VISUAL_STIMULUS + an.terms.TEMPORAL_FREQUENCY: tf}
             for tf in [1, 2, 4, 8]]).pointer(),
-        an.terms.TEMPORAL_FREQUENCY: 'optimal'
+        an.terms.VISUAL_STIMULUS + an.terms.TEMPORAL_FREQUENCY: 'optimal'
     })
 
     prefs = {1: 0, 8: 1, 4: 2, 2: 3}
@@ -341,6 +341,7 @@ def test_firing_rate_optimal_tf(tmp_path, monkeypatch):
     #monkeypatch.setattr(sims.launch_simulation, 'run', mock_run)
     # TODO: there must be a more generic, generalizable way to define and query firing rate
     firing_rate = sims.firing_rate(params)
+
     pd.testing.assert_frame_equal(
         firing_rate[[an.terms.CELL_ID, an.terms.FIRING_RATE]].sort_values(an.terms.CELL_ID).reset_index(drop=True),
         pd.DataFrame({
@@ -358,8 +359,8 @@ def test_launches_gray(tmp_path, monkeypatch):
     (tmp_path / 'lgn').mkdir()
     stimulus = {
         an.terms.VISUAL_STIMULUS: 'gray',
-        an.terms.ANGLE_AZIMUTH: (-50, 50),
-        an.terms.ANGLE_ELEVATION: (-20, 20),
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
+        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
         an.terms.REGION: 'VISp',
     }
 

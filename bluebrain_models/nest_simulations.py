@@ -48,7 +48,8 @@ class NestSimulations:
         cellids = pd.DataFrame(cell_ids, columns=['pop', 'ids'])
         return create_subset(self.nest_dir, cellids, name)
 
-    def simulate(self, stimuli, subset=None, num_trials=1):
+    def simulate(self, stimuli: pd.DataFrame, subset=None, num_trials: int=1):
+        """Select and run simulations corresponding to stimuli."""
         simulations_df = []
         for i, stimulus in stimuli.iterrows():
             if subset is not None:
@@ -94,6 +95,7 @@ class NestSimulations:
 
         if (simpath / 'output_spikes.parquet').exists():
             return simpath
+
         simpath.mkdir(parents=True, exist_ok=True)
         script = self.SIMULATION_SCRIPTS_DIR / 'simulate.bash'
         launch(circuit_dir, script, simpath, lgn_simpath, stimulus, width, height)
@@ -179,12 +181,12 @@ class NestSimulations:
             added.append(allr.reset_index())
         nspikes = pd.concat(added)
 
-        if terms.TEMPORAL_FREQUENCY in parameters and parameters[terms.TEMPORAL_FREQUENCY].iloc[0] == 'optimal':
+        if terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY in parameters and parameters[terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY].iloc[0] == 'optimal':
             # TODO: would be more efficient to have a characterization that is saved for all cells,
             #   including preferred temporal frequency and orientation
-            assert len(parameters[terms.TEMPORAL_FREQUENCY].unique() == 0)
-            pref_tf = nspikes.set_index(terms.TEMPORAL_FREQUENCY).groupby(terms.CELL_ID)[terms.FIRING_RATE].idxmax()
-            nspikes = nspikes.set_index([terms.CELL_ID, terms.TEMPORAL_FREQUENCY]).loc[
+            assert len(parameters[terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY].unique() == 0)
+            pref_tf = nspikes.set_index(terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY).groupby(terms.CELL_ID)[terms.FIRING_RATE].idxmax()
+            nspikes = nspikes.set_index([terms.CELL_ID, terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY]).loc[
                 zip(pref_tf.index, pref_tf.values)
             ].reset_index()
         return nspikes.reset_index()
@@ -193,20 +195,20 @@ class NestSimulations:
         nspikes = self.firing_rate(parameters, num_trials=3)
         if self.shuffle:
             rng = np.random.default_rng(seed=0)
-            ori_by_sim = nspikes.groupby(['path'])[terms.STIM_ORIENTATION].max()
-            sf = nspikes.groupby(['path'])[terms.TEMPORAL_FREQUENCY].max()
+            ori_by_sim = nspikes.groupby(['path'])[terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION].max()
+            sf = nspikes.groupby(['path'])[terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY].max()
             for _, obs in ori_by_sim.groupby(sf):
                 # shuffle simulation orientations
                 #sims_per_ori = obs.value_counts()
                 ori_by_sim[obs.index] = rng.permutation(obs.values)
             #ori_by_sim[:] = rng.permutation(ori_by_sim.values)
-            nspikes[terms.STIM_ORIENTATION] = ori_by_sim.loc[nspikes['path']].values
+            nspikes[terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION] = ori_by_sim.loc[nspikes['path']].values
         nspikes[['pop', terms.CELL_ID]] = list(nspikes[terms.CELL_ID])
         max_rates = nspikes.groupby(['pop', terms.CELL_ID])[terms.FIRING_RATE].max()
         has_fired = max_rates.index[max_rates > 0]
         nspikes = nspikes.set_index(['pop', terms.CELL_ID]).loc[has_fired].reset_index()
         print("Calculating OSI")
-        ori = np.float32(nspikes[terms.STIM_ORIENTATION])
+        ori = np.float32(nspikes[terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION])
         nspikes['scaled'] = nspikes[terms.FIRING_RATE] * np.exp(                                                                                                                                       
             2 * 1j * np.deg2rad(ori))
         grped = nspikes.groupby(['pop', terms.CELL_ID])
@@ -227,9 +229,8 @@ class NestSimulations:
         return pd.concat(out).reset_index().drop(columns='pop')
 
 
-# TODO Among the tests of the model, includes checking that firing rates under voltage clamp are 0
 def make_grating_cmd(circuit_dir, script, simpath, lgn_simpath, width, height, stimulus):
-    drift_speed = (stimulus[terms.TEMPORAL_FREQUENCY] / stimulus[terms.SPATIAL_FREQUENCY]) / 1000
+    drift_speed = (stimulus[terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY] / stimulus[terms.VISUAL_STIMULUS + terms.SPATIAL_FREQUENCY]) / 1000
     cmd = [
         'bash', str(script), 
         str(circuit_dir), str(simpath), str(lgn_simpath),
@@ -242,11 +243,12 @@ def make_grating_cmd(circuit_dir, script, simpath, lgn_simpath, width, height, s
         '--vertical_resolution', str(height), # assume 1 pixel / degree
         '--visual_stimulus', 'drifting grating',
         '--drift_speed', str(float(drift_speed)),
-        '--spatial_frequency', str(float(stimulus[terms.SPATIAL_FREQUENCY])),
-        '--orientation', str(float(stimulus[terms.STIM_ORIENTATION])),
-        '--contrast', str(float(stimulus[terms.CONTRAST]))
+        '--spatial_frequency', str(float(stimulus[terms.VISUAL_STIMULUS + terms.SPATIAL_FREQUENCY])),
+        '--orientation', str(float(stimulus[terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION])),
+        '--contrast', str(float(stimulus[terms.VISUAL_STIMULUS + terms.CONTRAST]))
     ]
     return cmd
+
 
 def make_gray_cmd(circuit_dir, script, simpath, lgn_simpath, width, height, stimulus):
     cmd = [
@@ -328,8 +330,8 @@ def _recorded_region_is_silenced(stimulus):
 
 
 def extract_dimensions(stimulus):
-    azimuth = stimulus[terms.ANGLE_AZIMUTH]
-    elevation = stimulus[terms.ANGLE_ELEVATION]
+    azimuth = _tuplify_interval(stimulus[terms.VISUAL_STIMULUS + terms.ANGLE_AZIMUTH])
+    elevation = _tuplify_interval(stimulus[terms.VISUAL_STIMULUS + terms.ANGLE_ELEVATION])
     if np.mean(azimuth) != 0 or np.mean(elevation) != 0:
         raise NotImplementedError(
             "Simulations assume the stimulus is centered on the center of the visual field."
@@ -340,6 +342,10 @@ def extract_dimensions(stimulus):
     width = azimuth[1] - azimuth[0]
     height = elevation[1] - elevation[0]
     return width, height
+
+
+def _tuplify_interval(ival):
+    return (ival.left, ival.right)
 
 
 def _get_stimulus_type(stimulus):
@@ -355,10 +361,10 @@ def _get_stimulus_type(stimulus):
 def choose_sim_path(sim_dir, stimulus, width, height, trial_num):
     stimulus_type = _get_stimulus_type(stimulus)
     if stimulus_type == 'drifting grating':
-        subdir = (f'ori{float(stimulus[terms.STIM_ORIENTATION])}'
-                  f'_sf{float(stimulus[terms.SPATIAL_FREQUENCY])}'
-                  f'_tf{float(stimulus[terms.TEMPORAL_FREQUENCY])}'
-                  f'_cont{float(stimulus[terms.CONTRAST])}'
+        subdir = (f'ori{float(stimulus[terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION])}'
+                  f'_sf{float(stimulus[terms.VISUAL_STIMULUS + terms.SPATIAL_FREQUENCY])}'
+                  f'_tf{float(stimulus[terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY])}'
+                  f'_cont{float(stimulus[terms.VISUAL_STIMULUS + terms.CONTRAST])}'
                   f'_dims{width}x{height}')
     elif stimulus_type == 'gray':
         subdir = f'dims{width}x{height}'

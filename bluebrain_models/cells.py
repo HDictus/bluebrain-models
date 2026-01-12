@@ -159,6 +159,7 @@ class CellFilter:
             column_id = (param[terms.COLUMN_RADIUS], )
         else:
             column_id = (param[terms.REGION], param[terms.COLUMN_RADIUS])
+            
         #import pdb; pdb.set_trace()
         if 'column_num' in param:
             column_id += (param['column_num'], )
@@ -166,6 +167,10 @@ class CellFilter:
         if column_id in self._columns:
             return self._columns[column_id]
         displacement_from_center = self._displacement_from_center(param)
+        if displacement_from_center is None:
+            # no spatial information for this region (e.g. projection)
+            # ignore column parameter
+            return {}
         perpendicular_component_size = np.linalg.norm(displacement_from_center, axis=-1)
         in_column = perpendicular_component_size < param[terms.COLUMN_RADIUS]
         ids = displacement_from_center[in_column].index
@@ -191,6 +196,8 @@ class CellFilter:
         positions = concat_populations(
             self._circuit.nodes.get,
             neurons, properties=["x", "y", "z"])
+        if len(positions.columns) == 0:
+            return None
         if 'center_x' in param:
             center = pd.Series(
                 [param['center_x'],
