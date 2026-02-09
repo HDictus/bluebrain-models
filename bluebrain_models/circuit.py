@@ -879,20 +879,19 @@ class BBPCircuit:
         rates = self.simulations.firing_rate(parameters)
         out_rates = []
         for i, params in parameters.iterrows():
-            params[terms.COLUMN_RADIUS] = 300
             cells = [tuple(id_) for id_ in self.cells(params)]
             #if len(cells) > 0: 
                 #import pdb; pdb.set_trace()
-            rates_for_cells = rates.etl.q({
+            active_rates = rates.etl.q({
                 terms.CELL_ID: cells}
             )
             #out_rates.append(rates_for_cells.assign(**params))
-            missing = pd.DataFrame({
+            rates = pd.DataFrame({
                 terms.CELL_ID: cells,
                 terms.FIRING_RATE: 0
             }).assign(**params).set_index(terms.CELL_ID)
-            missing[terms.FIRING_RATE] = rates_for_cells.groupby(terms.CELL_ID)[terms.FIRING_RATE].mean()
-            out_rates.append(missing.fillna(0).reset_index())
+            rates[terms.FIRING_RATE] = active_rates.groupby(terms.CELL_ID)[terms.FIRING_RATE].mean()
+            out_rates.append(rates.fillna(0).reset_index())
         return pd.concat(out_rates)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):

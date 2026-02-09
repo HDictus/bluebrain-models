@@ -5,6 +5,8 @@ import subprocess
 import json
 from pathlib import Path
 from analysis_neuro import terms
+from analysis_neuro.exceptions import Assumption
+import warnings
 from tqdm import tqdm
 from bluebrain_models.subset import create_subset, choose_subset_dir
 
@@ -26,8 +28,10 @@ class NestSimulations:
         return
     
     def __call__(self, parameters, num_trials=1):
-        simulation_params =  parameters[terms.STIMULUS].df.assign(**parameters)
-        return self.simulate(simulation_params, num_trials=num_trials) # TODO: cannot necessarily do this
+        #simulation_params =  parameters[terms.STIMULUS].df.assign(**parameters)
+        if not isinstance(parameters, pd.DataFrame):
+            parameters = pd.DataFrame(parameters)
+        return self.simulate(parameters, num_trials=num_trials) # TODO: cannot necessarily do this
         # TODO: could there be a better way to specify this?
         # this function would be better titled: measure thalamocortical input current
         
@@ -42,7 +46,7 @@ class NestSimulations:
         #cells += model.cells({terms.REGION: 'LGd'})
 
         #model.create_subset(cells, "TC_column", exclude_edgepops=('VISp', 'VISp'))
-    
+
     def create_subset(self, cell_ids, name, exclude_edgepops=None):
         # TODO: I get the impression this should be its own object or module
         cellids = pd.DataFrame(cell_ids, columns=['pop', 'ids'])
@@ -141,19 +145,15 @@ class NestSimulations:
     # TODO: need to seriously rethink this
     def spike_times(self, parameters, num_trials=1):
         allspikes = []
-        for stim in parameters[terms.STIMULUS].unique():
+        stimcols = [col for col in parameters.columns if col.startswith(terms.VISUAL_STIMULUS)]
+        for stimulus, measurements in parameters.groupby(stimcols):
             allspikes.append(
                 self._spikes(
-                    self({terms.STIMULUS: stim}, num_trials=num_trials)
+                    self({col: [stim] for col, stim in zip(stimcols, stimulus)}, num_trials=num_trials)
                 ))
         allspikes = pd.concat(allspikes)
         allspikes = allspikes[allspikes['timestamps'] > GRAY_SCREEN_TIME]
         return allspikes
-        #out = []
-        #for i, row in parameters.iterrows():
-        #    cells = self.circuit_model.cells(row)
-        #    out.append(allspikes.etl.q({terms.CELL_ID: cells}).assign(**row))
-        #return pd.concat(out)
 
     def firing_rate(self, parameters, num_trials=1):
         rates = []
@@ -330,23 +330,12 @@ def _recorded_region_is_silenced(stimulus):
 
 
 def extract_dimensions(stimulus):
-    azimuth = _tuplify_interval(stimulus[terms.VISUAL_STIMULUS + terms.ANGLE_AZIMUTH])
-    elevation = _tuplify_interval(stimulus[terms.VISUAL_STIMULUS + terms.ANGLE_ELEVATION])
-    if np.mean(azimuth) != 0 or np.mean(elevation) != 0:
-        raise NotImplementedError(
-            "Simulations assume the stimulus is centered on the center of the visual field."
-            " This is not the case in this experiment. \n"
-            f'{elevation}, {azimuth}'
-        )
-
-    width = azimuth[1] - azimuth[0]
-    height = elevation[1] - elevation[0]
-    return width, height
-
-
-def _tuplify_interval(ival):
-    return (ival.left, ival.right)
-
+    """To save on simulations, We run all our experiments in the full visual field, independent of the experiment we compare to"""
+    warnings.warn(Assumption(
+        "Assuming presented stimulus video spans 240x120 degrees in the visual field."
+        " This is to avoid unnecessary extra simulations."
+    ))
+    return 240, 120
 
 def _get_stimulus_type(stimulus):
     return stimulus[terms.VISUAL_STIMULUS].replace(

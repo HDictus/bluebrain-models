@@ -108,11 +108,11 @@ cossell_connprob_corr_2015 = analyses.cossell_connprob_corr_2015.with_fields(
 cossell_connprob_corr_2015.__name__ = analyses.cossell_connprob_corr_2015.__name__
 
 validations = [
-    siegle_osi_2019,
+    #siegle_osi_2019,
     spont,
     analyses.schneider_mizell_connprob_2024,        
     #analyses.schneider_mizell_synconn_2024,
-    #analyses.ma_spontaneous_2010,
+    analyses.ma_spontaneous_2010,
     #analyses.schuz_density_1989,
     analyses.jiang_connprob_2015,
     #analyses.jiang_intersomatic_2015,
