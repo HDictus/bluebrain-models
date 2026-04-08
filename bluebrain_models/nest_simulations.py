@@ -21,10 +21,11 @@ class NestSimulations:
     
     SIMULATION_SCRIPTS_DIR = Path("/home/dictus/simulations")
     
-    def __init__(self, nest_dir, circuit_model=None, shuffle=False):
+    def __init__(self, nest_dir, circuit_model=None, shuffle=False, sim_center='SM-center-300um'):
         self.nest_dir = nest_dir
         self.circuit_model = circuit_model
         self.shuffle = shuffle
+        self.sim_center = sim_center
         return
     
     def __call__(self, parameters, num_trials=1):
@@ -166,7 +167,8 @@ class NestSimulations:
         nspikes = nspikes.reset_index()
         nspikes[sims.columns] = sims.loc[nspikes['path']].values
         # ensure 0 rates present for neurons
-        nodes = nspikes['gid'].unique()
+        #nodes = nspikes['gid'].unique()
+        nodes = [tuple(nid) for nid in self.circuit_model._circuit.nodes.ids(self.sim_center)]
         added = []
         # TODO: tuple parameter values really are a nightmare
         for path, df in nspikes.groupby('path'):
@@ -336,6 +338,7 @@ def extract_dimensions(stimulus):
         " This is to avoid unnecessary extra simulations."
     ))
     return 240, 120
+
 
 def _get_stimulus_type(stimulus):
     return stimulus[terms.VISUAL_STIMULUS].replace(

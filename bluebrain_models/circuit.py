@@ -876,22 +876,15 @@ class BBPCircuit:
     # TODO: elegantly combine OSI and firing rate functions
     # TODO: doesn't play nice with column sims
     def firing_rate(self, parameters):
-        rates = self.simulations.firing_rate(parameters)
+        all_rates = self.simulations.firing_rate(parameters, num_trials=1)
         out_rates = []
         for i, params in parameters.iterrows():
             cells = [tuple(id_) for id_ in self.cells(params)]
-            #if len(cells) > 0: 
                 #import pdb; pdb.set_trace()
-            active_rates = rates.etl.q({
+            rates = all_rates.etl.q({
                 terms.CELL_ID: cells}
-            )
-            #out_rates.append(rates_for_cells.assign(**params))
-            rates = pd.DataFrame({
-                terms.CELL_ID: cells,
-                terms.FIRING_RATE: 0
-            }).assign(**params).set_index(terms.CELL_ID)
-            rates[terms.FIRING_RATE] = active_rates.groupby(terms.CELL_ID)[terms.FIRING_RATE].mean()
-            out_rates.append(rates.fillna(0).reset_index())
+            )[[terms.CELL_ID, terms.FIRING_RATE]]
+            out_rates.append(rates.assign(**params))
         return pd.concat(out_rates)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):
