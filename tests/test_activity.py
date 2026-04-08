@@ -40,14 +40,16 @@ def test_spont_firing_rate(tmp_path):
             'population': 'VISp_neurons',
             'node_ids': [0, 0, 0, 0,
                          2, 2, 2, 2,
-                         3, 3, 3, 3],
+                         3, 3, 3, 3,
+                         4,],
             'timestamps': [10, 20, 1000, 2000,
                            1000, 1230, 1300, 2000,
-                           10, 20, 30, 501]
+                           10, 20, 30, 501,
+                           1000]
         })
     )
 
-
+    # should exclude node 4 because it is out of center
     cmodel = BBPCircuit(tmp_path / 'circuit_config.json', simulator='NEST')
     fr = cmodel.firing_rate(pd.DataFrame({
         terms.VISUAL_STIMULUS: 'gray',

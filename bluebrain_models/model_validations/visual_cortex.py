@@ -96,7 +96,10 @@ campagnola_connprob = analyses.campagnola_connprob_2022.with_fields(
     #verdict=None,
 )
 campagnola_connprob.__name__ = analyses.campagnola_connprob_2022.__name__
-spont = analyses.siegle_spontaneous_2021.with_fields(observations=analyses.siegle_spontaneous_2021.observations.etl.q({terms.REGION: 'VISp'}))
+spont = analyses.siegle_spontaneous_2021.with_fields(
+    observations=analyses.siegle_spontaneous_2021.observations.etl.q({terms.REGION: 'VISp'}),
+    plotter=analyses.ma_spontaneous_2010.plotter
+)
 spont.__name__ = analyses.siegle_spontaneous_2021.__name__
 
 # TODO: big stupid problem

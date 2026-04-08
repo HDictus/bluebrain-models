@@ -179,6 +179,7 @@ class NestSimulations:
                 **{col: [value] * len(nodes) for col, value in df[sims.columns].iloc[0].items()}
             }).set_index(terms.CELL_ID)
             bygid = df.set_index(terms.CELL_ID)[terms.FIRING_RATE]
+            bygid = bygid.loc[bygid.index.intersection(allr.index)]
             allr.loc[bygid.index, terms.FIRING_RATE] = bygid.values
             added.append(allr.reset_index())
         nspikes = pd.concat(added)
