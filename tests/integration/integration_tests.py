@@ -34,7 +34,9 @@ def compare_results(validation, model):
             f"move the new result to \n{prevpath.resolve()}/prev_result\n"
         )
         raise AssertionError(str(ae) + string) from ae
-
+    except TypeError as te:
+        save_result(new, prevpath / "new_result")
+        raise te
 
 model_scopes = [
     (model, validation)

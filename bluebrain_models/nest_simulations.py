@@ -29,25 +29,13 @@ class NestSimulations:
         return
     
     def __call__(self, parameters, num_trials=1):
-        #simulation_params =  parameters[terms.STIMULUS].df.assign(**parameters)
+        if isinstance(parameters, pd.Series):
+            parameters = pd.DataFrame([parameters])
         if not isinstance(parameters, pd.DataFrame):
             parameters = pd.DataFrame(parameters)
-        return self.simulate(parameters, num_trials=num_trials) # TODO: cannot necessarily do this
-        # TODO: could there be a better way to specify this?
-        # this function would be better titled: measure thalamocortical input current
-        
-        #silenced_params = [col for col in parameters if col.startswith(terms.SILENCED)]
-        #if len(silenced_params) != 1 or (parameters[terms.SILENCED + terms.REGION] != 'VISp').any():
-        #    raise NotImplementedError(
-        #        "When measuring voltage clamp at the moment we use all cells, which only makes sense if the cells in question are silenced."
-        #        "This would not be appropriate for this experiment, so you will need to update the implementation."
-        #    )
-        # TODO: specifics that will not generalize. How do?
-        #cells = model.cells({terms.COLUMN_RADIUS: 75, terms.REGION: 'VISp'})
-        #cells += model.cells({terms.REGION: 'LGd'})
+        return self.simulate(parameters, num_trials=num_trials)
 
-        #model.create_subset(cells, "TC_column", exclude_edgepops=('VISp', 'VISp'))
-
+    # TODO: remove dead code
     def create_subset(self, cell_ids, name, exclude_edgepops=None):
         # TODO: I get the impression this should be its own object or module
         cellids = pd.DataFrame(cell_ids, columns=['pop', 'ids'])
@@ -143,56 +131,36 @@ class NestSimulations:
             allspikes.append(out)
         return pd.concat(allspikes)
 
-    # TODO: need to seriously rethink this
-    def spike_times(self, parameters, num_trials=1):
-        allspikes = []
-        stimcols = [col for col in parameters.columns if col.startswith(terms.VISUAL_STIMULUS)]
-        for stimulus, measurements in parameters.groupby(stimcols):
-            allspikes.append(
-                self._spikes(
-                    self({col: [stim] for col, stim in zip(stimcols, stimulus)}, num_trials=num_trials)
-                ))
-        allspikes = pd.concat(allspikes)
-        allspikes = allspikes[allspikes['timestamps'] > GRAY_SCREEN_TIME]
-        return allspikes
-
-    def firing_rate(self, parameters, num_trials=1):
+    def firing_rate(self, parameters, num_trials=None):
         rates = []
-        spike_times = self.spike_times(parameters, num_trials=num_trials)
-        # TODO: this makes some assumptions about the output of spike_times
-        sims = spike_times.groupby('path')[[c for c in spike_times if c not in ['path', terms.CELL_ID, 'timestamps']]].apply(lambda df: df.iloc[0])
-        nspikes = spike_times.groupby(['path', terms.CELL_ID])['timestamps'].count()
-        nspikes.name = terms.FIRING_RATE
-        nspikes /= (STIM_TIME / 1000)
-        nspikes = nspikes.reset_index()
-        nspikes[sims.columns] = sims.loc[nspikes['path']].values
-        # ensure 0 rates present for neurons
-        #nodes = nspikes['gid'].unique()
         nodes = [tuple(nid) for nid in self.circuit_model._circuit.nodes.ids(self.sim_center)]
-        added = []
-        # TODO: tuple parameter values really are a nightmare
-        for path, df in nspikes.groupby('path'):
-            allr = pd.DataFrame({
-                terms.FIRING_RATE: 0.,
-                terms.CELL_ID: nodes,
-                'path': path,
-                **{col: [value] * len(nodes) for col, value in df[sims.columns].iloc[0].items()}
-            }).set_index(terms.CELL_ID)
-            bygid = df.set_index(terms.CELL_ID)[terms.FIRING_RATE]
-            bygid = bygid.loc[bygid.index.intersection(allr.index)]
-            allr.loc[bygid.index, terms.FIRING_RATE] = bygid.values
-            added.append(allr.reset_index())
-        nspikes = pd.concat(added)
+        if num_trials is None:
+            if (parameters[terms.VISUAL_STIMULUS] == 'gray'):
+                num_trials = 4
+            else:
+                num_trials = 10
 
-        if terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY in parameters and parameters[terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY].iloc[0] == 'optimal':
-            # TODO: would be more efficient to have a characterization that is saved for all cells,
-            #   including preferred temporal frequency and orientation
-            assert len(parameters[terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY].unique() == 0)
-            pref_tf = nspikes.set_index(terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY).groupby(terms.CELL_ID)[terms.FIRING_RATE].idxmax()
-            nspikes = nspikes.set_index([terms.CELL_ID, terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY]).loc[
-                zip(pref_tf.index, pref_tf.values)
-            ].reset_index()
-        return nspikes.reset_index()
+        sims = self(parameters, num_trials=num_trials)
+        for i, sim in sims.iterrows():
+            rates.append(self._rates_for_sim(sim, nodes))
+        return pd.concat(rates, ignore_index=True)
+
+    def _rates_for_sim(self, sim, nodes):
+        spikes = _read_parquet(sim['path'] / 'output_spikes.parquet')
+        out = pd.DataFrame(sim, index=range(len(spikes)))
+        out[terms.CELL_ID] = [(pop, gid) for pop, gid in spikes[['population', 'node_ids']].values]
+        out['timestamps'] = spikes['timestamps'].values
+        out = out.etl.q({terms.CELL_ID: nodes})
+        out = out[out['timestamps'] > GRAY_SCREEN_TIME]
+        out = out[out['timestamps'] < 2500]
+        allr = pd.DataFrame({
+            terms.FIRING_RATE: 0.,
+            terms.CELL_ID: nodes,
+            **sim,
+        }).set_index(terms.CELL_ID)
+        bygid = out.groupby(terms.CELL_ID)['timestamps'].count() / (STIM_TIME / 1000)
+        allr.loc[bygid.index, terms.FIRING_RATE] = bygid.values
+        return allr.reset_index()
 
     def orientation_selectivity(self, parameters):
         nspikes = self.firing_rate(parameters, num_trials=3)

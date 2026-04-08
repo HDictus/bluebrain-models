@@ -876,9 +876,9 @@ class BBPCircuit:
     # TODO: elegantly combine OSI and firing rate functions
     # TODO: doesn't play nice with column sims
     def firing_rate(self, parameters):
-        all_rates = self.simulations.firing_rate(parameters, num_trials=1)
         out_rates = []
         for i, params in parameters.iterrows():
+            all_rates = self.simulations.firing_rate(params)
             cells = [tuple(id_) for id_ in self.cells(params)]
                 #import pdb; pdb.set_trace()
             rates = all_rates.etl.q({

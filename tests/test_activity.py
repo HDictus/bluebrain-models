@@ -32,6 +32,7 @@ def write_sim(directory, spikes):
     spikes.to_parquet(directory / 'output_spikes.parquet')
 
 
+
 def test_spont_firing_rate(tmp_path):
     mockNestVISp(tmp_path)
     write_sim(
@@ -48,8 +49,32 @@ def test_spont_firing_rate(tmp_path):
                            1000]
         })
     )
+    write_sim(
+        tmp_path / 'simulations' / 'gray/dims240x120/trial1',
+        pd.DataFrame({
+            'population': 'VISp_neurons',
+            'node_ids': [],
+            'timestamps': []
+        })
+    )
+    write_sim(
+        tmp_path / 'simulations' / 'gray/dims240x120/trial2',
+        pd.DataFrame({
+            'population': 'VISp_neurons',
+            'node_ids': [0, 0, 0, 0, 0],
+            'timestamps': [10, 20, 1000, 1500, 2000]
+        })
+    )
+    write_sim(
+        tmp_path / 'simulations' / 'gray/dims240x120/trial3',
+        pd.DataFrame({
+            'population': 'VISp_neurons',
+            'node_ids': [1, 1],
+            'timestamps': [1000, 1100]
+        })
+    )
 
-    # should exclude node 4 because it is out of center
+
     cmodel = BBPCircuit(tmp_path / 'circuit_config.json', simulator='NEST')
     fr = cmodel.firing_rate(pd.DataFrame({
         terms.VISUAL_STIMULUS: 'gray',
@@ -57,12 +82,14 @@ def test_spont_firing_rate(tmp_path):
         terms.VISUAL_STIMULUS +  terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)],
         terms.REGION: 'VISp'
     }))
+    # should exclude node 4 because it is out of center
+    # should include 4 trials
     expected = pd.DataFrame({
-            terms.CELL_ID: [('VISp_neurons', i) for i in range(4)],
-            terms.FIRING_RATE: [2 / 2.5, 0, 4/2.5, 1/2.5],
+            terms.CELL_ID: [('VISp_neurons', i) for i in range(4)] * 4,
+            terms.FIRING_RATE: [2 / 2.5, 0, 4/2.5, 1/2.5] + [0, 0, 0, 0] + [3/2.5, 0, 0, 0] + [0, 2/2.5, 0, 0],
             terms.VISUAL_STIMULUS: 'gray',
-            terms.VISUAL_STIMULUS +  terms.ANGLE_AZIMUTH: [pd.Interval(-120, 120)] * 4,
-            terms.VISUAL_STIMULUS +  terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)] * 4,
+            terms.VISUAL_STIMULUS +  terms.ANGLE_AZIMUTH: [pd.Interval(-120, 120)] * 16,
+            terms.VISUAL_STIMULUS +  terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)] * 16,
             terms.REGION: 'VISp',
         })
     import pdb; pdb.set_trace()
