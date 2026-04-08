@@ -92,5 +92,54 @@ def test_spont_firing_rate(tmp_path):
             terms.VISUAL_STIMULUS +  terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)] * 16,
             terms.REGION: 'VISp',
         })
-    import pdb; pdb.set_trace()
+    pd.testing.assert_frame_equal(fr, expected)
+
+
+def test_firing_rate_multiple_stimuli(tmp_path):
+    mockNestVISp(tmp_path)
+    for trialnum in range(10):
+        for ori in [0.0, 45.0]:
+            write_sim(
+                tmp_path / 'simulations' / f'drifting_grating/ori{ori}_sf0.5_tf5.0_cont1.0_dims240x120/trial{trialnum}',
+                pd.DataFrame({
+                    'population': 'VISp_neurons',
+                    'node_ids': [
+                        0, 0, 0, 0,
+                        2, 2, 2, 2,
+                        3, 3, 3, 3,
+                        4
+                    ],
+                    'timestamps': [
+                        10, 20, 1000, 2000,
+                        1000, 1230, 1300, 2000,
+                        10, 20, 30, 501,
+                        1000
+                    ]
+                })
+            )
+    cmodel = BBPCircuit(tmp_path / 'circuit_config.json', simulator='NEST')
+    params = pd.DataFrame({
+        terms.VISUAL_STIMULUS: 'sinusoidal grating',
+        terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION: [0, 45],
+        terms.VISUAL_STIMULUS + terms.ANGLE_AZIMUTH: [pd.Interval(-120, 120)] * 2,
+        terms.VISUAL_STIMULUS + terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)] * 2,
+        terms.VISUAL_STIMULUS + terms.SPATIAL_FREQUENCY: 0.5,
+        terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY: 5.,
+        terms.VISUAL_STIMULUS + terms.CONTRAST: 1.,
+        terms.REGION: 'VISp'
+    })
+    expected = pd.DataFrame({
+        terms.CELL_ID: [('VISp_neurons', i) for i in range(4)] * 20,
+        terms.FIRING_RATE: [2 / 2.5, 0, 4/2.5, 1/2.5] * 20,
+        terms.VISUAL_STIMULUS: 'sinusoidal grating',
+        terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION: [0] * 40 + [45] * 40,
+        terms.VISUAL_STIMULUS + terms.ANGLE_AZIMUTH: [pd.Interval(-120, 120)] * 80,
+        terms.VISUAL_STIMULUS + terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)] * 80,
+        terms.VISUAL_STIMULUS + terms.SPATIAL_FREQUENCY: 0.5,
+        terms.VISUAL_STIMULUS + terms.TEMPORAL_FREQUENCY: 5.,
+        terms.VISUAL_STIMULUS + terms.CONTRAST: 1.,
+        terms.REGION: 'VISp'
+    })
+    fr = cmodel.firing_rate(params)
+
     pd.testing.assert_frame_equal(fr, expected)

@@ -885,7 +885,7 @@ class BBPCircuit:
                 terms.CELL_ID: cells}
             )[[terms.CELL_ID, terms.FIRING_RATE]]
             out_rates.append(rates.assign(**params))
-        return pd.concat(out_rates)
+        return pd.concat(out_rates, ignore_index=True)
 
     def orientation_selectivity(self, parameters: pd.DataFrame):
         """Measure the orientation selectivity index of cells wrt. a stimulus.

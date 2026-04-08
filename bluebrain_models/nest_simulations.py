@@ -26,6 +26,7 @@ class NestSimulations:
         self.circuit_model = circuit_model
         self.shuffle = shuffle
         self.sim_center = sim_center
+        self._clear_cache = False
         return
     
     def __call__(self, parameters, num_trials=1):
