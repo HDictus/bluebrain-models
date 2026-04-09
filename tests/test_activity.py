@@ -93,6 +93,25 @@ def test_spont_firing_rate(tmp_path):
             terms.REGION: 'VISp',
         })
     pd.testing.assert_frame_equal(fr, expected)
+    # test that other cell types are respected
+    layerwise_fr = cmodel.firing_rate(pd.DataFrame({
+        terms.VISUAL_STIMULUS: 'gray',
+        terms.VISUAL_STIMULUS +  terms.ANGLE_AZIMUTH: [pd.Interval(-120, 120)] * 2,
+        terms.VISUAL_STIMULUS +  terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)] * 2,
+        terms.REGION: 'VISp',
+        terms.LAYER: ['L2', 'L4']
+    }))
+
+    layerwise_expected = pd.DataFrame({
+        terms.CELL_ID: cmodel._to_universal([('VISp_neurons', i) for i in [0] * 4 + [2, 3]*4]),
+        terms.FIRING_RATE: [2 / 2.5, 0, 3/2.5, 0] +  [4/2.5, 1/2.5, 0, 0, 0, 0, 0, 0],
+        terms.VISUAL_STIMULUS: 'gray',
+        terms.VISUAL_STIMULUS +  terms.ANGLE_AZIMUTH: [pd.Interval(-120, 120)] * 12,
+        terms.VISUAL_STIMULUS +  terms.ANGLE_ELEVATION: [pd.Interval(-60, 60)] * 12,
+        terms.REGION: 'VISp',
+        terms.LAYER: ['L2'] * 4  + ['L4'] * 8,
+    })
+    pd.testing.assert_frame_equal(layerwise_fr, layerwise_expected)
 
 
 def test_firing_rate_multiple_stimuli(tmp_path):
