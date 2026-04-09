@@ -477,31 +477,9 @@ class BBPCircuit:
         return measurements.relative_excitation.from_connection_weights(self, parameters)
 
     def fraction_excitation_per_connection(self, parameters):
-        out = []
-        assert (parameters[terms.PRESYNAPTIC + terms.REGION] == 'LGd').all(),\
-            "Sorry, I broke it to make it faster for my usecase. Don't let me forget to fix it!"
-        syns = self.synapses(
-            {
-                terms.PRESYNAPTIC + terms.REGION: 'LGd',
-                terms.POSTSYNAPTIC + terms.REGION: 'VISp'
-            }, 
-            properties=['@source_node', '@target_node', 'conductance']
-        ).reset_index()
-        for _, row in tqdm(parameters.iterrows()):
-            __, post_params = pre_post_params(row)
-            post_cells = self.cells({terms.COLUMN_RADIUS: 100, **post_params})
-            conns = syns[np.isin(syns['@target_node'], [p[1] for p in post_cells])]\
-                .groupby(['@source_node', '@target_node'])['conductance'].sum()
-            # TODO: some duplication with total_excitation
-            #   any easy way to resolve that? for instance, caching _connection_strengths results?
-            fraction = conns / conns.reset_index().groupby('@target_node')['conductance'].sum()
-            out.append(
-                pd.DataFrame(
-                    {**row,
-                     terms.FRACTION_EXCITATION_PER_CONNECTION: fraction.values}
-                )
-            )
-        return pd.concat(out)
+        if terms.POSTSYNAPTIC + terms.COLUMN_RADIUS not in parameters.loc[0] and not self._issmall:
+            parameters[terms.POSTSYNAPTIC + terms.COLUMN_RADIUS] = 100
+        return measurements.fraction_excitation.from_connection_weights(self, parameters)
 
     @property
     def _allsyns(self):

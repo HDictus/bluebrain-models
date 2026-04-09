@@ -1,9 +1,0 @@
-{
-    "Introduction": "\n    We evaluate the similarity of the total neuron density in the primary\n    visual cortex of the model to in-vivo values by comparing to the\n    mean density observed in @schuz_density_1989.\n    Because Schuz does not report the individual densities for the three\n    mice used, we cannot perform a statistical test.\n    So instead we use a mean squared error to quantify the mismatch.\n    We cannot render a verdict on the result, only assign a score.\n    ",
-    "measurements": "measurements.csv",
-    "stats": {
-        "cell density ($cells/mm^3$) is similar for dataset Schuz 1989 and VISp2024-NEST": "cell density cellsmm3 is similar for dataset Schuz 1989 and VISp2024NEST.csv"
-    },
-    "verdict": "No verdict rendered",
-    "figures": "figures.png"
-}
