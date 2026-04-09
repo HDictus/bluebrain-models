@@ -85,7 +85,7 @@ def test_spont_firing_rate(tmp_path):
     # should exclude node 4 because it is out of center
     # should include 4 trials
     expected = pd.DataFrame({
-            terms.CELL_ID: [('VISp_neurons', i) for i in range(4)] * 4,
+            terms.CELL_ID: cmodel._to_universal([('VISp_neurons', i) for i in range(4)] * 4),
             terms.FIRING_RATE: [2 / 2.5, 0, 4/2.5, 1/2.5] + [0, 0, 0, 0] + [3/2.5, 0, 0, 0] + [0, 2/2.5, 0, 0],
             terms.VISUAL_STIMULUS: 'gray',
             terms.VISUAL_STIMULUS +  terms.ANGLE_AZIMUTH: [pd.Interval(-120, 120)] * 16,
@@ -129,7 +129,7 @@ def test_firing_rate_multiple_stimuli(tmp_path):
         terms.REGION: 'VISp'
     })
     expected = pd.DataFrame({
-        terms.CELL_ID: [('VISp_neurons', i) for i in range(4)] * 20,
+        terms.CELL_ID: cmodel._to_universal([('VISp_neurons', i) for i in range(4)] * 20),
         terms.FIRING_RATE: [2 / 2.5, 0, 4/2.5, 1/2.5] * 20,
         terms.VISUAL_STIMULUS: 'sinusoidal grating',
         terms.VISUAL_STIMULUS + terms.STIM_ORIENTATION: [0] * 40 + [45] * 40,

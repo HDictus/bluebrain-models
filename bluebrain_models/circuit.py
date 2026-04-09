@@ -580,6 +580,9 @@ class BBPCircuit:
             ]
         return list(map(apply_offset, ids))
 
+    def _universalize_node_ids(self, populations, node_ids):
+        return self._pop_offsets[populations].values + node_ids.values
+
     def _universalize_synapse_nids(self, syns):
         if len(syns) == 0:
             return syns
@@ -879,10 +882,9 @@ class BBPCircuit:
         out_rates = []
         for i, params in parameters.iterrows():
             all_rates = self.simulations.firing_rate(params)
-            cells = [tuple(id_) for id_ in self.cells(params)]
+            cells = self._to_universal(list(self.cells(params)))
                 #import pdb; pdb.set_trace()
-            rates = all_rates.etl.q({
-                terms.CELL_ID: cells}
+            rates = all_rates.etl.q({terms.CELL_ID: cells}
             )[[terms.CELL_ID, terms.FIRING_RATE]]
             out_rates.append(rates.assign(**params))
         return pd.concat(out_rates, ignore_index=True)

@@ -125,16 +125,27 @@ class NestSimulations:
     def _spikes(self, simulations):
         allspikes = []
         for i, row in tqdm(simulations.iterrows(), total=len(simulations)):
-            spikes = _read_parquet(row['path'] / 'output_spikes.parquet')
-            out = pd.DataFrame({k: [v] * len(spikes) for k, v in row.items()})
-            out[terms.CELL_ID] = [(pop, gid) for pop, gid in spikes[['population', 'node_ids']].values]
-            out['timestamps'] = spikes['timestamps'].values
+            allspikes.append(self._read_spike_file(row))
             allspikes.append(out)
         return pd.concat(allspikes)
 
+    def _read_spike_file(self, row):
+        spikes = _read_parquet(row['path'] / 'output_spikes.parquet')
+        out = pd.DataFrame({k: [v] * len(spikes) for k, v in row.items()})
+        out[terms.CELL_ID] = self.circuit_model._universalize_node_ids(
+            spikes['population'], spikes['node_ids']
+        )
+        out['timestamps'] = spikes['timestamps'].values
+        return out
+
     def firing_rate(self, parameters, num_trials=None):
         rates = []
-        nodes = [tuple(nid) for nid in self.circuit_model._circuit.nodes.ids(self.sim_center)]
+        nodes = self.circuit_model._to_universal(
+            [
+                tuple(nid) for nid in 
+                self.circuit_model._circuit.nodes.ids(self.sim_center)
+            ]
+        )
         if num_trials is None:
             if (parameters[terms.VISUAL_STIMULUS] == 'gray'):
                 num_trials = 4
@@ -149,26 +160,18 @@ class NestSimulations:
     def _rates_for_sim(self, sim, nodes):
         ratesfile = sim['path'] / '_rates.parquet'
         if ratesfile.exists() and not self._clear_cache:
-            allr =  _read_parquet(ratesfile)
-            allr[terms.CELL_ID] = [(pop, nid) for pop, nid in allr[['pop', 'nid']].values]
-            return allr.drop(columns=['pop', 'nid']).assign(**sim)
-        spikes = _read_parquet(sim['path'] / 'output_spikes.parquet')
-        out = pd.DataFrame(sim, index=range(len(spikes)))
-        out[terms.CELL_ID] = [(pop, gid) for pop, gid in spikes[['population', 'node_ids']].values]
-        out['timestamps'] = spikes['timestamps'].values
-        out = out.etl.q({terms.CELL_ID: nodes})
+            return  _read_parquet(ratesfile).assign(**sim)
+        out = self._read_spike_file(sim)
         out = out[out['timestamps'] > GRAY_SCREEN_TIME]
         out = out[out['timestamps'] < 2500]
+        out = out.etl.q({terms.CELL_ID: nodes})
         allr = pd.DataFrame({
             terms.FIRING_RATE: 0.,
             terms.CELL_ID: nodes,
         }).set_index(terms.CELL_ID)
         bygid = out.groupby(terms.CELL_ID)['timestamps'].count() / (STIM_TIME / 1000)
         allr.loc[bygid.index, terms.FIRING_RATE] = bygid.values
-        to_save = allr.reset_index(drop=True).copy()
-        to_save['pop'] = [pop for pop, _ in allr.index]
-        to_save['nid'] = [nid for _, nid in allr.index]
-        to_save.to_parquet(ratesfile)
+        allr.reset_index().to_parquet(ratesfile)
         return allr.reset_index().assign(**sim)
 
     def orientation_selectivity(self, parameters):
