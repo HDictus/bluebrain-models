@@ -1,5 +1,6 @@
 """Validation and model lists of visual cortex."""
 import pandas as pd
+import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
 from analysis_neuro import analyses, terms
@@ -30,10 +31,14 @@ def big_boxplot(x, y, hue):
     return sns.boxplot(x=x, y=y, hue=hue, ax=a, showfliers=False)
 
 siegle_orig = analyses.siegle_osi_tf4_2021
-siegle_osi_2019 = siegle_orig.with_fields(
-    observations=siegle_orig.observations.etl.q({terms.REGION: ['VISp', 'LGd']}),#.drop(columns=[terms.STIM_ORIENTATION]),
+obs = siegle_orig.observations.etl.q({terms.REGION: ['VISp', 'LGd']})
+# exclude lgd fs
+
+siegle_osi_2021 = siegle_orig.with_fields(
+    observations=obs#.drop(columns=[terms.STIM_ORIENTATION]),
 )
-siegle_osi_2019.__name__ = siegle_orig.__name__
+
+siegle_osi_2021.__name__ = siegle_orig.__name__
 #ji_relative = analyses.ji_relative_2016.with_fields(plotter=big_boxplot)
 #ji_relative.__name__  = analyses.ji_relative_2016.__name__
 modified = analyses.campagnola_connprob_2022.observations.etl.q(
@@ -111,7 +116,7 @@ cossell_connprob_corr_2015 = analyses.cossell_connprob_corr_2015.with_fields(
 cossell_connprob_corr_2015.__name__ = analyses.cossell_connprob_corr_2015.__name__
 
 validations = [
-    #siegle_osi_2019,
+    siegle_osi_2021,
     spont,
     analyses.schneider_mizell_connprob_2024,        
     #analyses.schneider_mizell_synconn_2024,
@@ -125,8 +130,6 @@ validations = [
     analyses.ji_relative_2016,
     #analyses.cossell_correlation_psp_2015,
     #analyses.cossell_response_correlation_2015,
-    #analyses.lee_connprob_2016,
-    #analyses.cossell_connprob_corr_2015,
     lee_connprob_2016,
     cossell_connprob_corr_2015,
     #campagnola_connprob,

@@ -147,6 +147,11 @@ class NestSimulations:
         return pd.concat(rates, ignore_index=True)
 
     def _rates_for_sim(self, sim, nodes):
+        ratesfile = sim['path'] / '_rates.parquet'
+        if ratesfile.exists() and not self._clear_cache:
+            allr =  _read_parquet(ratesfile)
+            allr[terms.CELL_ID] = [(pop, nid) for pop, nid in allr[['pop', 'nid']].values]
+            return allr.drop(columns=['pop', 'nid']).assign(**sim)
         spikes = _read_parquet(sim['path'] / 'output_spikes.parquet')
         out = pd.DataFrame(sim, index=range(len(spikes)))
         out[terms.CELL_ID] = [(pop, gid) for pop, gid in spikes[['population', 'node_ids']].values]
@@ -157,11 +162,14 @@ class NestSimulations:
         allr = pd.DataFrame({
             terms.FIRING_RATE: 0.,
             terms.CELL_ID: nodes,
-            **sim,
         }).set_index(terms.CELL_ID)
         bygid = out.groupby(terms.CELL_ID)['timestamps'].count() / (STIM_TIME / 1000)
         allr.loc[bygid.index, terms.FIRING_RATE] = bygid.values
-        return allr.reset_index()
+        to_save = allr.reset_index(drop=True).copy()
+        to_save['pop'] = [pop for pop, _ in allr.index]
+        to_save['nid'] = [nid for _, nid in allr.index]
+        to_save.to_parquet(ratesfile)
+        return allr.reset_index().assign(**sim)
 
     def orientation_selectivity(self, parameters):
         nspikes = self.firing_rate(parameters, num_trials=3)

@@ -895,7 +895,7 @@ class BBPCircuit:
         for orientation selectivity, stimulus orientation must be tuples indicating
         the orientations compared to establish selectivity.
         """
-        return self.simulations.orientation_selectivity(parameters)
+        return measurements.orientation_selectivity.from_firing_rate(self, parameters)
 
     @lazy
     def _cortex_rf_properties(self):
