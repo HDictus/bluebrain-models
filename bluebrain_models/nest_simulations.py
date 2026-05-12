@@ -19,15 +19,18 @@ class NestSimulations:
     
     SIMULATION_SCRIPTS_DIR = Path("/home/dictus/simulations")
     
-    def __init__(self, nest_dir, circuit_model=None, shuffle=False):
+    def __init__(self, nest_dir, circuit_model=None, shuffle=False, num_trials=1):
         self.nest_dir = nest_dir
         self.circuit_model = circuit_model
         self.shuffle = shuffle
+        self._num_trials = num_trials
         return
     
-    def __call__(self, parameters, num_trials=1):
+    def __call__(self, parameters, num_trials=None, run=True):
         simulation_params =  parameters[terms.STIMULUS].df.assign(**parameters)
-        return self.simulate(simulation_params, num_trials=num_trials) # TODO: cannot necessarily do this
+        if num_trials is None:
+            num_trials = self._num_trials
+        return self.simulate(simulation_params, num_trials=num_trials, run=run) # TODO: cannot necessarily do this
         # TODO: could there be a better way to specify this?
         # this function would be better titled: measure thalamocortical input current
         
@@ -48,21 +51,21 @@ class NestSimulations:
         cellids = pd.DataFrame(cell_ids, columns=['pop', 'ids'])
         return create_subset(self.nest_dir, cellids, name)
 
-    def simulate(self, stimuli, subset=None, num_trials=1):
+    def simulate(self, stimuli, subset=None, num_trials=1, run=True):
         simulations_df = []
         for i, stimulus in stimuli.iterrows():
             if subset is not None:
                 circuit_dir = choose_subset_dir(self.nest_dir, subset)
                 if not circuit_dir.exists():
                     raise IOError(f"No subset named {subset} exists.")
-                simpath = self.launch_simulation(stimulus, circuit_dir=circuit_dir)
+                simpath = self.launch_simulation(stimulus, circuit_dir=circuit_dir, run=run)
                 continue
             for trial_num in range(num_trials):
-                simpath = self.launch_simulation(stimulus, circuit_dir=self.nest_dir, trial_num=trial_num)
+                simpath = self.launch_simulation(stimulus, circuit_dir=self.nest_dir, trial_num=trial_num, run=run)
                 simulations_df.append({**stimulus, 'path': simpath})
         return pd.DataFrame(simulations_df)
 
-    def launch_simulation(self, stimulus, circuit_dir=None, trial_num=0):
+    def launch_simulation(self, stimulus, circuit_dir=None, trial_num=0, run=True):
         sims_dir = circuit_dir / 'simulations'
         if terms.VOLTAGE_CLAMP in stimulus:
             if not _recorded_region_is_silenced(stimulus):
@@ -92,7 +95,7 @@ class NestSimulations:
             trial_num
         )
 
-        if (simpath / 'output_spikes.parquet').exists():
+        if (simpath / 'output_spikes.parquet').exists() or not run:
             return simpath
         simpath.mkdir(parents=True, exist_ok=True)
         script = self.SIMULATION_SCRIPTS_DIR / 'simulate.bash'
@@ -137,7 +140,7 @@ class NestSimulations:
         return pd.concat(allspikes)
 
     # TODO: need to seriously rethink this
-    def spike_times(self, parameters, num_trials=1):
+    def spike_times(self, parameters, num_trials=None):
         allspikes = []
         for stim in parameters[terms.STIMULUS].unique():
             allspikes.append(
@@ -145,7 +148,6 @@ class NestSimulations:
                     self({terms.STIMULUS: stim}, num_trials=num_trials)
                 ))
         allspikes = pd.concat(allspikes)
-        allspikes = allspikes[allspikes['timestamps'] > GRAY_SCREEN_TIME]
         return allspikes
         #out = []
         #for i, row in parameters.iterrows():
@@ -153,7 +155,7 @@ class NestSimulations:
         #    out.append(allspikes.etl.q({terms.CELL_ID: cells}).assign(**row))
         #return pd.concat(out)
 
-    def firing_rate(self, parameters, num_trials=1):
+    def firing_rate(self, parameters, num_trials=None):
         rates = []
         spike_times = self.spike_times(parameters, num_trials=num_trials)
         # TODO: this makes some assumptions about the output of spike_times
@@ -190,7 +192,7 @@ class NestSimulations:
         return nspikes.reset_index()
 
     def orientation_selectivity(self, parameters):
-        nspikes = self.firing_rate(parameters, num_trials=3)
+        nspikes = self.firing_rate(parameters, num_trials=10)
         if self.shuffle:
             rng = np.random.default_rng(seed=0)
             ori_by_sim = nspikes.groupby(['path'])[terms.STIM_ORIENTATION].max()

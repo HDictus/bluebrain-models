@@ -134,16 +134,16 @@ class CellFilter:
     def _spiking_class_filter(self, params: dict):
         """Get cells of the given spiking class.
 
-        Assumes all FS cells have a NAC etype and all other etypes are RS.
+        Assumes all PV cells have a NAC etype and all others are RS
         """
-        all_etypes = concat_populations(
-            self._circuit.nodes.get, properties=["etype"])['etype'].unique()
-        etypes_by_spiking_class = {
-            "FS": [et for et in all_etypes if "NAC" in et],
-            "RS": [et for et in all_etypes if "NAC" not in et],
+        all_mclass = concat_populations(
+            self._circuit.nodes.get, properties="mclass")['mclass'].unique()
+        mclass_by_spiking_class = {
+            "FS": [et for et in all_mclass if "Pvalb" in et],
+            "RS": [et for et in all_mclass if "Pvalb" not in et],
         }
         spiking_class = params[terms.SPIKING_CLASS]
-        return {"etype": etypes_by_spiking_class[spiking_class]}
+        return {"mclass": mclass_by_spiking_class[spiking_class]}
 
     def _synapse_class_filter(self, params: dict):
         return {"synapse_class": params[terms.SYNAPSE_CLASS]}

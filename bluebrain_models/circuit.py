@@ -97,9 +97,11 @@ class BBPCircuit:
         simulation_analysis_configs=None,
         use_target=None,
         shuffle=False,
+        num_trials=1,
     ):
         """Initialize from a path to config.json."""
         self.nest_dir = None
+        self._num_trials = num_trials
         self._simulation_analysis = simulation_analysis_configs
         self.config_path = Path(config_path)
         if self.config_path.is_dir():
@@ -156,8 +158,11 @@ class BBPCircuit:
     def _lgn_path(self):
         """Path to lgn model."""
         if self.simulator == 'NEURON':
-            return Path(json.loads(self.config_path.read_text())['lgn_model'].replace("$BASE_DIR", str(self.config_path.parent)))
-        return self.nest_dir / 'lgn'
+            path = Path(json.loads(self.config_path.read_text())['lgn_model'].replace("$BASE_DIR", str(self.config_path.parent)))
+        else:
+            path = self.nest_dir / 'lgn'
+        print("Using LGN", path)
+        return path
 
     @lazy
     def cells(self) -> CellFilter:
@@ -179,7 +184,7 @@ class BBPCircuit:
         """Get simulations matching parameters."""
         if self.simulator == "NEURON":
             return SimFilter(self, self._simulation_analysis, shuffle=self.shuffle)
-        return NestSimulations(self.nest_dir, circuit_model=self, shuffle=self.shuffle)
+        return NestSimulations(self.nest_dir, circuit_model=self, shuffle=self.shuffle, num_trials=self._num_trials)
 
     def mtype(self, params=None):
         """Get the mtypes of cells satisfying parameters."""
@@ -828,10 +833,11 @@ class BBPCircuit:
     # TODO: elegantly combine OSI and firing rate functions
     # TODO: doesn't play nice with column sims
     def firing_rate(self, parameters):
-        rates = self.simulations.firing_rate(parameters)
+        rates = self.simulations.firing_rate(parameters, num_trials=4)
         out_rates = []
         for i, params in parameters.iterrows():
-            params[terms.COLUMN_RADIUS] = 300
+            if terms.REGION not in params or params[terms.REGION] == 'VISp':
+                params[terms.COLUMN_RADIUS] = 300
             cells = [tuple(id_) for id_ in self.cells(params)]
             #if len(cells) > 0: 
                 #import pdb; pdb.set_trace()
