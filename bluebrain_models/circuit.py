@@ -9,8 +9,8 @@ from bluepysnap.bbp import Cell
 import numpy as np
 import pandas as pd
 import json
-from analysis_neuro import terms, measurements
-from analysis_neuro.exceptions import Assumption
+from pyrmv import terms, measurements
+from pyrmv.exceptions import Assumption
 from lazy import lazy
 from tqdm import tqdm
 from bluebrain_models.features import firing_rates_to_OSI # TODO: not this
@@ -23,7 +23,7 @@ from bluebrain_models.nest_simulations import NestSimulations
 from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import pre_post_params
 from bluebrain_models import soma_current
-from analysis_neuro import features
+from pyrmv import features
 from scipy import sparse
 
 
@@ -36,7 +36,7 @@ SIM_PARAMS_DESCRIPTION = "\n".join(": ".join([name, desc]) for name, desc in SIM
 
 PARAMETER_DOCSTRING = f"""
 parameters is a dataframe where each column corresponds to a measurement parameter.
-The parameter names are found in analysis_neuro.terminology
+The parameter names are found in pyrmv.terminology
 All parameters are optional, and all can be combined.
 Additional parameters may be passed but will be ignored with a warning.
 
@@ -268,7 +268,7 @@ class BBPCircuit:
           |  VISp|   L23|
           |SSP-ll|    L4|
 
-        The parameters are found in analysis_neuro.terminology, presently supported
+        The parameters are found in pyrmv.terminology, presently supported
         are REGION and LAYER
 
         Returns:
@@ -314,7 +314,7 @@ class BBPCircuit:
         conns = self.synapses.connections(params)
         return len(conns)
     
-    # TODO: this should be moved to analysis_neuro as a standalone function
+    # TODO: this should be moved to pyrmv as a standalone function
     #  we will need to ensure that the interface for FIRING_RATE
     #  is sufficiently well specified.
     #  we will probably need a term like terms.STIMULUS_ID for use with rcorr or sth

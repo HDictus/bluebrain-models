@@ -3,7 +3,7 @@
 The properties of cells measured in experiments do not always map neatly onto the properties
 stored for the cells in a circuit or simulation.
 This module contains a class which maps given properties using the standardized terminology
-in analysis_neuro.terminology to cells in the circuit which represent the corresponding population.
+in pyrmv.terminology to cells in the circuit which represent the corresponding population.
 """
 import logging
 from itertools import chain
@@ -15,8 +15,8 @@ import pandas as pd
 
 from bluepysnap import exceptions
 from bluepysnap.bbp import Cell
-from analysis_neuro import terminology as terms
-from analysis_neuro.mtypes import resolve
+from pyrmv import terminology as terms
+from pyrmv.mtypes import resolve
 from bluebrain_models.snap_utils import concat_populations
 from bluebrain_models.parameter_utils import\
     ParameterWarning, update_intersect_existing
@@ -152,7 +152,7 @@ class CellFilter:
     def _column_radius_filter(self, param: dict):
         """Filter cells in a column of a given radius, centered on a region.
 
-        requires both REGION and COLUMN_RADIUS from analysis_neuro.terminology
+        requires both REGION and COLUMN_RADIUS from pyrmv.terminology
         to be in param.
         """
         if terms.REGION not in param:

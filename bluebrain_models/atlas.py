@@ -7,7 +7,7 @@ import quaternion
 from lazy import lazy
 from voxcell.nexus.voxelbrain import Atlas
 
-from analysis_neuro import terms
+from pyrmv import terms
 
 
 class BBPAtlas:

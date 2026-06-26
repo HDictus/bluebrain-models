@@ -1,6 +1,6 @@
 import bluebrain_models.nest_simulations as test_module
 from bluebrain_models.nest_simulations import NestSimulations
-import analysis_neuro as an
+import pyrmv
 import json
 import pandas as pd
 import numpy as np
@@ -112,13 +112,13 @@ def test_launches_sim(tmp_path, monkeypatch):
     sims = NestSimulations(tmp_path)
     (tmp_path / 'lgn').mkdir()
     stimulus = {
-        an.terms.VISUAL_STIMULUS: 'sinusoidal grating',
-        an.terms.VISUAL_STIMULUS + an.terms.STIM_ORIENTATION: 0,
-        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
-        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
-        an.terms.VISUAL_STIMULUS + an.terms.SPATIAL_FREQUENCY: 0.5,
-        an.terms.VISUAL_STIMULUS + an.terms.TEMPORAL_FREQUENCY: 5.,
-        an.terms.VISUAL_STIMULUS + an.terms.CONTRAST: 1.
+        pyrmv.terms.VISUAL_STIMULUS: 'sinusoidal grating',
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.STIM_ORIENTATION: 0,
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.SPATIAL_FREQUENCY: 0.5,
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.TEMPORAL_FREQUENCY: 5.,
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.CONTRAST: 1.
     }
 
     sims.SIMULATION_SCRIPTS_DIR = tmp_path
@@ -163,13 +163,13 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
     sims = NestSimulations(tmp_path)
     (tmp_path / 'lgn').mkdir()
     stimulus = pd.DataFrame({
-        an.terms.VISUAL_STIMULUS: 'sinusoidal grating',
-        an.terms.VISUAL_STIMULUS + an.terms.STIM_ORIENTATION: [0, 45],
-        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
-        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
-        an.terms.VISUAL_STIMULUS + an.terms.SPATIAL_FREQUENCY: 0.5,
-        an.terms.VISUAL_STIMULUS + an.terms.TEMPORAL_FREQUENCY: 5.,
-        an.terms.VISUAL_STIMULUS + an.terms.CONTRAST: 1.,
+        pyrmv.terms.VISUAL_STIMULUS: 'sinusoidal grating',
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.STIM_ORIENTATION: [0, 45],
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.SPATIAL_FREQUENCY: 0.5,
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.TEMPORAL_FREQUENCY: 5.,
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.CONTRAST: 1.,
     })
 
     sims.SIMULATION_SCRIPTS_DIR = tmp_path
@@ -240,24 +240,24 @@ def test_launches_with_voltage_clamp(tmp_path, monkeypatch):
     with pyt.raises(NotImplementedError) as nie:
         paths = sims({
             **stimulus,
-            an.terms.VOLTAGE_CLAMP: -70,
-            an.terms.REGION: 'VISp'})
+            pyrmv.terms.VOLTAGE_CLAMP: -70,
+            pyrmv.terms.REGION: 'VISp'})
     assert "silenced" in str(nie.value)
     called[0] = 0
     paths = sims({
         **stimulus,
-        an.terms.VOLTAGE_CLAMP: -70,
-        an.terms.SILENCED + an.terms.REGION: 'VISp',
-        an.terms.REGION: 'VISp'})
+        pyrmv.terms.VOLTAGE_CLAMP: -70,
+        pyrmv.terms.SILENCED + pyrmv.terms.REGION: 'VISp',
+        pyrmv.terms.REGION: 'VISp'})
 
     pd.testing.assert_frame_equal(
         paths.sort_index(axis=1),
         stimulus.assign(path=[expected_sim_path, expected_sim2_path], 
                         **{
                             **stimulus,
-                            an.terms.VOLTAGE_CLAMP: -70, 
-                            an.terms.SILENCED + an.terms.REGION: 'VISp',
-                            an.terms.REGION: 'VISp'
+                            pyrmv.terms.VOLTAGE_CLAMP: -70, 
+                            pyrmv.terms.SILENCED + pyrmv.terms.REGION: 'VISp',
+                            pyrmv.terms.REGION: 'VISp'
                         }).sort_index(axis=1)
     )
     inp = json.loads((expected_sim_path / 'methods.json').read_text())
@@ -290,8 +290,8 @@ def test_read_soma_current(tmp_path):
     pd.testing.assert_frame_equal(
         current,
         pd.DataFrame({
-            an.terms.CELL_ID: [('VISp_neurons', nid) for nid in current_df_during_stim['node_id']],
-            an.terms.SOMATIC_CURRENT: current_df_during_stim['I'],
+            pyrmv.terms.CELL_ID: [('VISp_neurons', nid) for nid in current_df_during_stim['node_id']],
+            pyrmv.terms.SOMATIC_CURRENT: current_df_during_stim['I'],
             'time': current_df_during_stim['times'],
             'path': simpath,
             'param': 'a'
@@ -310,10 +310,10 @@ def test_launches_gray(tmp_path, monkeypatch):
     sims = NestSimulations(tmp_path)
     (tmp_path / 'lgn').mkdir()
     stimulus = {
-        an.terms.VISUAL_STIMULUS: 'gray',
-        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
-        an.terms.VISUAL_STIMULUS + an.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
-        an.terms.REGION: 'VISp',
+        pyrmv.terms.VISUAL_STIMULUS: 'gray',
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.ANGLE_AZIMUTH: pd.Interval(-50, 50),
+        pyrmv.terms.VISUAL_STIMULUS + pyrmv.terms.ANGLE_ELEVATION: pd.Interval(-20, 20),
+        pyrmv.terms.REGION: 'VISp',
     }
 
     sims.SIMULATION_SCRIPTS_DIR = tmp_path

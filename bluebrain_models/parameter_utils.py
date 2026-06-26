@@ -1,7 +1,7 @@
 """Tools for reading and manipulating parameters."""
 import pandas as pd
-from analysis_neuro import terminology as terms
-from analysis_neuro.measurements import pre_post_params
+from pyrmv import terminology as terms
+from pyrmv.measurements import pre_post_params
 
 
 class ParameterWarning(Warning):

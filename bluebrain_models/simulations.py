@@ -8,7 +8,7 @@ import json
 from lazy import lazy
 import pandas as pd
 import numpy as np
-from analysis_neuro import terms
+from pyrmv import terms
 from blueetl.analysis import MultiAnalyzer
 from vision_analyses import terms as vissim
 import multiprocessing

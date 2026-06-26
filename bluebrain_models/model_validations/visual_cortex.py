@@ -2,7 +2,7 @@
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
-from analysis_neuro import analyses, terms
+from pyrmv import analyses, terms
 
 from bluebrain_models import BBPCircuit
 #visp_neuron = BBPCircuit(

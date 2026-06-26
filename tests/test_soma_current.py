@@ -1,6 +1,6 @@
 from bluebrain_models import BBPCircuit, soma_current, nest_simulations
 import mock
-from analysis_neuro import terms, Assumption
+from pyrmv import terms, Assumption
 import pandas as pd
 import pytest as pyt
 import subprocess

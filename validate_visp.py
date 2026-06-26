@@ -1,6 +1,6 @@
 from bluebrain_models.model_validations import visual_cortex
 from bluebrain_models import BBPCircuit
-from analysis_neuro import io
+from pyrmv import io
 from minicli import command
 from pathlib import Path
 import matplotlib.pyplot as plt

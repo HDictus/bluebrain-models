@@ -5,7 +5,7 @@ from typing import Iterable, List, Tuple
 import bluepysnap as bp
 import numpy as np
 import pandas as pd
-from analysis_neuro import terms
+from pyrmv import terms
 
 from bluebrain_models.parameter_utils import pre_post_params
 

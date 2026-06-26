@@ -1,5 +1,5 @@
 from bluebrain_models import BBPCircuit
-from analysis_neuro import terms
+from pyrmv import terms
 import sonata_writer
 import pandas as pd
 from pathlib import Path

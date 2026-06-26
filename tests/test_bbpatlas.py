@@ -3,7 +3,7 @@ import pandas as pd
 import pytest as pyt
 from voxcell.nexus.voxelbrain import Atlas
 
-from analysis_neuro import terms
+from pyrmv import terms
 from bluebrain_models import BBPAtlas
 from pathlib import Path
 

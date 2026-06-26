@@ -4,9 +4,9 @@ import matplotlib.pyplot as plt
 from bluebrain_models.model_validations import visual_cortex
 
 from pytest import mark
-from analysis_neuro.io import save_result
-from analysis_neuro.io import load_result
-from analysis_neuro.testing import assert_results_equal
+from pyrmv.io import save_result
+from pyrmv.io import load_result
+from pyrmv.testing import assert_results_equal
 
 
 PREV_RESULTS_PATH = Path(__file__).parent / "previous_results"

@@ -1,6 +1,6 @@
 """Tools for running validations."""
 from pathlib import Path
-from analysis_neuro.io import save_result
+from pyrmv.io import save_result
 from bluebrain_models import BBPCircuit
 
 

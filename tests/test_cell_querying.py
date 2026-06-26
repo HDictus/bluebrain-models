@@ -1,6 +1,6 @@
 from bluebrain_models import cells
-import analysis_neuro as an
-from analysis_neuro import terms
+import pyrmv
+from pyrmv import terms
 import numpy as np
 import pandas as pd
 import pytest as pyt
@@ -166,7 +166,7 @@ def test_synapse_class_translates_to_bluepy():
 
 
 def test_uses_mtype_resolution(monkeypatch):
-    # mtype resolution is already handled in analysis-neuro
+    # mtype resolution is already handled in pyrmv
     # we just need to test that we use it.
     filt, nodes = setup()
     mocked = mock.Mock()

@@ -4,8 +4,8 @@ import numpy as np
 import subprocess
 import json
 from pathlib import Path
-from analysis_neuro import terms
-from analysis_neuro.exceptions import Assumption
+from pyrmv import terms
+from pyrmv.exceptions import Assumption
 import warnings
 from tqdm import tqdm
 from bluebrain_models.subset import create_subset, choose_subset_dir

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import warnings
-from analysis_neuro import terms, Assumption
+from pyrmv import terms, Assumption
 
 
 # TODO: moment-to-moment current is handy, how should I do this
